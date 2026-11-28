@@ -67,18 +67,38 @@ def material(name, farbe):
     return mat
 
 
-def ring(mitte, breite, tiefe, seiten):
-    """Ein waagerechter Ring aus Punkten um eine Mitte, als Ellipse."""
+def _superellipse(w, kante):
+    """Ein Punkt auf einer Superellipse, auf den Einheitskreis bezogen.
+
+    kante = 2 ergibt eine Ellipse. Groessere Werte schieben die Punkte in
+    die Ecken, der Querschnitt wird kastiger.
+
+    Das ist nicht Geschmack, sondern der Grund, warum der Koerper vorher
+    keine Tiefe hatte: ein runder Querschnitt hat bei flacher Schattierung
+    nur einen weichen Verlauf ueber die Facetten. Ein kastiger hat eine
+    Brust- und eine Ruecken-Flaeche, die unterschiedlich im Licht stehen -
+    und erst dadurch sieht man, dass der Koerper dick ist.
+    """
+    c, s = math.cos(w), math.sin(w)
+    p = 2.0 / kante
+    x = math.copysign(abs(c) ** p, c)
+    y = math.copysign(abs(s) ** p, s)
+    return x, y
+
+
+def ring(mitte, breite, tiefe, seiten, kante=2.0):
+    """Ein waagerechter Ring aus Punkten um eine Mitte."""
     punkte = []
     for i in range(seiten):
         w = 2.0 * math.pi * i / seiten
-        punkte.append(Vector((mitte.x + math.cos(w) * breite * 0.5,
-                              mitte.y + math.sin(w) * tiefe * 0.5,
+        x, y = _superellipse(w, kante)
+        punkte.append(Vector((mitte.x + x * breite * 0.5,
+                              mitte.y + y * tiefe * 0.5,
                               mitte.z)))
     return punkte
 
 
-def ring_quer(mitte, achse, breite, tiefe, seiten):
+def ring_quer(mitte, achse, breite, tiefe, seiten, kante=2.0):
     """Wie ring(), aber um eine waagerechte Achse - fuer die Arme im T-Pose."""
     achse = achse.normalized()
     hoch = Vector((0, 0, 1))
@@ -87,8 +107,8 @@ def ring_quer(mitte, achse, breite, tiefe, seiten):
     punkte = []
     for i in range(seiten):
         w = 2.0 * math.pi * i / seiten
-        punkte.append(mitte + u * (math.cos(w) * tiefe * 0.5)
-                            + v * (math.sin(w) * breite * 0.5))
+        x, y = _superellipse(w, kante)
+        punkte.append(mitte + u * (x * tiefe * 0.5) + v * (y * breite * 0.5))
     return punkte
 
 
@@ -155,34 +175,51 @@ HAAR    = (0.09, 0.07, 0.06)
 
 
 def rumpf():
-    """Becken, Bauch, Brust. Geteilt dort, wo das Shirt anfaengt."""
+    """Becken, Bauch, Brust, Schultern. Geteilt, wo das Shirt anfaengt.
+
+    Zwei Dinge sind hier wichtig, und beide waren im ersten Versuch falsch.
+
+    Erstens die Tiefe. Die Querschnitte sind keine Ellipsen mehr, sondern
+    Superellipsen - kastig genug, dass Brust und Ruecken eigene Flaechen
+    bekommen. Bei flacher Schattierung ist das der ganze Unterschied
+    zwischen einem Koerper und einem Brett.
+
+    Zweitens die Schulter. Der Rumpf reicht jetzt selbst bis nach aussen zum
+    Arm; der Deltamuskel gehoert zum Rumpf, nicht zum Arm. Vorher sass auf
+    dem schmalen Rumpf eine dicke Armroehre, die seitlich darueber
+    hinausstand - deshalb sahen die Gliedmassen angeklebt aus. Jetzt endet
+    der Rumpf genau dort, wo der Arm anfaengt, und die Silhouette laeuft
+    durch.
+    """
     s = M.SEITEN_RUMPF
     teile = []
 
-    # Die Ringe sind gegeneinander verschoben, nicht nur verschieden gross.
-    # Ein Rumpf aus mittig gestapelten Ringen ist ein Brett - von der Seite
-    # sah die Figur im ersten Versuch genau so aus. Gesaess nach hinten,
-    # Brust nach vorne, Bauch dazwischen zurueck: das gibt das Profil.
-    # Die Figur schaut nach -Y, vorne ist also negatives y.
-    def r(h, b, t, y=0.0):
-        return ring(Vector((0, y, h)), b, t, s)
+    # Die Figur schaut nach -Y, vorne ist also negatives y. Die Ringe sind
+    # gegeneinander verschoben: Gesaess hinten, Brust vorne.
+    def r(h, b, t, y=0.0, kante=3.1):
+        return ring(Vector((0, y, h)), b, t, s, kante)
 
-    # Unterer Teil steckt in den Shorts
+    # Unterer Teil steckt in den Shorts. Der unterste Ring ist breit genug,
+    # dass die Oberschenkel darin verschwinden statt darunter hervorzustehen.
     unten = [
-        r(M.SCHRITT + 0.02, M.HUEFT_BREITE * 0.92, M.HUEFT_TIEFE * 0.98, 0.012),
-        r(M.HUEFTE, M.HUEFT_BREITE, M.HUEFT_TIEFE * 1.08, 0.014),
-        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.94, M.HUEFT_TIEFE * 1.00, 0.006),
+        r(M.SCHRITT + 0.015, M.HUEFT_BREITE * 1.06, M.HUEFT_TIEFE * 1.00, 0.010),
+        r(M.HUEFTE - 0.045, M.HUEFT_BREITE * 1.04, M.HUEFT_TIEFE * 1.10, 0.014),
+        r(M.HUEFTE, M.HUEFT_BREITE, M.HUEFT_TIEFE * 1.12, 0.016),
+        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.95, M.HUEFT_TIEFE * 1.02, 0.006),
     ]
     teile.append(rohr("Becken", unten, material("slot_shorts", SHORTS)))
 
-    # Oberer Teil im Shirt: Taille schmal, Brust breit und tief
+    # Oberer Teil im Shirt. Taille schmal, Brust tief, Schulter breit.
     oben = [
-        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.94, M.HUEFT_TIEFE * 1.00, 0.006),
-        r(M.TAILLE, M.TAILLE_BREITE, M.TAILLE_TIEFE, 0.004),
-        r(M.BRUST, M.BRUST_BREITE, M.BRUST_TIEFE * 1.12, -0.012),
-        r(M.SCHULTER - 0.03, M.SCHULTER_AUSSEN * 0.94, M.BRUST_TIEFE * 1.05, -0.006),
-        r(M.SCHULTER_OBEN - 0.02, M.SCHULTER_AUSSEN * 0.82, M.BRUST_TIEFE * 0.88, 0.004),
-        r(M.SCHULTER_OBEN, M.SCHULTER_AUSSEN * 0.60, M.BRUST_TIEFE * 0.72, 0.008),
+        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.95, M.HUEFT_TIEFE * 1.02, 0.006),
+        r(M.TAILLE, M.TAILLE_BREITE, M.TAILLE_TIEFE * 1.10, 0.004),
+        r(M.BRUST - 0.055, M.BRUST_BREITE * 0.98, M.BRUST_TIEFE * 1.16, -0.008),
+        r(M.BRUST, M.BRUST_BREITE, M.BRUST_TIEFE * 1.18, -0.012),
+        # Schulterjoch: hier reicht der Rumpf bis zum Arm hinaus
+        r(M.SCHULTER - 0.045, M.SCHULTER_AUSSEN * 0.93, M.BRUST_TIEFE * 1.10, -0.004),
+        r(M.SCHULTER, M.SCHULTER_AUSSEN, M.BRUST_TIEFE * 1.00, 0.002, 3.4),
+        r(M.SCHULTER + 0.022, M.SCHULTER_AUSSEN * 0.86, M.BRUST_TIEFE * 0.86, 0.006),
+        r(M.SCHULTER_OBEN, M.SCHULTER_AUSSEN * 0.52, M.BRUST_TIEFE * 0.74, 0.010),
     ]
     teile.append(rohr("Oberkoerper", oben, material("slot_shirt", SHIRT)))
     return teile
@@ -194,36 +231,42 @@ def kopf_und_hals():
     teile = []
 
     hals = [
-        ring(Vector((0, 0, M.SCHULTER_OBEN - 0.02)), M.HALS_DICKE * 1.25,
-             M.HALS_DICKE * 1.25, s),
-        ring(Vector((0, 0, M.NACKEN)), M.HALS_DICKE, M.HALS_DICKE, s),
+        ring(Vector((0, 0.006, M.SCHULTER_OBEN - 0.030)), M.HALS_DICKE * 1.40,
+             M.HALS_DICKE * 1.45, s, 2.4),
+        ring(Vector((0, 0.010, M.NACKEN)), M.HALS_DICKE * 1.05,
+             M.HALS_DICKE * 1.15, s, 2.4),
     ]
     teile.append(rohr("Hals", hals, haut))
 
     # Der Kopf.
     #
-    # Die Ringe sind nicht nur unterschiedlich gross, sie sind auch gegen-
-    # einander verschoben. Das ist der ganze Trick: das Kinn steht vorne,
-    # der Hinterkopf hinten, und dazwischen sitzen die Wangenknochen am
-    # weitesten aussen. Ein Kopf aus mittig gestapelten Ringen ist ein Ei -
-    # so sah er im ersten Versuch auch aus.
+    # Die Ringe sind gegeneinander verschoben, nicht nur verschieden gross.
+    # Das Kinn steht vorne, der Hinterkopf hinten, dazwischen sitzen die
+    # Wangenknochen am weitesten aussen. Ein Kopf aus mittig gestapelten
+    # Ringen ist ein Ei - so sah er im ersten Versuch aus.
+    #
+    # Der unterste Ring sitzt am Hals und ist breiter als dieser. Vorher
+    # fing der Kopf am Kinn an und war dort schmaler als der Hals; der Kopf
+    # sass eingeschnuert obenauf statt aus dem Hals zu wachsen.
     #
     # Die Figur schaut nach -Y, vorne ist also negatives y.
     k = M.KOPF_BREITE
     t = M.KOPF_TIEFE
     kopf = [
-        # Kinn: schmal, steht vor
-        ring(Vector((0, -0.012, M.KINN)), k * 0.54, t * 0.50, s),
-        # Kiefer
-        ring(Vector((0, -0.008, M.KINN + 0.040)), k * 0.82, t * 0.76, s),
+        # Am Hals, Schaedelbasis
+        ring(Vector((0, 0.016, M.NACKEN - 0.012)), k * 0.84, t * 0.70, s, 2.6),
+        # Kieferwinkel
+        ring(Vector((0, 0.004, M.KINN + 0.012)), k * 0.92, t * 0.86, s, 2.8),
+        # Kinn und Kieferlinie, steht vor
+        ring(Vector((0, -0.012, M.KINN + 0.042)), k * 0.94, t * 0.94, s, 2.9),
         # Wangenknochen, breiteste Stelle
-        ring(Vector((0, 0.004, M.KINN + 0.095)), k * 1.00, t * 1.00, s),
-        # Schlaefen, Schaedel setzt sich nach hinten fort
-        ring(Vector((0, 0.012, M.KINN + 0.155)), k * 0.98, t * 0.98, s),
-        ring(Vector((0, 0.016, M.SCHEITEL - 0.032)), k * 0.86, t * 0.84, s),
+        ring(Vector((0, -0.002, M.KINN + 0.098)), k * 1.00, t * 1.00, s, 2.7),
+        # Schlaefen
+        ring(Vector((0, 0.010, M.KINN + 0.158)), k * 0.97, t * 0.97, s, 2.5),
+        ring(Vector((0, 0.016, M.SCHEITEL - 0.032)), k * 0.85, t * 0.83, s),
         # Oberster Ring genau auf Scheitelhoehe, damit der Schaedel rund
         # schliesst. Ohne ihn war die Figur 1,782 m statt 1,800 m hoch.
-        ring(Vector((0, 0.018, M.SCHEITEL)), k * 0.48, t * 0.46, s),
+        ring(Vector((0, 0.018, M.SCHEITEL)), k * 0.47, t * 0.45, s),
     ]
     teile.append(rohr("Kopf", kopf, haut))
 
@@ -241,8 +284,8 @@ def arm(seite):
     z = M.SCHULTER
     teile = []
 
-    def r(x, d):
-        return ring_quer(Vector((x, 0, z)), achse, d, d, s)
+    def r(x, d, kante=2.4, dz=0.0):
+        return ring_quer(Vector((x, 0, z + dz)), achse, d, d, s, kante)
 
     x0 = seite * M.SCHULTERBREITE * 0.5
     x_aermel = x0 + seite * (M.OBERARM_LAENGE * 0.55)
@@ -250,12 +293,25 @@ def arm(seite):
     x_handgelenk = x_ellbogen + seite * M.UNTERARM_LAENGE
 
     # Schulter und Oberarm bis zum Aermelsaum: Shirt.
-    # Der erste Ring sitzt noch im Rumpf und ist bewusst dick - das ist der
-    # Deltamuskel. Ohne ihn wirkte der Arm angeklebt statt angewachsen.
+    #
+    # Der Arm hat hier bewusst keinen Deltamuskel mehr. Die Schultermasse
+    # gehoert zum Rumpf, der bis hierher nach aussen reicht; der Arm faengt
+    # innerhalb davon an und laeuft gerade heraus. Vorher sass auf dem
+    # schmalen Rumpf eine dicke Armroehre, die seitlich darueber
+    # hinausstand - genau das sah angeklebt aus.
+    #
+    # Der erste Ring steckt im Rumpf und ist nur dazu da, dass dort kein
+    # Loch bleibt.
+    #
+    # Die inneren Ringe sitzen tiefer als das Schultergelenk. Das ist kein
+    # Trick, sondern anatomisch richtig: der Deltamuskel haengt unter dem
+    # Schulterdach. Auf Gelenkhoehe gesetzt ragte die Armroehre 2 cm ueber
+    # die Schulterlinie, und man sah von der Seite in ihr offenes Ende -
+    # das dunkle Sechseck an der Schulter.
     teile.append(rohr(f"Aermel_{seite}", [
-        r(x0 - seite * 0.055, M.OBERARM_DICKE * 1.55),
-        r(x0 - seite * 0.010, M.OBERARM_DICKE * 1.70),
-        r(x0 + seite * 0.050, M.OBERARM_DICKE * 1.30),
+        r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.06, dz=-0.022),
+        r(x0, M.OBERARM_DICKE * 1.16, dz=-0.018),
+        r(x0 + seite * 0.060, M.OBERARM_DICKE * 1.10, dz=-0.008),
         r(x_aermel, M.OBERARM_DICKE * 1.04),
     ], material("slot_shirt", SHIRT)))
 
@@ -398,10 +454,15 @@ def skelett():
         knochen(f"{kuerzel}UpperLeg", (bx, 0, M.HUEFTE), (bx, 0, M.KNIE), "Hips")
         knochen(f"{kuerzel}LowerLeg", (bx, 0, M.KNIE), (bx, 0, M.KNOECHEL),
                 f"{kuerzel}UpperLeg", True)
+        # Kein Zehenknochen.
+        #
+        # Unity braucht ihn nicht, und mit ihm wurde der Sneaker beim Gehen
+        # zu einer Spitze verzerrt: die automatische Gewichtung verteilte
+        # die Schuhspitze zwischen Fuss und Zehe, und beim Abrollen zogen
+        # beide in verschiedene Richtungen. Ein klobiger Low-Poly-Schuh soll
+        # sich ohnehin nicht biegen - er ist ein Stueck.
         knochen(f"{kuerzel}Foot", (bx, 0, M.KNOECHEL),
-                (bx, -M.FUSS_LAENGE * 0.55, 0.035), f"{kuerzel}LowerLeg", True)
-        knochen(f"{kuerzel}Toes", (bx, -M.FUSS_LAENGE * 0.55, 0.035),
-                (bx, -M.FUSS_LAENGE * 0.95, 0.030), f"{kuerzel}Foot", True)
+                (bx, -M.FUSS_LAENGE * 0.80, 0.030), f"{kuerzel}LowerLeg", True)
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return obj
@@ -447,7 +508,56 @@ def bauen():
         bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
         art = "ueber Huellen"
 
+    fuesse_festzurren(koerper)
     return koerper, arm_obj, art
+
+
+def fuesse_festzurren(koerper):
+    """Bindet die Schuhe starr an den Fussknochen.
+
+    Die automatische Gewichtung rechnet mit Waermeverteilung ueber das
+    Gitter. Am Knoechel stecken zwei Roehren ineinander - Bein und
+    Schuhschaft -, und sie verteilte den Schuh zwischen Unterschenkel und
+    Fuss. Beim Gehen zogen dann beide Knochen daran, und der Sneaker wurde
+    zu einer langen Spitze.
+
+    Ein klobiger Low-Poly-Schuh soll sich nicht verformen. Unterhalb des
+    Knoechels gehoert er dem Fuss, darueber laeuft ein kurzer Uebergang zum
+    Unterschenkel, damit die Fessel nicht knickt.
+    """
+    unten = 0.100      # darunter gehoert alles dem Fuss
+    oben = 0.175       # darueber bleibt die automatische Gewichtung
+
+    gruppen = {n: koerper.vertex_groups.get(n)
+               for n in ("LeftFoot", "RightFoot", "LeftLowerLeg", "RightLowerLeg")}
+    if not all(gruppen.values()):
+        return 0
+
+    geaendert = 0
+    for v in koerper.data.vertices:
+        z = v.co.z
+        if z >= oben:
+            continue
+
+        seite = "Left" if v.co.x >= 0 else "Right"
+        fuss, bein = gruppen[seite + "Foot"], gruppen[seite + "LowerLeg"]
+
+        if z <= unten:
+            anteil = 1.0
+        else:
+            anteil = 1.0 - (z - unten) / (oben - unten)
+
+        for g in koerper.vertex_groups:
+            if g.name not in (fuss.name, bein.name):
+                try:
+                    g.remove([v.index])
+                except RuntimeError:
+                    pass
+        fuss.add([v.index], anteil, "REPLACE")
+        bein.add([v.index], 1.0 - anteil, "REPLACE")
+        geaendert += 1
+
+    return geaendert
 
 
 def ausgeben(koerper, arm_obj, art):

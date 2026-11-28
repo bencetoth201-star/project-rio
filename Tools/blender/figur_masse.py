@@ -50,23 +50,23 @@ HAND_LAENGE     = 0.185   # Handgelenk bis Fingerspitze
 SCHULTERBREITE = 0.350    # Schultergelenk zu Schultergelenk, nicht Aussenkante
 SCHULTER_AUSSEN = 0.430   # sichtbare Breite ueber die Deltamuskeln
 BRUST_BREITE   = 0.330
-BRUST_TIEFE    = 0.200
+BRUST_TIEFE    = 0.235
 TAILLE_BREITE  = 0.280    # schlank: deutlich schmaler als die Brust
-TAILLE_TIEFE   = 0.175
+TAILLE_TIEFE   = 0.195
 HUEFT_BREITE   = 0.310
-HUEFT_TIEFE    = 0.185
+HUEFT_TIEFE    = 0.210
 
 HALS_DICKE     = 0.115
 KOPF_BREITE    = 0.150
-KOPF_TIEFE     = 0.195
+KOPF_TIEFE     = 0.205
 KOPF_HOEHE     = KINN_BIS_SCHEITEL = SCHEITEL - KINN
 
-OBERARM_DICKE  = 0.095    # muskuloes, aber schlank
+OBERARM_DICKE  = 0.104    # muskuloes, aber schlank
 # Unterarm, Handgelenk und Waden sind bewusst etwas kraeftiger als beim
 # echten Menschen. Anatomisch genaue Werte sehen im Low-Poly-Stil spindelig
 # aus: ein Arm, der zum Handgelenk auf zwei Drittel zulaeuft, wird bei acht
 # Seitenflaechen zur Klinge. Die Referenzfigur hat denselben Zuschlag.
-UNTERARM_DICKE = 0.088
+UNTERARM_DICKE = 0.094
 HANDGELENK_DICKE = 0.068
 HAND_BREITE    = 0.100
 HAND_DICKE     = 0.052

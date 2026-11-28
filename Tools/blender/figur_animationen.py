@@ -1,0 +1,415 @@
+"""Die Animationen der Spielfigur: Stehen, Gehen, Sprinten, Springen, Ducken.
+
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" ^
+        --background --python Tools/blender/figur_animationen.py
+
+Posiert wird in Weltachsen, nicht in Knochenachsen. Das ist der Grund,
+warum dieser Teil ueberhaupt lesbar ist: ein Knochen hat seine eigenen
+Achsen, die von seiner Richtung und seinem Roll abhaengen, und "drehe den
+Oberschenkel um seine lokale X-Achse" sagt niemandem etwas. "Schwinge das
+linke Bein 25 Grad nach vorne" dagegen schon. Die Umrechnung macht
+drehen().
+
+Merksatz fuer die Vorzeichen: die Figur schaut nach -Y.
+  Drehung um  X  positiv  -> Bein nach hinten, Arm nach hinten
+  Drehung um  Y  positiv  -> linker Arm nach unten, rechter nach oben
+  Drehung um  Z  positiv  -> nach links gedreht
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Quaternion, Vector
+
+ORDNER = os.path.dirname(os.path.abspath(__file__))
+if ORDNER not in sys.path:
+    sys.path.append(ORDNER)
+
+import figur_bauen as F
+import figur_haare as H
+import figur_masse as M
+
+ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..",
+                                    "Assets", "RioFigur", "Modelle"))
+
+FPS = 24
+
+
+# ======================================================================
+# Posieren
+# ======================================================================
+
+def drehen(pb, drehungen):
+    """Setzt die Drehung eines Knochens aus Angaben in Weltachsen.
+
+    drehungen ist eine Liste von (achse, grad). Mehrere werden der Reihe
+    nach angewandt. Die Achsen beziehen sich auf die Ruhelage (T-Pose);
+    dreht der Elternknochen, nimmt er die Achsen des Kindes mit - das ist
+    gewollt und genau das, was man von einem Gelenk erwartet.
+    """
+    pb.rotation_mode = "QUATERNION"
+    rest = pb.bone.matrix_local.to_3x3()
+    inv = rest.inverted()
+
+    q = Quaternion((1, 0, 0, 0))
+    for achse, grad in drehungen:
+        lokal = (inv @ Vector(achse)).normalized()
+        q = q @ Quaternion(lokal, math.radians(grad))
+    pb.rotation_quaternion = q
+
+
+def haltung_setzen(arm_obj, haltung):
+    """Setzt eine ganze Pose. Knochen ohne Eintrag gehen in die Ruhelage."""
+    for pb in arm_obj.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = Quaternion((1, 0, 0, 0))
+        pb.location = (0, 0, 0)
+
+    for name, drehungen in haltung.items():
+        if name == "_hub":
+            continue
+        pb = arm_obj.pose.bones.get(name)
+        if pb is None:
+            raise KeyError(f"Knochen {name} gibt es nicht")
+        drehen(pb, drehungen)
+
+    # _hub hebt oder senkt die ganze Figur, ueber die Hueften
+    hub = haltung.get("_hub", 0.0)
+    if hub:
+        hips = arm_obj.pose.bones["Hips"]
+        rest = hips.bone.matrix_local.to_3x3()
+        hips.location = rest.inverted() @ Vector((0, 0, hub))
+
+
+def schluessel(arm_obj, frame):
+    for pb in arm_obj.pose.bones:
+        pb.keyframe_insert("rotation_quaternion", frame=frame)
+        if pb.name == "Hips":
+            pb.keyframe_insert("location", frame=frame)
+
+
+def aktion(arm_obj, name, bilder, zyklus=True):
+    """Baut eine Aktion aus (Bildnummer, Haltung)-Paaren.
+
+    Bei einem Zyklus wird die erste Haltung am Ende wiederholt, damit der
+    Uebergang von der letzten zur ersten Bildnummer sauber laeuft.
+    """
+    if arm_obj.animation_data is None:
+        arm_obj.animation_data_create()
+
+    akt = bpy.data.actions.new(name)
+    akt.use_fake_user = True
+    arm_obj.animation_data.action = akt
+
+    folge = list(bilder)
+    if zyklus:
+        letzte = folge[-1][0]
+        folge.append((letzte + (folge[1][0] - folge[0][0]), folge[0][1]))
+
+    for frame, haltung in folge:
+        haltung_setzen(arm_obj, haltung)
+        schluessel(arm_obj, frame)
+
+    for kurve in kurven(akt):
+        for k in kurve.keyframe_points:
+            k.interpolation = "BEZIER"
+            k.handle_left_type = "AUTO_CLAMPED"
+            k.handle_right_type = "AUTO_CLAMPED"
+
+    arm_obj.animation_data.action = None
+    return akt
+
+
+def kurven(akt):
+    """Alle F-Kurven einer Aktion, egal welche Blender-Fassung.
+
+    Bis Blender 4.3 hingen die Kurven direkt an der Aktion. Seit 4.4 gibt
+    es Ebenen, Streifen und Slots dazwischen; action.fcurves existiert dann
+    nicht mehr.
+    """
+    direkt = getattr(akt, "fcurves", None)
+    if direkt is not None:
+        for fc in direkt:
+            yield fc
+        return
+
+    for ebene in akt.layers:
+        for streifen in ebene.strips:
+            for beutel in getattr(streifen, "channelbags", ()):
+                for fc in beutel.fcurves:
+                    yield fc
+
+
+# ======================================================================
+# Haltungen
+# ======================================================================
+
+X = (1, 0, 0)
+Y = (0, 1, 0)
+Z = (0, 0, 1)
+
+
+def grund(arm_links=72, arm_rechts=-72, ellbogen=26):
+    """Die Grundhaltung: Arme unten statt im T-Pose.
+
+    Die Ruhelage des Skeletts ist der T-Pose, weil Unity den zum Einmessen
+    des Avatars braucht. Gespielt wird er nie - jede Animation faengt
+    damit an, die Arme herunterzunehmen.
+    """
+    return {
+        "LeftUpperArm":  [(Y, arm_links), (Z, -6)],
+        "RightUpperArm": [(Y, arm_rechts), (Z, 6)],
+        "LeftLowerArm":  [(Z, -ellbogen)],
+        "RightLowerArm": [(Z, ellbogen)],
+        "LeftHand":      [(Z, -4)],
+        "RightHand":     [(Z, 4)],
+    }
+
+
+def mit(basis, **extra):
+    """Grundhaltung plus einzelne Aenderungen."""
+    h = {k: list(v) for k, v in basis.items()}
+    for name, wert in extra.items():
+        name = name.replace("__", ".")
+        if name == "_hub":
+            h["_hub"] = wert
+        else:
+            h[name] = wert
+    return h
+
+
+# ---------------------------------------------------------------- Stehen
+
+def stehen():
+    """Ruhiges Stehen mit Atmung. Zwei Sekunden, laeuft im Kreis.
+
+    Eine Leerlaufanimation darf nicht still stehen - eine Figur, die sich
+    gar nicht bewegt, sieht aus wie eingefroren, nicht wie ruhig. Es
+    braucht aber auch nicht viel: Brustkorb heben, Gewicht leicht
+    verlagern, Kopf minimal mitgehen.
+    """
+    g = grund()
+    a = mit(g, Chest=[(X, -2)], Head=[(X, 1)], _hub=0.0)
+    b = mit(g, Chest=[(X, -5)], Head=[(X, -1)], Spine=[(Z, 1.5)],
+            LeftUpperArm=[(Y, 73.5), (Z, -6)],
+            RightUpperArm=[(Y, -73.5), (Z, 6)], _hub=0.012)
+    c = mit(g, Chest=[(X, -3)], Head=[(X, 0)], Spine=[(Z, -1)], _hub=0.004)
+    return [(1, a), (17, b), (33, c)]
+
+
+# ---------------------------------------------------------------- Gehen
+
+def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
+             hub, neigung=3):
+    """Ein Bein vorne, eins hinten - die Grundstellung eines Schritts.
+
+    vorne/hinten sind Winkel um die X-Achse. Positiv ist nach hinten,
+    deshalb steht beim vorderen Bein ein negativer Wert.
+    """
+    g = grund()
+    return mit(
+        g,
+        Spine=[(X, -neigung)],
+        LeftUpperLeg=[(X, vorne)],
+        RightUpperLeg=[(X, hinten)],
+        LeftLowerLeg=[(X, knie_vorne)],
+        RightLowerLeg=[(X, knie_hinten)],
+        LeftFoot=[(X, -vorne * 0.35)],
+        RightFoot=[(X, -hinten * 0.25)],
+        LeftUpperArm=[(Y, 72), (Z, -6), (X, arm_vorne)],
+        RightUpperArm=[(Y, -72), (Z, 6), (X, arm_hinten)],
+        # Der Ellbogen beugt sich beim Gehen deutlich. Mit 18 Grad sah der
+        # Arm aus wie ein gerader Stock, der am Schultergelenk pendelt.
+        LeftLowerArm=[(Z, -38 - abs(arm_vorne) * 0.35)],
+        RightLowerArm=[(Z, 38 + abs(arm_hinten) * 0.35)],
+        _hub=hub,
+    )
+
+
+def gehen():
+    """Gehzyklus, eine Sekunde, 24 Bilder.
+
+    Vier Stellungen je Halbschritt, wie im Lehrbuch: Aufsetzen, tiefster
+    Punkt, Durchschwingen, hoechster Punkt. Die Arme schwingen gegengleich
+    zu den Beinen - ohne das sieht Gehen falsch aus, auch wenn kaum jemand
+    sagen kann, warum.
+    """
+    return [
+        # Aufsetzen links vorne
+        (1,  _schritt(-22, 20, 4, 14, -16, 16, 0.0)),
+        # Tiefster Punkt, Gewicht auf links
+        (4,  _schritt(-12, 26, 14, 10, -10, 10, -0.025)),
+        # Durchschwingen
+        (7,  _schritt(2, 14, 8, 32, -2, 2, 0.005)),
+        # Hoechster Punkt
+        (10, _schritt(14, -4, 4, 30, 6, -6, 0.018)),
+        # Aufsetzen rechts vorne, alles gespiegelt
+        (13, _schritt(20, -22, 14, 4, 16, -16, 0.0)),
+        (16, _schritt(26, -12, 10, 14, 10, -10, -0.025)),
+        (19, _schritt(14, 2, 32, 8, 2, -2, 0.005)),
+        (22, _schritt(-4, 14, 30, 4, -6, 6, 0.018)),
+    ]
+
+
+def sprinten():
+    """Sprint, 0,6 Sekunden. Groessere Schritte, Oberkoerper nach vorne.
+
+    Der Unterschied zum Gehen ist nicht nur das Tempo. Beim Sprint hebt
+    die Ferse hinten viel weiter, der Oberkoerper neigt sich nach vorne,
+    die Arme gehen bis fast auf Schulterhoehe, und es gibt eine Phase, in
+    der beide Fuesse in der Luft sind.
+    """
+    def s(vorne, hinten, kv, kh, av, ah, hub):
+        return _schritt(vorne, hinten, kv, kh, av, ah, hub, neigung=14)
+
+    return [
+        (1,  s(-38, 30, 10, 58, -38, 38, 0.010)),
+        (4,  s(-20, 42, 26, 40, -22, 22, -0.030)),
+        (7,  s(10, 20, 10, 78, -4, 4, 0.040)),   # Flugphase
+        (10, s(30, -38, 58, 10, 38, -38, 0.010)),
+        (13, s(42, -20, 40, 26, 22, -22, -0.030)),
+        (16, s(20, 10, 78, 10, 4, -4, 0.040)),
+    ]
+
+
+def springen():
+    """Sprung: ducken, abstossen, fliegen, landen. Kein Zyklus.
+
+    Die Animation ist absichtlich laenger als der eigentliche Sprung. In
+    Unity wird sie zerschnitten: die ersten Bilder sind der Absprung, die
+    mittleren laufen in der Luft, die letzten die Landung. So braucht es
+    nur eine Datei statt drei.
+    """
+    g = grund()
+
+    def haltung(huefte, knie, arme, hub, rumpf=0):
+        return mit(
+            g,
+            Spine=[(X, rumpf)],
+            LeftUpperLeg=[(X, huefte)], RightUpperLeg=[(X, huefte)],
+            LeftLowerLeg=[(X, knie)], RightLowerLeg=[(X, knie)],
+            LeftFoot=[(X, -huefte * 0.5)], RightFoot=[(X, -huefte * 0.5)],
+            LeftUpperArm=[(Y, 72), (Z, -6), (X, arme)],
+            RightUpperArm=[(Y, -72), (Z, 6), (X, arme)],
+            LeftLowerArm=[(Z, -42)], RightLowerArm=[(Z, 42)],
+            _hub=hub,
+        )
+
+    return [
+        (1,  haltung(0, 4, 0, 0.0)),            # Stand
+        (5,  haltung(-34, 62, 30, -0.145, 16)),  # Tief gehen, Arme zurueck
+        (9,  haltung(-6, 8, -52, 0.030, -4)),    # Abstoss, Arme hoch
+        (15, haltung(-16, 26, -30, 0.055, 2)),   # Flug
+        (21, haltung(-26, 44, -6, 0.020, 8)),    # Fallen, Beine vor
+        (25, haltung(-40, 70, 24, -0.120, 18)),  # Landung abfedern
+        (33, haltung(0, 4, 0, 0.0)),             # Wieder aufrichten
+    ]
+
+
+def ducken():
+    """Geduckt stehen. Wie Stehen, nur tief - und das ist der Punkt.
+
+    Ducken kostet als Bewegungszustand fast nichts: eine Haltung, ein
+    kuerzerer Kollider. Teuer ist erst ein Deckungssystem, bei dem die
+    Welt wissen muss, wo man sich hinter etwas stellen kann. Das ist hier
+    bewusst nicht gebaut.
+    """
+    g = grund(arm_links=66, arm_rechts=-66, ellbogen=36)
+    tief = M.HUEFTE - M.KNIE * 1.05        # wie weit die Hueften sinken
+
+    def haltung(atem):
+        return mit(
+            g,
+            # Der Oberkoerper geht nach VORNE, nicht nach hinten. Mit dem
+            # falschen Vorzeichen lehnte die Figur zurueck und sass auf
+            # einem unsichtbaren Stuhl. In der Hocke ist der Oberkoerper
+            # das Gegengewicht zum Gesaess, sonst faellt man um.
+            Spine=[(X, 26)], Chest=[(X, 8 + atem)], Head=[(X, -24)],
+            LeftUpperLeg=[(X, -78)], RightUpperLeg=[(X, -74)],
+            LeftLowerLeg=[(X, 104)], RightLowerLeg=[(X, 100)],
+            LeftFoot=[(X, -26)], RightFoot=[(X, -26)],
+            # Haende vor dem Koerper, nicht seitlich herunterhaengend
+            LeftUpperArm=[(Y, 62), (Z, -10), (X, -26)],
+            RightUpperArm=[(Y, -62), (Z, 10), (X, -26)],
+            LeftLowerArm=[(Z, -58)], RightLowerArm=[(Z, 58)],
+            _hub=-tief * 0.74,
+        )
+
+    return [(1, haltung(0)), (21, haltung(3)), (41, haltung(1))]
+
+
+# ======================================================================
+# Bauen und ausgeben
+# ======================================================================
+
+ANIMATIONEN = [
+    ("Stehen", stehen, True),
+    ("Gehen", gehen, True),
+    ("Sprinten", sprinten, True),
+    ("Springen", springen, False),
+    ("Ducken", ducken, True),
+]
+
+
+def main():
+    koerper, arm_obj, art = F.bauen()
+    haare = H.bauen(arm_obj)
+    bpy.context.scene.render.fps = FPS
+
+    gebaut = []
+    for name, bauer, zyklus in ANIMATIONEN:
+        akt = aktion(arm_obj, name, bauer(), zyklus)
+        laenge = akt.frame_range[1] - akt.frame_range[0]
+        gebaut.append((name, akt, laenge / FPS))
+
+    # Zurueck in die Ruhelage; der T-Pose ist die Grundlage des Avatars
+    haltung_setzen(arm_obj, {})
+
+    os.makedirs(ZIEL, exist_ok=True)
+    pfad = os.path.join(ZIEL, "figur.glb")
+
+    bpy.ops.object.select_all(action="DESELECT")
+    koerper.select_set(True)
+    arm_obj.select_set(True)
+    for h in haare:
+        h.select_set(True)
+    bpy.context.view_layer.objects.active = arm_obj
+
+    bpy.ops.export_scene.gltf(
+        filepath=pfad,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=False,
+        export_yup=True,
+        export_skins=True,
+        export_animations=True,
+        export_animation_mode="ACTIONS",
+        export_bake_animation=True,
+        export_optimize_animation_size=False,
+    )
+
+    mesh = koerper.data
+    dreiecke = sum(len(p.vertices) - 2 for p in mesh.polygons)
+    print()
+    print("=" * 62)
+    print(f"  Figur mit Animationen, Haeutung {art}")
+    print(f"  Hoehe    {max(v.co.z for v in mesh.vertices):.3f} m")
+    print(f"  Dreiecke {dreiecke}, Knochen {len(arm_obj.data.bones)}")
+    print("  Animationen:")
+    for name, akt, sek in gebaut:
+        print(f"      {name:<10} {sek:4.2f} s   {sum(1 for _ in kurven(akt)):3d} Kurven")
+    print("  Varianten:", ", ".join(h.name for h in haare))
+    print(f"  Datei    {pfad}")
+    print("=" * 62)
+
+    fehlt = [n for n, _, _ in ANIMATIONEN
+             if n not in {a.name for a in bpy.data.actions}]
+    if fehlt:
+        print("  FEHLER: nicht gebaut:", ", ".join(fehlt))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
