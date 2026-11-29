@@ -17,8 +17,15 @@ namespace Rio.Player
     public class BlockCharacterController : MonoBehaviour
     {
         [Header("Tempo")]
-        public float walkSpeed = 4f;
-        public float sprintSpeed = 7.5f;
+        // Diese Werte sind nicht frei gewaehlt, sondern aus den Animationen
+        // gemessen: Schrittlaenge mal zwei, geteilt durch die Zykluszeit.
+        // Vorher lief die Figur mit 4 bzw. 7,5 m/s, die Animationen aber mit
+        // 1,5 bzw. 3,2 - die Fuesse rutschten mit dem 2,5-fachen Tempo ueber
+        // den Boden. Wer sie aendert, muss die Zykluslaengen in
+        // Tools/blender/figur_animationen.py mitaendern.
+        public float walkSpeed = 2.0f;      // Gehen,       0,75 s Zyklus
+        public float sprintSpeed = 4.8f;    // Sprinten,    0,50 s Zyklus
+        public float crouchSpeed = 0.8f;    // Hockengang,  0,58 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
 
@@ -31,8 +38,17 @@ namespace Rio.Player
         [Tooltip("Faellt die Figur tiefer als das, wird sie zum Startpunkt zurueckgesetzt.")]
         public float killHeight = -30f;
 
+        /// <summary>
+        /// Geduckt oder nicht. Der Zustand gehoert hierher und nicht in die
+        /// Anzeige: wer sich duckt, bewegt sich langsamer, und das ist
+        /// Bewegung, keine Grafik. Die Figur liest ihn nur ab.
+        /// </summary>
+        public bool Geduckt { get; private set; }
+
         CharacterController _controller;
         BlockCharacterRig _rig;
+        float _stehHoehe;
+        Vector3 _stehMitte;
         Vector3 _spawnPoint;
         float _verticalSpeed;
         float _turnVelocity;
@@ -82,7 +98,10 @@ namespace Rio.Player
 
             _verticalSpeed += gravity * dt;
 
-            float speed = SprintHeld() ? sprintSpeed : walkSpeed;
+            if (CrouchPressed()) Ducken(!Geduckt);
+
+            float speed = Geduckt ? crouchSpeed
+                        : SprintHeld() ? sprintSpeed : walkSpeed;
             Vector3 velocity = move * speed;
             velocity.y = _verticalSpeed;
             _controller.Move(velocity * dt);
@@ -129,6 +148,41 @@ namespace Rio.Player
             }
 
             return Vector2.ClampMagnitude(result, 1f);
+        }
+
+        /// <summary>
+        /// Duckt die Figur und passt den Kollider an.
+        ///
+        /// Ohne die Anpassung bleibt die Figur beim Ducken so hoch wie im
+        /// Stand: sie passt unter nichts durch, und weil die Animation die
+        /// Hueften senkt, der Kollider aber nicht, sieht es aus, als schwebe
+        /// sie ueber dem Boden.
+        /// </summary>
+        public void Ducken(bool an)
+        {
+            if (Geduckt == an) return;
+
+            if (_stehHoehe <= 0f)
+            {
+                _stehHoehe = _controller.height;
+                _stehMitte = _controller.center;
+            }
+
+            Geduckt = an;
+            float h = an ? _stehHoehe * 0.58f : _stehHoehe;
+            _controller.height = h;
+            // Die Fuesse bleiben auf dem Boden: die Mitte sitzt immer auf
+            // halber Hoehe ueber dem Fusspunkt.
+            _controller.center = new Vector3(_stehMitte.x, h * 0.5f, _stehMitte.z);
+        }
+
+        static bool CrouchPressed()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.cKey.wasPressedThisFrame) return true;
+
+            Gamepad pad = Gamepad.current;
+            return pad != null && pad.buttonEast.wasPressedThisFrame;
         }
 
         static bool JumpPressed()

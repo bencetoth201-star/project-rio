@@ -47,13 +47,17 @@ UNTERARM_LAENGE = 0.255   # Ellbogen bis Handgelenk
 HAND_LAENGE     = 0.185   # Handgelenk bis Fingerspitze
 
 # ---------------------------------------------------------------- Breiten
-SCHULTERBREITE = 0.350    # Schultergelenk zu Schultergelenk, nicht Aussenkante
-SCHULTER_AUSSEN = 0.430   # sichtbare Breite ueber die Deltamuskeln
-BRUST_BREITE   = 0.330
-BRUST_TIEFE    = 0.235
-TAILLE_BREITE  = 0.280    # schlank: deutlich schmaler als die Brust
+# Breiter als der anatomische Mittelwert. Eine Spielfigur wird fast immer
+# von schraeg hinten gesehen und aus einiger Entfernung; dabei wirkt eine
+# korrekt gebaute Figur schmaechtig. Die Schultern tragen das am meisten,
+# deshalb liegen sie am weitesten ueber dem Mittelwert.
+SCHULTERBREITE = 0.372    # Schultergelenk zu Schultergelenk, nicht Aussenkante
+SCHULTER_AUSSEN = 0.478   # sichtbare Breite ueber die Deltamuskeln
+BRUST_BREITE   = 0.368
+BRUST_TIEFE    = 0.248
+TAILLE_BREITE  = 0.302    # schlank: deutlich schmaler als die Brust
 TAILLE_TIEFE   = 0.195
-HUEFT_BREITE   = 0.310
+HUEFT_BREITE   = 0.328
 HUEFT_TIEFE    = 0.210
 
 HALS_DICKE     = 0.115
@@ -61,17 +65,17 @@ KOPF_BREITE    = 0.150
 KOPF_TIEFE     = 0.205
 KOPF_HOEHE     = KINN_BIS_SCHEITEL = SCHEITEL - KINN
 
-OBERARM_DICKE  = 0.104    # muskuloes, aber schlank
+OBERARM_DICKE  = 0.114    # muskuloes, aber schlank
 # Unterarm, Handgelenk und Waden sind bewusst etwas kraeftiger als beim
 # echten Menschen. Anatomisch genaue Werte sehen im Low-Poly-Stil spindelig
 # aus: ein Arm, der zum Handgelenk auf zwei Drittel zulaeuft, wird bei acht
 # Seitenflaechen zur Klinge. Die Referenzfigur hat denselben Zuschlag.
-UNTERARM_DICKE = 0.094
+UNTERARM_DICKE = 0.100
 HANDGELENK_DICKE = 0.068
 HAND_BREITE    = 0.100
 HAND_DICKE     = 0.052
 
-OBERSCHENKEL_DICKE = 0.150
+OBERSCHENKEL_DICKE = 0.160
 KNIE_DICKE         = 0.105
 WADE_DICKE         = 0.126
 KNOECHEL_DICKE     = 0.083

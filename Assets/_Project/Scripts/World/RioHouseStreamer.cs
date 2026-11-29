@@ -206,28 +206,26 @@ namespace Rio.World
                 if (farben == null) farben = go.AddComponent<RioHausFarben>();
                 farben.seed = pl.colorSeed;
 
-                HitboxenVerstecken(go);
+                int hitboxen = HitboxenEinrichten(go, addColliders);
 
                 bool isRoad = world.modelIsRoad != null && world.modelIsRoad[pl.model];
                 var lot = world.modelLot[pl.model];
 
-                if (addColliders && !isRoad)
+                if (addColliders && hitboxen == 0 && !isRoad)
                 {
-                    // Ein Quader statt MeshCollider auf jedem Teil: deutlich
-                    // billiger und fuers Anstossen voellig ausreichend.
+                    // Nur wenn das Modell keine eigene Hitbox mitbringt: ein
+                    // Quader um das ganze Haus. Billig und fuers Anstossen
+                    // ausreichend.
                     float h = world.modelHeight[pl.model];
                     var box = go.AddComponent<BoxCollider>();
                     box.size = new Vector3(lot.x, h, lot.y);
                     box.center = new Vector3(0f, h * 0.5f, 0f);
                 }
-                else if (addColliders)
+                else if (addColliders && hitboxen == 0)
                 {
-                    // Strassen brauchen sehr wohl einen Boden. Vorher hatten
-                    // sie keinen, weil das Gelaende die Laufflaeche tragen
-                    // sollte - das Gelaende liegt aber bis zu 1,3 m tiefer,
-                    // und die Spielfigur fiel beim Start durch die Fahrbahn.
-                    // Eine flache Platte unter der Kacheloberflaeche ist viel
-                    // billiger als ein MeshCollider und reicht voellig.
+                    // Dasselbe fuer Strassen ohne Hitbox: eine flache Platte
+                    // knapp unter der Oberflaeche, damit man nicht
+                    // hindurchfaellt.
                     var box = go.AddComponent<BoxCollider>();
                     box.size = new Vector3(lot.x, 0.30f, lot.y);
                     box.center = new Vector3(0f, -0.15f, 0f);
@@ -287,27 +285,50 @@ namespace Rio.World
         }
 
         /// <summary>
-        /// Schaltet die mitgelieferten Hitbox-Gitter unsichtbar.
+        /// Macht aus den mitgelieferten Hitbox-Gittern Collider und schaltet
+        /// sie unsichtbar. Liefert, wie viele gefunden wurden.
         ///
         /// Die Modelle enthalten Knoten "...__kollision" und
         /// "...__trigger_n": vereinfachte Formen, die in Blender magenta
         /// eingefaerbt sind, damit man sie dort sieht. Im Spiel sind sie
         /// Geometrie, keine Grafik.
         ///
-        /// Beim Import sind sie bereits ausgeschaltet - gemessen: alle 4.566
-        /// hatten enabled = false. Das hier ist also nur die Zusicherung,
-        /// dass es so bleibt, falls ein Modell ohne diese Einstellung
-        /// hereinkommt. Billig genug: ein Durchlauf ueber die Renderer eines
-        /// frisch gesetzten Modells.
+        /// Vorher benutzte der Streamer sie nicht und legte stattdessen
+        /// einen Quader um jedes Modell. Fuer ein Haus geht das, fuer eine
+        /// Strassenkachel nicht: die hat einen erhoehten Gehweg, einen
+        /// Bordstein, Laternenmasten und Baeume. Mit einem flachen Quader
+        /// stand die Figur mit den Fuessen im Gehweg und lief durch Masten
+        /// und Baeume hindurch.
+        ///
+        /// Die Hitboxen sind klein - eine gerade Strassenkachel hat 154
+        /// Ecken -, ein MeshCollider darauf ist also bezahlbar.
         /// </summary>
-        static void HitboxenVerstecken(GameObject go)
+        static int HitboxenEinrichten(GameObject go, bool mitCollider)
         {
-            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+            int n = 0;
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {
-                string n = mr.gameObject.name;
-                if (n.Contains(RioKollision.KollisionTag) || n.Contains(RioKollision.TriggerTag))
-                    mr.enabled = false;
+                string name = mf.gameObject.name;
+                bool kollision = name.Contains(RioKollision.KollisionTag);
+                bool trigger = name.Contains(RioKollision.TriggerTag);
+                if (!kollision && !trigger) continue;
+
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mr != null) mr.enabled = false;
+
+                n++;
+                if (!mitCollider || mf.sharedMesh == null || mf.sharedMesh.vertexCount == 0)
+                    continue;
+
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                if (trigger)
+                {
+                    mc.convex = true;
+                    mc.isTrigger = true;
+                }
             }
+            return n;
         }
 
     }

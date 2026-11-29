@@ -201,7 +201,7 @@ def stehen():
 # ---------------------------------------------------------------- Gehen
 
 def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
-             hub, neigung=3):
+             hub, neigung=5):
     """Ein Bein vorne, eins hinten - die Grundstellung eines Schritts.
 
     vorne/hinten sind Winkel um die X-Achse. Positiv ist nach hinten,
@@ -210,7 +210,11 @@ def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
     g = grund()
     return mit(
         g,
-        Spine=[(X, -neigung)],
+        # Nach VORNE, nicht nach hinten. Mit dem falschen Vorzeichen lehnte
+        # die Figur sich beim Gehen zurueck - Brust raus, Schultern zurueck -
+        # und stolzierte, statt zu gehen. Beim Sprint war es noch deutlicher:
+        # 14 Grad nach hinten, wo 14 nach vorne hingehoeren.
+        Spine=[(X, neigung)],
         LeftUpperLeg=[(X, vorne)],
         RightUpperLeg=[(X, hinten)],
         LeftLowerLeg=[(X, knie_vorne)],
@@ -227,50 +231,63 @@ def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
     )
 
 
-def gehen():
-    """Gehzyklus, eine Sekunde, 24 Bilder.
+def gehen(bilder=18):
+    """Gehzyklus.
 
     Vier Stellungen je Halbschritt, wie im Lehrbuch: Aufsetzen, tiefster
     Punkt, Durchschwingen, hoechster Punkt. Die Arme schwingen gegengleich
     zu den Beinen - ohne das sieht Gehen falsch aus, auch wenn kaum jemand
     sagen kann, warum.
+
+    Die Zykluslaenge ist kein Geschmack, sondern Rechnung. Der Schritt ist
+    0,76 m lang; bei 24 Bildern ergibt das 1,5 m/s, die Steuerung bewegt die
+    Figur aber mit 4 m/s. Die Fuesse rutschten mit dem 2,5-fachen Tempo
+    ueber den Boden. Bei 18 Bildern kommen rund 2,0 m/s heraus, und die
+    Steuerung wird darauf eingestellt.
     """
-    return [
-        # Aufsetzen links vorne
-        (1,  _schritt(-22, 20, 4, 14, -16, 16, 0.0)),
-        # Tiefster Punkt, Gewicht auf links
-        (4,  _schritt(-12, 26, 14, 10, -10, 10, -0.025)),
-        # Durchschwingen
-        (7,  _schritt(2, 14, 8, 32, -2, 2, 0.005)),
-        # Hoechster Punkt
-        (10, _schritt(14, -4, 4, 30, 6, -6, 0.018)),
-        # Aufsetzen rechts vorne, alles gespiegelt
-        (13, _schritt(20, -22, 14, 4, 16, -16, 0.0)),
-        (16, _schritt(26, -12, 10, 14, 10, -10, -0.025)),
-        (19, _schritt(14, 2, 32, 8, 2, -2, 0.005)),
-        (22, _schritt(-4, 14, 30, 4, -6, 6, 0.018)),
+    haltungen = [
+        _schritt(-22, 20, 4, 14, -16, 16, 0.0),      # Aufsetzen links vorne
+        _schritt(-12, 26, 14, 10, -10, 10, -0.025),  # tiefster Punkt
+        _schritt(2, 14, 8, 32, -2, 2, 0.005),        # Durchschwingen
+        _schritt(14, -4, 4, 30, 6, -6, 0.018),       # hoechster Punkt
+        _schritt(20, -22, 14, 4, 16, -16, 0.0),      # rechts vorne, gespiegelt
+        _schritt(26, -12, 10, 14, 10, -10, -0.025),
+        _schritt(14, 2, 32, 8, 2, -2, 0.005),
+        _schritt(-4, 14, 30, 4, -6, 6, 0.018),
     ]
+    return _verteilen(haltungen, bilder)
 
 
-def sprinten():
-    """Sprint, 0,6 Sekunden. Groessere Schritte, Oberkoerper nach vorne.
+def _verteilen(haltungen, bilder):
+    """Legt Haltungen gleichmaessig auf eine Zykluslaenge."""
+    n = len(haltungen)
+    return [(1 + round(i * bilder / n), h) for i, h in enumerate(haltungen)]
 
-    Der Unterschied zum Gehen ist nicht nur das Tempo. Beim Sprint hebt
-    die Ferse hinten viel weiter, der Oberkoerper neigt sich nach vorne,
-    die Arme gehen bis fast auf Schulterhoehe, und es gibt eine Phase, in
-    der beide Fuesse in der Luft sind.
+
+def sprinten(bilder=12):
+    """Sprint.
+
+    Der Unterschied zum Gehen ist nicht nur das Tempo. Beim Sprint hebt die
+    Ferse hinten viel weiter, der Oberkoerper neigt sich nach vorne, die
+    Arme gehen bis fast auf Schulterhoehe, und es gibt eine Phase, in der
+    beide Fuesse in der Luft sind.
+
+    12 Bilder statt 18: der Schritt ist mit 1,20 m fast so lang, wie die
+    Beinlaenge zulaesst, mehr Tempo geht also nur ueber die Schrittfrequenz.
+    Das ergibt rund 5 m/s.
     """
     def s(vorne, hinten, kv, kh, av, ah, hub):
-        return _schritt(vorne, hinten, kv, kh, av, ah, hub, neigung=14)
+        return _schritt(vorne, hinten, kv, kh, av, ah, hub, neigung=16)
 
-    return [
-        (1,  s(-38, 30, 10, 58, -38, 38, 0.010)),
-        (4,  s(-20, 42, 26, 40, -22, 22, -0.030)),
-        (7,  s(10, 20, 10, 78, -4, 4, 0.040)),   # Flugphase
-        (10, s(30, -38, 58, 10, 38, -38, 0.010)),
-        (13, s(42, -20, 40, 26, 22, -22, -0.030)),
-        (16, s(20, 10, 78, 10, 4, -4, 0.040)),
+    haltungen = [
+        s(-38, 30, 10, 58, -38, 38, 0.010),
+        s(-20, 42, 26, 40, -22, 22, -0.030),
+        s(10, 20, 10, 78, -4, 4, 0.040),     # Flugphase
+        s(30, -38, 58, 10, 38, -38, 0.010),
+        s(42, -20, 40, 26, 22, -22, -0.030),
+        s(20, 10, 78, 10, 4, -4, 0.040),
     ]
+    return _verteilen(haltungen, bilder)
 
 
 def springen():
@@ -307,6 +324,49 @@ def springen():
     ]
 
 
+def _hocke(g, tief, huefte_l, huefte_r, knie_l, knie_r, hub_extra=0.0, atem=0.0):
+    """Eine Haltung in der Hocke. Gemeinsame Grundlage fuer Stehen und Gehen."""
+    return mit(
+        g,
+        Spine=[(X, 26)], Chest=[(X, 8 + atem)], Head=[(X, -24)],
+        LeftUpperLeg=[(X, huefte_l)], RightUpperLeg=[(X, huefte_r)],
+        LeftLowerLeg=[(X, knie_l)], RightLowerLeg=[(X, knie_r)],
+        LeftFoot=[(X, -(huefte_l + knie_l) * 0.42)],
+        RightFoot=[(X, -(huefte_r + knie_r) * 0.42)],
+        LeftUpperArm=[(Y, 62), (Z, -10), (X, -26)],
+        RightUpperArm=[(Y, -62), (Z, 10), (X, -26)],
+        LeftLowerArm=[(Z, -58)], RightLowerArm=[(Z, 58)],
+        _hub=-tief * 0.74 + hub_extra,
+    )
+
+
+def ducken_gehen(bilder=14):
+    """Gehen in der Hocke.
+
+    Ohne diese Animation spielte beim geduckten Laufen die Standhocke
+    weiter - die Figur glitt mit stillstehenden Beinen ueber die Strasse.
+
+    Der erste Versuch war fast so schlimm: die Beinwinkel unterschieden
+    sich kaum, der Schritt war 16 cm lang und ergab 0,26 m/s. Jetzt wechseln
+    die Beine deutlich, bei rund 1,2 m/s.
+    """
+    g = grund(arm_links=66, arm_rechts=-66, ellbogen=36)
+    tief = M.HUEFTE - M.KNIE * 1.05
+
+    def h(hl, hr, kl, kr, hub):
+        return _hocke(g, tief, hl, hr, kl, kr, hub_extra=hub)
+
+    haltungen = [
+        h(-108, -46, 118, 74, 0.000),
+        h(-96, -62, 126, 80, -0.028),
+        h(-74, -80, 106, 106, 0.016),
+        h(-46, -108, 74, 118, 0.000),
+        h(-62, -96, 80, 126, -0.028),
+        h(-80, -74, 106, 106, 0.016),
+    ]
+    return _verteilen(haltungen, bilder)
+
+
 def ducken():
     """Geduckt stehen. Wie Stehen, nur tief - und das ist der Punkt.
 
@@ -318,23 +378,11 @@ def ducken():
     g = grund(arm_links=66, arm_rechts=-66, ellbogen=36)
     tief = M.HUEFTE - M.KNIE * 1.05        # wie weit die Hueften sinken
 
+    # Der Oberkoerper geht nach VORNE, nicht nach hinten. Mit dem falschen
+    # Vorzeichen lehnte die Figur zurueck und sass auf einem unsichtbaren
+    # Stuhl. In der Hocke ist der Oberkoerper das Gegengewicht zum Gesaess.
     def haltung(atem):
-        return mit(
-            g,
-            # Der Oberkoerper geht nach VORNE, nicht nach hinten. Mit dem
-            # falschen Vorzeichen lehnte die Figur zurueck und sass auf
-            # einem unsichtbaren Stuhl. In der Hocke ist der Oberkoerper
-            # das Gegengewicht zum Gesaess, sonst faellt man um.
-            Spine=[(X, 26)], Chest=[(X, 8 + atem)], Head=[(X, -24)],
-            LeftUpperLeg=[(X, -78)], RightUpperLeg=[(X, -74)],
-            LeftLowerLeg=[(X, 104)], RightLowerLeg=[(X, 100)],
-            LeftFoot=[(X, -26)], RightFoot=[(X, -26)],
-            # Haende vor dem Koerper, nicht seitlich herunterhaengend
-            LeftUpperArm=[(Y, 62), (Z, -10), (X, -26)],
-            RightUpperArm=[(Y, -62), (Z, 10), (X, -26)],
-            LeftLowerArm=[(Z, -58)], RightLowerArm=[(Z, 58)],
-            _hub=-tief * 0.74,
-        )
+        return _hocke(g, tief, -78, -74, 104, 100, atem=atem)
 
     return [(1, haltung(0)), (21, haltung(3)), (41, haltung(1))]
 
@@ -365,6 +413,7 @@ ANIMATIONEN = [
     ("Sprinten", sprinten, True),
     ("Springen", springen, False),
     ("Ducken", ducken, True),
+    ("DuckenGehen", ducken_gehen, True),
 ]
 
 

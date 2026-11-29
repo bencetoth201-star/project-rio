@@ -1,7 +1,5 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
+using Rio.Player;
 
 namespace Rio.Figur
 {
@@ -26,13 +24,26 @@ namespace Rio.Figur
                + "zuckt der Mischbaum bei jeder Richtungsaenderung.")]
         public float glaettung = 0.12f;
 
-        [Tooltip("Taste zum Ducken. Fuer die Entwicklung; spaeter uebernimmt "
-               + "das die Steuerung.")]
-        public bool duckenMitTaste = true;
+        [Header("Ducken")]
+        [Tooltip("Um wie viel die Figur beim Ducken zusaetzlich absinkt.")]
+        // Gemessen, nicht geschaetzt: in der Duck-Animation sinkt die
+        // Huefte korrekt auf 0,62 m, aber die Fuesse bleiben 8,4 cm ueber
+        // dem Boden - die Figur schwebte mit angezogenen Beinen. Genau
+        // dieser Rest wird hier ausgeglichen. Ein erster Versuch mit 33 cm
+        // (dem vollen Huefthub) drueckte sie 18 cm in die Strasse.
+        public float duckTiefe = 0.085f;
+
+        [Tooltip("Sekunden fuer das Absenken. Sollte zur Uebergangszeit im "
+               + "Animator passen.")]
+        public float duckDauer = 0.18f;
 
         CharacterController _cc;
+        BlockCharacterController _steuerung;
+        Transform _figur;
         float _tempo;
         float _tempoAenderung;
+        float _absenkung;
+        float _absenkAenderung;
         bool _geduckt;
 
         static readonly int ParamTempo = Animator.StringToHash("Tempo");
@@ -42,9 +53,12 @@ namespace Rio.Figur
         void Awake()
         {
             _cc = GetComponent<CharacterController>();
+            _steuerung = GetComponent<BlockCharacterController>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null)
                 Debug.LogWarning("[Rio] Kein Animator an der Figur gefunden.", this);
+            else
+                _figur = animator.transform;
         }
 
         void Update()
@@ -60,28 +74,45 @@ namespace Rio.Figur
             _tempo = Mathf.SmoothDamp(_tempo, waagerecht.magnitude,
                                       ref _tempoAenderung, glaettung);
 
-            if (duckenMitTaste && DuckenGedrueckt()) _geduckt = !_geduckt;
+            // Den Duckzustand fuehrt die Steuerung, nicht die Anzeige.
+            // Vorher hatte dieses Bauteil eine eigene Taste: die Figur
+            // duckte sich sichtbar, lief aber weiter mit Gehtempo, weil die
+            // Steuerung nichts davon wusste.
+            if (_steuerung != null) _geduckt = _steuerung.Geduckt;
 
             animator.SetFloat(ParamTempo, _tempo);
             animator.SetBool(ParamBoden, _cc.isGrounded);
             animator.SetBool(ParamGeduckt, _geduckt);
+
+            Absenken();
         }
 
-        /// <summary>Von aussen setzbar, wenn die Steuerung das uebernimmt.</summary>
-        public bool Geduckt
+        /// <summary>
+        /// Senkt die Figur beim Ducken sichtbar ab.
+        ///
+        /// Das muss hier passieren und nicht in der Animation. Unity
+        /// behandelt die Hoehe der Hueften als Wurzelbewegung; bei
+        /// applyRootMotion = false wird sie verworfen. Die Duck-Animation
+        /// beugt also die Beine, der Koerper blieb aber oben - die Figur
+        /// schwebte mit angezogenen Beinen ueber der Strasse.
+        ///
+        /// Die Beinwinkel der Animation sind so gebaut, dass die Fuesse um
+        /// duckTiefe ueber dem Boden haengen. Senkt man die Figur um
+        /// denselben Betrag, stehen sie wieder darauf.
+        /// </summary>
+        void Absenken()
         {
-            get => _geduckt;
-            set => _geduckt = value;
+            if (_figur == null) return;
+
+            float ziel = _geduckt ? -duckTiefe : 0f;
+            _absenkung = Mathf.SmoothDamp(_absenkung, ziel, ref _absenkAenderung,
+                                          duckDauer);
+
+            var p = _figur.localPosition;
+            if (!Mathf.Approximately(p.y, _absenkung))
+                _figur.localPosition = new Vector3(p.x, _absenkung, p.z);
         }
 
-        static bool DuckenGedrueckt()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var t = Keyboard.current;
-            return t != null && t.cKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.C);
-#endif
-        }
+        public bool Geduckt => _geduckt;
     }
 }
