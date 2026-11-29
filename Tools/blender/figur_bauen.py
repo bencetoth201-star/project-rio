@@ -509,7 +509,26 @@ def bauen():
         art = "ueber Huellen"
 
     fuesse_festzurren(koerper)
+    gewichte_begrenzen(koerper)
     return koerper, arm_obj, art
+
+
+def gewichte_begrenzen(koerper, hoechstens=4):
+    """Laesst je Ecke hoechstens vier Knochen zu und normiert danach.
+
+    Zwei Gruende. Erstens rechnet Unity auf Mobilgeraeten ohnehin mit vier
+    Einfluessen; alles darueber wird beim Import verworfen, und zwar ohne
+    zu normieren - die Figur schrumpft dann an den betroffenen Stellen.
+    Zweitens stolpert der glTF-Importer darueber: mit mehr als vier
+    Einfluessen bricht er mit einem Fehler in SortAndNormalizeBoneWeightsJob
+    ab, und es entsteht gar kein Modell.
+    """
+    bpy.ops.object.select_all(action="DESELECT")
+    koerper.select_set(True)
+    bpy.context.view_layer.objects.active = koerper
+
+    bpy.ops.object.vertex_group_limit_total(limit=hoechstens)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 
 
 def fuesse_festzurren(koerper):

@@ -343,7 +343,23 @@ def ducken():
 # Bauen und ausgeben
 # ======================================================================
 
+def tpose():
+    """Ein einzelnes Bild in der Ruhelage.
+
+    Der Clip wird im Spiel nie abgespielt. Er ist dafuer da, dass Unity
+    beim Import den T-Pose sieht.
+
+    Unity zeigt am Modell das erste Bild des alphabetisch ersten Clips, und
+    genau daraus misst es den Humanoid-Avatar ein. Ohne diesen Clip war das
+    "Ducken" - der Avatar wurde auf einer geduckten Figur eingemessen, und
+    danach stimmte in jeder Animation die Armhaltung nicht mehr. Der Name
+    faengt mit A an, damit er vorne steht.
+    """
+    return [(1, {})]
+
+
 ANIMATIONEN = [
+    ("A_TPose", tpose, False),
     ("Stehen", stehen, True),
     ("Gehen", gehen, True),
     ("Sprinten", sprinten, True),
@@ -363,11 +379,32 @@ def main():
         laenge = akt.frame_range[1] - akt.frame_range[0]
         gebaut.append((name, akt, laenge / FPS))
 
-    # Zurueck in die Ruhelage; der T-Pose ist die Grundlage des Avatars
+    # Zurueck in die Ruhelage.
+    #
+    # Das ist nicht Kosmetik. Die FBX schreibt die aktuelle Pose als
+    # Grundstellung des Skeletts, und Unity misst den Humanoid-Avatar genau
+    # daran ein. Ohne diesen Schritt stand in der Datei die zuletzt gebaute
+    # Animation - die Hocke -, und der Avatar wurde auf einer geduckten
+    # Figur eingemessen: Huefte auf 0,62 m statt 0,95 m, Arme unten.
+    #
+    # Die Aktion muss dafuer abgehaengt und der Abhaengigkeitsgraph neu
+    # gerechnet werden, sonst sieht der Exporter weiter die alte Pose.
+    if arm_obj.animation_data is not None:
+        arm_obj.animation_data.action = None
     haltung_setzen(arm_obj, {})
+    bpy.context.view_layer.update()
+
+    hips = arm_obj.pose.bones["Hips"]
+    kopf = arm_obj.pose.bones["Head"]
+    pruef_hips = (arm_obj.matrix_world @ hips.matrix).translation.z
+    pruef_kopf = (arm_obj.matrix_world @ kopf.matrix).translation.z
+    if abs(pruef_hips - M.HUEFTE) > 0.01 or abs(pruef_kopf - M.NACKEN) > 0.01:
+        raise SystemExit(
+            f"Ruhelage stimmt nicht: Huefte {pruef_hips:.3f} statt {M.HUEFTE:.3f}, "
+            f"Kopf {pruef_kopf:.3f} statt {M.NACKEN:.3f}")
 
     os.makedirs(ZIEL, exist_ok=True)
-    pfad = os.path.join(ZIEL, "figur.glb")
+    pfad = os.path.join(ZIEL, "figur.fbx")
 
     bpy.ops.object.select_all(action="DESELECT")
     koerper.select_set(True)
@@ -376,17 +413,34 @@ def main():
         h.select_set(True)
     bpy.context.view_layer.objects.active = arm_obj
 
-    bpy.ops.export_scene.gltf(
+    # FBX statt glTF, und zwar nur fuer die Figur.
+    #
+    # Zwei Gruende. Erstens bricht der glTF-Importer an gehaeuteten Gittern
+    # mit einem Fehler in SortAndNormalizeBoneWeightsJob ab - ein Fehler in
+    # der Bibliothek, kein Problem der Datei. Zweitens, und wichtiger: nur
+    # Unitys eigener Importer kann Humanoid-Avatare bauen. Erst damit sind
+    # die Animationen zwischen Figuren austauschbar, und genau dafuer heissen
+    # die Knochen wie bei Unity.
+    #
+    # Haeuser und Strassen bleiben bei glTF; die sind nicht gehaeutet.
+    bpy.ops.export_scene.fbx(
         filepath=pfad,
-        export_format="GLB",
         use_selection=True,
-        export_apply=False,
-        export_yup=True,
-        export_skins=True,
-        export_animations=True,
-        export_animation_mode="ACTIONS",
-        export_bake_animation=True,
-        export_optimize_animation_size=False,
+        object_types={"ARMATURE", "MESH"},
+        use_mesh_modifiers=True,
+        mesh_smooth_type="FACE",
+        # Ohne das haengt Unity an jeden Knochen noch einen Endknochen an
+        add_leaf_bones=False,
+        primary_bone_axis="Y",
+        secondary_bone_axis="X",
+        apply_scale_options="FBX_SCALE_ALL",
+        bake_anim=True,
+        bake_anim_use_all_actions=True,
+        bake_anim_use_nla_strips=False,
+        bake_anim_simplify_factor=0.0,
+        bake_anim_step=1.0,
+        axis_forward="-Z",
+        axis_up="Y",
     )
 
     mesh = koerper.data

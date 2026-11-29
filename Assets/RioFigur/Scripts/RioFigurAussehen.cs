@@ -20,6 +20,11 @@ namespace Rio.Figur
     /// schaltet man im Spiel mit den Tasten 1 und 2 durch, um die Varianten
     /// zu beurteilen - genau das ist der Zweck von <see cref="tastenTest"/>.
     /// </summary>
+    // Auch im Editor ausfuehren. Sonst sind im Szenenfenster alle
+    // Varianten gleichzeitig sichtbar - Locs, Fade und beide Baerte
+    // uebereinander auf einem Kopf -, und man kann nicht beurteilen, wie
+    // die Figur aussieht.
+    [ExecuteAlways]
     [DisallowMultipleComponent]
     public class RioFigurAussehen : MonoBehaviour
     {
@@ -59,6 +64,8 @@ namespace Rio.Figur
         }
 
         void Awake() => Anwenden();
+
+        void OnEnable() => Anwenden();
 
         void OnValidate()
         {

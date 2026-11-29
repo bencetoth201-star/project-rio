@@ -69,3 +69,7 @@ desktop.ini
 # Jeder baut sie lokal; bei festem Seed kommt ueberall dasselbe heraus.
 /Assets/Scenes/*.unity
 /Assets/Scenes/*.unity.meta
+
+# Pythons Zwischenstand gehoert nicht ins Repo
+__pycache__/
+*.pyc
