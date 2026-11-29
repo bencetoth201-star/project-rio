@@ -24,8 +24,8 @@ namespace Rio.Figur.Editor
         // Die Schwellen sind die gemessenen Eigengeschwindigkeiten der
         // Zyklen, nicht geraten. Siehe BlockCharacterController: die
         // Steuerung bewegt die Figur mit genau diesen Werten.
-        const float TempoGehen = 1.27f;
-        const float TempoSprint = 3.51f;
+        const float TempoGehen = 2.14f;
+        const float TempoSprint = 5.84f;
         const float TempoHockengang = 0.81f;
 
         [MenuItem("Tools/Rio/Figur-Controller bauen", priority = 41)]

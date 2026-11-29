@@ -31,9 +31,9 @@ ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..", "Screenshots"))
 # dreht, ist von der Seite kaum zu sehen und von vorne sofort.
 BILDER = [
     ("Stehen",   "drei",  [1]),
-    ("Gehen",    "seite", [1, 6, 11, 16]),
-    ("Gehen",    "vorne", [1, 6, 11]),
-    ("Sprinten", "weit", [1, 4, 7, 10]),
+    ("Gehen",    "seite", [1, 4, 8, 12]),
+    ("Gehen",    "vorne", [1, 4, 8]),
+    ("Sprinten", "weit", [1, 3, 5, 8]),
     ("Sprinten", "vorne", [1, 7]),
     ("Springen", "weit", [5, 9, 15, 25]),
     ("Ducken",   "drei",  [1]),

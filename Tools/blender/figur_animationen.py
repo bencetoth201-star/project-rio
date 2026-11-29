@@ -316,7 +316,7 @@ def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
     )
 
 
-def gehen(bilder=20):
+def gehen(bilder=15):
     """Gehzyklus mit lockerem, breitem Gang.
 
     Vier Stellungen je Halbschritt: Aufsetzen, tiefster Punkt,
@@ -356,13 +356,13 @@ def gehen(bilder=20):
     # Ein halber Zyklus; die zweite Haelfte ist der gespiegelte erste.
     halb = [
         # Aufsetzen links vorne, Gewicht kommt auf links
-        (-22, 19, 5, 12, -12, 12, 0.000, -10, 2.5, 2.0),
+        (-27, 23, 6, 14, -15, 15, 0.000, -12, 2.5, 2.0),
         # Tiefster Punkt, volles Gewicht auf links
-        (-13, 23, 11, 9, -7, 7, -0.026, -6, 5.0, 2.5),
+        (-16, 28, 13, 10, -9, 9, -0.028, -7, 5.0, 2.5),
         # Durchschwingen, Beine nebeneinander
-        (2, 15, 7, 20, -2, 2, 0.006, 0, 1.0, 0.0),
+        (2, 18, 8, 24, -2, 2, 0.007, 0, 1.0, 0.0),
         # Hoechster Punkt, Abstossen hinten
-        (15, -5, 4, 18, 5, -5, 0.020, 6, -1.5, -1.0),
+        (19, -7, 5, 22, 7, -7, 0.022, 7, -1.5, -1.0),
     ]
     haltungen = [g(*h) for h in halb]
     haltungen += [g(hi, vo, kh, kv, ah, av, hub, -dr, -ki, -sa)
@@ -377,7 +377,7 @@ def _verteilen(haltungen, bilder):
     return [(1 + round(i * bilder / n), h) for i, h in enumerate(haltungen)]
 
 
-def sprinten(bilder=13):
+def sprinten(bilder=10):
     """Sprint.
 
     Ein Sprint ist kein schnelleres Gehen, und genau so sah es aus. Die
@@ -408,11 +408,11 @@ def sprinten(bilder=13):
     # bis fast zum Gesaess zu und schwingt gefaltet nach vorne durch.
     halb = [
         # Linker Fuss setzt auf, rechtes Knie faengt an zuzuklappen
-        (-32, 22, 14, 58, -30, 45, 0.014, -9, 2.0),
+        (-46, 33, 18, 66, -42, 60, 0.018, -11, 2.0),
         # Linkes Standbein unter dem Koerper, rechtes Knie hoch
-        (-8, 18, 24, 78, -25, 11, -0.030, -4, 4.0),
+        (-12, 27, 28, 88, -34, 16, -0.036, -5, 4.0),
         # Linker Fuss stoesst ab, rechtes Bein schwingt gefaltet vor
-        (22, -16, 42, 92, 22, -31, 0.046, 6, -1.5),
+        (33, -24, 49, 102, 31, -43, 0.056, 7, -1.5),
     ]
     haltungen = []
     for vo, hi, kv, kh, av, ah, hub, dr, ki in halb:

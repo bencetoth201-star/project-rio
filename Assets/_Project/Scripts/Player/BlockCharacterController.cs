@@ -26,8 +26,8 @@ namespace Rio.Player
         // Gemessen, nicht gewaehlt: Tools/blender/figur_tempo.py rechnet
         // aus der Schrittweite je Zyklus aus, wie schnell die Animation
         // selbst reist. Weicht der Schub davon ab, rutschen die Fuesse.
-        public float walkSpeed = 1.27f;     // Gehen,       0,83 s Zyklus
-        public float sprintSpeed = 3.51f;   // Sprinten,    0,54 s Zyklus
+        public float walkSpeed = 2.14f;     // Gehen,       0,62 s Zyklus
+        public float sprintSpeed = 5.84f;   // Sprinten,    0,42 s Zyklus
         public float crouchSpeed = 0.81f;   // Hockengang,  0,58 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
