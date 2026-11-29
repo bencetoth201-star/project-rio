@@ -347,6 +347,19 @@ def arm(seite):
     # Deltamuskel haengt unter dem Schulterdach. Auf Gelenkhoehe gesetzt
     # ragte die Armroehre ueber die Schulterlinie, und man sah von der
     # Seite in ihr offenes Ende.
+    # Die Hand ist flach, nicht rund.
+    #
+    # Vorher bekam sie fuer Breite und Tiefe denselben Wert, also einen
+    # quadratischen Querschnitt von knapp sieben Zentimetern Kante - ein
+    # Stummel, der aus keiner Richtung als Hand zu lesen war und im Spiel
+    # hohl wirkte. Eine Hand ist zehn Zentimeter breit und keine vier dick;
+    # erst mit diesem Verhaeltnis sieht man Handruecken und Kante.
+    #
+    # ring_quer legt "tiefe" auf die Y-Achse und "breite" auf die Z-Achse.
+    # Im T-Pose heisst das: tiefe ist die Handbreite, breite die Dicke.
+    def hand_ring(x, breit, dick, kante=2.9):
+        return ring_quer(Vector((x, -0.004, z)), achse, dick, breit, s, kante)
+
     ringe = [
         r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.06, dz=-0.022),
         r(x0, M.OBERARM_DICKE * 1.16, dz=-0.018),
@@ -357,9 +370,10 @@ def arm(seite):
         r(x_ellbogen + seite * 0.035, M.UNTERARM_DICKE * 1.04),
         r(x_ellbogen + seite * M.UNTERARM_LAENGE * 0.55, M.UNTERARM_DICKE),
         r(x_handgelenk, M.HANDGELENK_DICKE),          # Handgelenk
-        r(x_handgelenk + seite * 0.045, M.HAND_DICKE * 1.30, kante=2.0),
-        r(x_handgelenk + seite * 0.115, M.HAND_DICKE * 1.18, kante=2.0),
-        r(x_hand, M.HAND_DICKE * 0.80, kante=2.0),
+        hand_ring(x_handgelenk + seite * 0.030, M.HAND_BREITE * 0.86, 0.046),
+        hand_ring(x_handgelenk + seite * 0.105, M.HAND_BREITE * 1.00, 0.048),
+        hand_ring(x_handgelenk + seite * 0.150, M.HAND_BREITE * 0.94, 0.042),
+        hand_ring(x_hand, M.HAND_BREITE * 0.66, 0.028),
     ]
     # Vier Baender Shirt, der Rest Haut
     baender = [shirt] * 3 + [haut] * (len(ringe) - 4)
@@ -367,10 +381,13 @@ def arm(seite):
     teile = [rohr_bunt(f"Arm_{seite}", ringe, baender)]
 
     # Der Daumen darf ein eigenes Stueck sein: er bewegt sich nicht gegen
-    # die Hand, und an einem Wuerfel sieht man keine Naht.
-    daumen = Vector((x_handgelenk + seite * 0.062, -M.HAND_BREITE * 0.52, z))
+    # die Hand, und an einem Keil sieht man keine Naht. Er sitzt vorne an
+    # der Handkante, nicht unten - die Handflaeche zeigt im Stand zum
+    # Oberschenkel.
+    daumen = Vector((x_handgelenk + seite * 0.072,
+                     -M.HAND_BREITE * 0.46, z - 0.002))
     teile.append(quader(f"Daumen_{seite}", daumen,
-                        (0.062, 0.042, M.HAND_DICKE * 1.05), haut))
+                        (0.062, 0.044, 0.040), haut))
     return teile
 
 
@@ -404,7 +421,7 @@ def bein(seite):
                        deckel_oben=False)]
 
     # Der Schuh ist eine eigene Form, aber er verformt sich nicht: er haengt
-    # starr am Fussknochen (siehe fuesse_festzurren). Eine Naht am Knoechel
+    # starr am Fussknochen (siehe haeuten). Eine Naht am Knoechel
     # faellt deshalb nicht auf.
     laengs = Vector((0, -1, 0))
 
@@ -505,6 +522,8 @@ def bauen():
         teile += arm(seite)
         teile += bein(seite)
 
+    markieren(teile)
+
     # Zu einem Gitter zusammenfassen, Materialschaechte bleiben erhalten
     bpy.ops.object.select_all(action="DESELECT")
     for t in teile:
@@ -517,23 +536,208 @@ def bauen():
     koerper.data.name = "RioFigurGitter"
 
     arm_obj = skelett()
+    art = haeuten(koerper, arm_obj)
+    gewichte_begrenzen(koerper)
+    return koerper, arm_obj, art
 
-    # Haeuten. Die automatische Gewichtung rechnet mit Waermeverteilung und
-    # kann an sich ueberschneidender Geometrie scheitern; dann die Huellen.
+
+# ======================================================================
+# Haeutung
+# ======================================================================
+#
+# Die Gewichte werden gerechnet, nicht geschaetzt.
+#
+# Blenders automatische Haeutung verteilt Waerme ueber das Gitter. Das
+# setzt voraus, dass benachbarte Flaechen auch anatomisch benachbart sind -
+# und genau das stimmt bei dieser Figur nicht. Arm und Rumpf stecken an der
+# Schulter ineinander, Oberschenkel und Becken ebenso, und die beiden Beine
+# stehen dicht nebeneinander. Die Waerme sprang quer ueber diese Luecken:
+# Armecken bekamen Brustgewichte, Beinecken Gewichte des anderen Beins.
+#
+# Im Stand sieht man davon nichts. Sobald sich ein Gelenk bewegt, zieht die
+# eine Haelfte einer Ecke mit dem Knochen und die andere bleibt stehen -
+# die Gliedmasse zerreisst in der Mitte oder zieht sich wie Gummi lang.
+# Genau so sah es aus.
+#
+# Die Figur wird aus Ringen gebaut, deren Lage im Code steht. Damit ist
+# fuer jede Ecke bekannt, zu welchem Knochen sie gehoert; es gibt keinen
+# Grund, das zu raten. Jedes Teil wird beim Bauen markiert, und die
+# Gewichte ergeben sich aus der Lage entlang der Knochenkette.
+
+MARKE = "_teil_"
+
+ZUORDNUNG = {
+    "Becken": "rumpf", "Oberkoerper": "rumpf",
+    "Hals": "kopf", "Kopf": "kopf", "Nase": "kopf",
+    "Arm_1": "arm_L", "Arm_-1": "arm_R",
+    "Daumen_1": "hand_L", "Daumen_-1": "hand_R",
+    "Bein_1": "bein_L", "Bein_-1": "bein_R",
+    "Fuss_1": "fuss_L", "Fuss_-1": "fuss_R",
+}
+
+
+def markieren(teile):
+    """Haengt jedem Teil seine Zugehoerigkeit an, bevor alles verschmilzt.
+
+    Nach dem Verbinden ist nicht mehr zu sehen, welche Ecke aus welchem
+    Teil kam. bpy.ops.object.join fuehrt Scheitelgruppen gleichen Namens
+    zusammen und rechnet die Indizes um, also ueberlebt eine Markierung als
+    Scheitelgruppe das Verbinden. Sie wird nach der Haeutung geloescht.
+    """
+    for t in teile:
+        name = ZUORDNUNG.get(t.name)
+        if name is None:
+            raise KeyError(f"Teil {t.name} hat keine Zuordnung")
+        g = t.vertex_groups.new(name=MARKE + name)
+        g.add(range(len(t.data.vertices)), 1.0, "REPLACE")
+
+
+def _band(t, a, b):
+    """Weicher Uebergang: 0 bei t<=a, 1 bei t>=b, dazwischen glatt.
+
+    Ein linearer Verlauf macht an beiden Enden einen Knick, und ein Knick
+    im Gewicht ist im Gitter als Kante zu sehen. Die Glaettungsstufe
+    beginnt und endet waagerecht.
+    """
+    if b <= a:
+        return 0.0 if t < a else 1.0
+    u = (t - a) / (b - a)
+    u = 0.0 if u < 0.0 else (1.0 if u > 1.0 else u)
+    return u * u * (3.0 - 2.0 * u)
+
+
+def _gewichte_arm(co, seite):
+    """Schulter - Ellbogen - Handgelenk, entlang der Armachse."""
+    x0 = M.SCHULTERBREITE * 0.5
+    x1 = x0 + M.OBERARM_LAENGE
+    x2 = x1 + M.UNTERARM_LAENGE
+    t = seite * co.x
+    k = "Left" if seite > 0 else "Right"
+
+    # Die innersten Ringe stecken im Rumpf. Sie gehoeren ueberwiegend dem
+    # Oberarm - der Deltamuskel dreht mit dem Arm -, behalten aber einen
+    # Anteil Brust, damit die Schulter beim Heben nicht aufreisst.
+    f = _band(t, x0 - 0.090, x0 + 0.010)
+    w_brust = (1.0 - f) * 0.55
+    w_arm = 1.0 - w_brust
+
+    e = _band(t, x1 - 0.055, x1 + 0.055)      # Ellbogen
+    h = _band(t, x2 - 0.030, x2 + 0.035)      # Handgelenk
+
+    return {
+        "Chest": w_brust,
+        k + "UpperArm": w_arm * (1.0 - e),
+        k + "LowerArm": w_arm * e * (1.0 - h),
+        k + "Hand": w_arm * e * h,
+    }
+
+
+def _gewichte_bein(co, seite):
+    """Huefte - Knie - Knoechel, entlang der Hoehe."""
+    k = "Left" if seite > 0 else "Right"
+
+    # Der oberste Ring steckt in den Shorts. Haengt er ganz am Oberschenkel,
+    # schiebt er sich beim Anheben des Knies durch den Hosenbund.
+    f = _band(co.z, M.SCHRITT - 0.030, M.SCHRITT + 0.055)
+    w_huefte = f * 0.35
+    w_bein = 1.0 - w_huefte
+
+    kn = 1.0 - _band(co.z, M.KNIE - 0.065, M.KNIE + 0.065)   # 1 unterhalb
+    fu = 1.0 - _band(co.z, 0.085, 0.170)                     # 1 am Knoechel
+
+    return {
+        "Hips": w_huefte,
+        k + "UpperLeg": w_bein * (1.0 - kn),
+        k + "LowerLeg": w_bein * kn * (1.0 - fu),
+        k + "Foot": w_bein * kn * fu,
+    }
+
+
+def _gewichte_rumpf(co):
+    a = _band(co.z, M.TAILLE - 0.075, M.TAILLE + 0.075)
+    b = _band(co.z, M.BRUST - 0.075, M.BRUST + 0.075)
+    return {
+        "Hips": 1.0 - a,
+        "Spine": a * (1.0 - b),
+        "Chest": a * b,
+    }
+
+
+def _gewichte_kopf(co):
+    c = _band(co.z, M.SCHULTER_OBEN - 0.035, M.SCHULTER_OBEN + 0.010)
+    n = _band(co.z, M.NACKEN - 0.020, M.NACKEN + 0.025)
+    return {
+        "Chest": 1.0 - c,
+        "Neck": c * (1.0 - n),
+        "Head": c * n,
+    }
+
+
+def haeuten(koerper, arm_obj):
+    """Bindet das Gitter mit gerechneten Gewichten an das Skelett."""
     bpy.ops.object.select_all(action="DESELECT")
     koerper.select_set(True)
     arm_obj.select_set(True)
     bpy.context.view_layer.objects.active = arm_obj
-    try:
-        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-        art = "automatisch"
-    except RuntimeError:
-        bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
-        art = "ueber Huellen"
+    # ARMATURE_NAME legt die Gruppen je Knochen an und haengt den Modifier
+    # dran, laesst die Gewichte aber leer. Genau das wollen wir.
+    bpy.ops.object.parent_set(type="ARMATURE_NAME")
 
-    fuesse_festzurren(koerper)
-    gewichte_begrenzen(koerper)
-    return koerper, arm_obj, art
+    marken = {g.index: g.name[len(MARKE):]
+              for g in koerper.vertex_groups if g.name.startswith(MARKE)}
+    if not marken:
+        raise RuntimeError("Keine Teilmarkierungen gefunden")
+
+    gruppen = {}
+
+    def gruppe(name):
+        if name not in gruppen:
+            g = koerper.vertex_groups.get(name)
+            if g is None:
+                g = koerper.vertex_groups.new(name=name)
+            gruppen[name] = g
+        return gruppen[name]
+
+    ohne = 0
+    for v in koerper.data.vertices:
+        teil = None
+        for eintrag in v.groups:
+            if eintrag.group in marken:
+                teil = marken[eintrag.group]
+                break
+        if teil is None:
+            ohne += 1
+            continue
+
+        if teil == "rumpf":
+            w = _gewichte_rumpf(v.co)
+        elif teil == "kopf":
+            w = _gewichte_kopf(v.co)
+        elif teil.startswith("arm_"):
+            w = _gewichte_arm(v.co, 1 if teil.endswith("L") else -1)
+        elif teil.startswith("bein_"):
+            w = _gewichte_bein(v.co, 1 if teil.endswith("L") else -1)
+        elif teil.startswith("hand_"):
+            # Daumen: starr an der Hand
+            w = {("Left" if teil.endswith("L") else "Right") + "Hand": 1.0}
+        elif teil.startswith("fuss_"):
+            # Schuh: starr am Fuss. Ein klobiger Low-Poly-Sneaker soll sich
+            # nicht biegen; geteilt zwischen Unterschenkel und Fuss wurde er
+            # beim Abrollen zu einer Spitze gezogen.
+            w = {("Left" if teil.endswith("L") else "Right") + "Foot": 1.0}
+        else:
+            raise KeyError(teil)
+
+        for name, wert in w.items():
+            if wert > 0.0005:
+                gruppe(name).add([v.index], wert, "REPLACE")
+
+    for g in [g for g in koerper.vertex_groups if g.name.startswith(MARKE)]:
+        koerper.vertex_groups.remove(g)
+
+    if ohne:
+        raise RuntimeError(f"{ohne} Ecken ohne Teilmarkierung")
+    return "gerechnet"
 
 
 def gewichte_begrenzen(koerper, hoechstens=4):
@@ -545,6 +749,10 @@ def gewichte_begrenzen(koerper, hoechstens=4):
     Zweitens stolpert der glTF-Importer darueber: mit mehr als vier
     Einfluessen bricht er mit einem Fehler in SortAndNormalizeBoneWeightsJob
     ab, und es entsteht gar kein Modell.
+
+    Die gerechnete Haeutung bleibt von sich aus unter vier Knochen je Ecke.
+    Der Aufruf steht trotzdem da: er normiert, und er faengt es ab, falls
+    das spaeter nicht mehr stimmt.
     """
     bpy.ops.object.select_all(action="DESELECT")
     koerper.select_set(True)
@@ -554,52 +762,27 @@ def gewichte_begrenzen(koerper, hoechstens=4):
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 
 
-def fuesse_festzurren(koerper):
-    """Bindet die Schuhe starr an den Fussknochen.
+def gewichte_pruefen(koerper, arm_obj):
+    """Selbstpruefung: jede Ecke haengt an Knochen, und die Summe ist eins.
 
-    Die automatische Gewichtung rechnet mit Waermeverteilung ueber das
-    Gitter. Am Knoechel stecken zwei Roehren ineinander - Bein und
-    Schuhschaft -, und sie verteilte den Schuh zwischen Unterschenkel und
-    Fuss. Beim Gehen zogen dann beide Knochen daran, und der Sneaker wurde
-    zu einer langen Spitze.
-
-    Ein klobiger Low-Poly-Schuh soll sich nicht verformen. Unterhalb des
-    Knoechels gehoert er dem Fuss, darueber laeuft ein kurzer Uebergang zum
-    Unterschenkel, damit die Fessel nicht knickt.
+    Das ist der Test, der beim letzten Mal gefehlt hat. Eine Figur in
+    Ruhelage sieht auch mit kaputten Gewichten richtig aus; sichtbar wird
+    der Fehler erst in Bewegung. Hier faellt er vorher auf.
     """
-    unten = 0.100      # darunter gehoert alles dem Fuss
-    oben = 0.175       # darueber bleibt die automatische Gewichtung
-
-    gruppen = {n: koerper.vertex_groups.get(n)
-               for n in ("LeftFoot", "RightFoot", "LeftLowerLeg", "RightLowerLeg")}
-    if not all(gruppen.values()):
-        return 0
-
-    geaendert = 0
+    knochen = {b.name for b in arm_obj.data.bones}
+    fehler = []
+    schlimmste = 0.0
     for v in koerper.data.vertices:
-        z = v.co.z
-        if z >= oben:
-            continue
-
-        seite = "Left" if v.co.x >= 0 else "Right"
-        fuss, bein = gruppen[seite + "Foot"], gruppen[seite + "LowerLeg"]
-
-        if z <= unten:
-            anteil = 1.0
-        else:
-            anteil = 1.0 - (z - unten) / (oben - unten)
-
-        for g in koerper.vertex_groups:
-            if g.name not in (fuss.name, bein.name):
-                try:
-                    g.remove([v.index])
-                except RuntimeError:
-                    pass
-        fuss.add([v.index], anteil, "REPLACE")
-        bein.add([v.index], 1.0 - anteil, "REPLACE")
-        geaendert += 1
-
-    return geaendert
+        summe = 0.0
+        for eintrag in v.groups:
+            name = koerper.vertex_groups[eintrag.group].name
+            if name in knochen:
+                summe += eintrag.weight
+        schlimmste = max(schlimmste, abs(summe - 1.0))
+        if abs(summe - 1.0) > 0.01 and len(fehler) < 10:
+            fehler.append(f"Ecke {v.index} bei {tuple(round(c, 3) for c in v.co)}"
+                          f" hat Gewichtssumme {summe:.3f}")
+    return fehler, schlimmste
 
 
 def ausgeben(koerper, arm_obj, art):

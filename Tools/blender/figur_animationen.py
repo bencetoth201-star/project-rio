@@ -43,20 +43,35 @@ FPS = 24
 def drehen(pb, drehungen):
     """Setzt die Drehung eines Knochens aus Angaben in Weltachsen.
 
-    drehungen ist eine Liste von (achse, grad). Mehrere werden der Reihe
-    nach angewandt. Die Achsen beziehen sich auf die Ruhelage (T-Pose);
-    dreht der Elternknochen, nimmt er die Achsen des Kindes mit - das ist
-    gewollt und genau das, was man von einem Gelenk erwartet.
+    drehungen ist eine Liste von (achse, grad); die Achsen sind Weltachsen,
+    und sie bleiben es auch, wenn mehrere angegeben sind.
+
+    Das war der Fehler, an dem der Gang gescheitert ist. Vorher wurde jede
+    Achse einzeln in die Ruhelage des Knochens umgerechnet und die
+    Drehungen dann aneinandergehaengt. Damit wirkt die zweite Drehung um
+    eine Achse, die die erste schon mitgedreht hat.
+
+    Am Arm war das fatal. Im T-Pose zeigt der Arm entlang X. Erst wird er
+    um Y nach unten geklappt; die X-Achse klappt mit und zeigt danach
+    ungefaehr den Arm entlang. Die Drehung um X, die den Arm nach vorne und
+    hinten schwingen sollte, wurde dadurch zu einer Drehung um den Arm
+    selbst - der Arm schwang nicht, er schraubte sich, und die Hand kippte
+    seitlich weg. Genau so sah es aus.
+
+    Jetzt wird die ganze Drehung erst in Weltkoordinaten zusammengesetzt
+    und danach in einem Stueck in die Knochenachsen gedreht. Die zuletzt
+    angegebene Drehung ist die, die aussen liegt.
     """
     pb.rotation_mode = "QUATERNION"
     rest = pb.bone.matrix_local.to_3x3()
     inv = rest.inverted()
 
-    q = Quaternion((1, 0, 0, 0))
+    welt = Quaternion((1, 0, 0, 0))
     for achse, grad in drehungen:
-        lokal = (inv @ Vector(achse)).normalized()
-        q = q @ Quaternion(lokal, math.radians(grad))
-    pb.rotation_quaternion = q
+        welt = Quaternion(Vector(achse).normalized(), math.radians(grad)) @ welt
+
+    # Dieselbe Drehung, in den Achsen des Knochens ausgedrueckt
+    pb.rotation_quaternion = (inv @ welt.to_matrix() @ rest).to_quaternion()
 
 
 def haltung_setzen(arm_obj, haltung):
@@ -251,29 +266,24 @@ def stehen():
 
 def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
              hub, neigung=5, drall=0.0, kippen=0.0, spreizen=3.0,
-             schulter_ab=0.0):
+             schulter_ab=0.0, ellbogen=34.0, aussen=13.0):
     """Ein Bein vorne, eins hinten - die Grundstellung eines Schritts.
 
     vorne/hinten sind Winkel um die X-Achse. Positiv ist nach hinten,
     deshalb steht beim vorderen Bein ein negativer Wert.
 
-    Dazu die Angaben, die aus einem Schritt einen Gang machen:
+    arm_vorne/arm_hinten gehoeren zu den Beinen, nicht zu den Armen: der
+    Arm schwingt gegen das Bein derselben Seite. Geht das linke Bein nach
+    vorne, geht der linke Arm nach hinten. Vorher bekam der linke Arm
+    denselben Wert wie das linke Bein - das ist Passgang, und zwar der
+    Grund, warum der Oberkoerper wie angeschraubt aussah.
 
     drall      Becken und Schultern drehen gegeneinander um die Hochachse.
-               Ohne das laeuft eine Figur wie ein Brett auf Stelzen. Das
-               Becken dreht mit dem vorderen Bein, die Schultern dagegen.
-    kippen     Das Becken kippt zur Seite des Standbeins ab, der
-               Oberkoerper haelt mit einer Gegenbewegung die Balance. Das
-               ist das seitliche Wiegen, an dem man einen lockeren Gang
-               erkennt.
-    spreizen   Wie weit die Beine seitlich auseinanderstehen. Ein
-               breiterer Stand wirkt schwer und selbstbewusst, ein
-               schmaler zierlich.
+    kippen     Das Becken kippt zur Seite des Standbeins ab.
+    spreizen   Wie weit die Beine seitlich auseinanderstehen.
     schulter_ab  Die fuehrende Schulter sinkt leicht ab.
-
-    Die Arme haengen bewusst etwas vom Koerper ab (ueber Z) statt am
-    Rumpf zu kleben. Eng angelegte, weit nach vorne schwingende Arme
-    waren das, was am Gang zuerst falsch aussah.
+    ellbogen   Wie stark der Arm im Ellbogen gebeugt ist.
+    aussen     Wie weit die Arme vom Rumpf abstehen.
     """
     g = grund()
     return mit(
@@ -286,23 +296,22 @@ def _schritt(vorne, hinten, knie_vorne, knie_hinten, arm_vorne, arm_hinten,
         # Becken dreht mit dem vorderen Bein und kippt zum Standbein
         Hips=[(Z, drall), (Y, kippen)],
 
-        LeftUpperLeg=[(X, vorne), (Y, -spreizen)],
-        RightUpperLeg=[(X, hinten), (Y, spreizen)],
+        LeftUpperLeg=[(Y, -spreizen), (X, vorne)],
+        RightUpperLeg=[(Y, spreizen), (X, hinten)],
         LeftLowerLeg=[(X, knie_vorne)],
         RightLowerLeg=[(X, knie_hinten)],
-        # Der hintere Fuss rollt ueber die Zehen ab. Flach stehend sah es
-        # aus, als wuerde die Figur mit beiden Sohlen gleichzeitig
-        # aufsetzen - daher der staksige Eindruck.
-        LeftFoot=[(X, -vorne * 0.35 + max(0.0, vorne) * 0.55)],
-        RightFoot=[(X, -hinten * 0.35 + max(0.0, hinten) * 0.55)],
+        LeftFoot=[(X, -vorne * 0.35)],
+        RightFoot=[(X, -hinten * 0.25)],
 
-        # Arme haengen locker nach aussen und schwingen massvoll
-        LeftUpperArm=[(Y, 70), (Z, -13), (X, arm_vorne)],
-        RightUpperArm=[(Y, -70), (Z, 13), (X, arm_hinten)],
-        LeftLowerArm=[(Z, -34 - abs(arm_vorne) * 0.30)],
-        RightLowerArm=[(Z, 34 + abs(arm_hinten) * 0.30)],
-        LeftHand=[(Z, -10)],
-        RightHand=[(Z, 10)],
+        # Der Arm wird erst nach unten geklappt und ein Stueck vom Rumpf
+        # weggestellt, und schwingt danach um die Weltachse X vor und
+        # zurueck - gegenlaeufig zum Bein derselben Seite.
+        LeftUpperArm=[(Y, 70), (Z, -aussen), (X, arm_hinten)],
+        RightUpperArm=[(Y, -70), (Z, aussen), (X, arm_vorne)],
+        LeftLowerArm=[(Z, -ellbogen - abs(arm_hinten) * 0.30)],
+        RightLowerArm=[(Z, ellbogen + abs(arm_vorne) * 0.30)],
+        LeftHand=[(Z, -8)],
+        RightHand=[(Z, 8)],
         _hub=hub,
     )
 
@@ -332,29 +341,33 @@ def gehen(bilder=20):
     Der Zyklus ist laenger (22 statt 18 Bilder). Ein ruhigerer Takt wirkt
     schwerer; die Schrittlaenge gleicht das Tempo wieder aus.
     """
-    haltungen = [
+    # Die Haltung, die den Gang traegt - unabhaengig vom Schritt:
+    #
+    # neigung  Fast aufrecht statt vorgebeugt. Wer nach vorne gelehnt
+    #          geht, wirkt, als haette er es eilig. Brust raus, Kinn hoch.
+    # aussen   Die Arme haengen deutlich vom Rumpf ab. Das ist das eine
+    #          Merkmal, an dem man einen breiten Gang sofort erkennt.
+    # spreizen Breiter Stand. Macht den Schritt schwer statt zierlich.
+    def g(vorne, hinten, kv, kh, av, ah, hub, drall, kippen, schulter_ab):
+        return _schritt(vorne, hinten, kv, kh, av, ah, hub,
+                        neigung=2, aussen=16.0, spreizen=4.2, ellbogen=30.0,
+                        drall=drall, kippen=kippen, schulter_ab=schulter_ab)
+
+    # Ein halber Zyklus; die zweite Haelfte ist der gespiegelte erste.
+    halb = [
         # Aufsetzen links vorne, Gewicht kommt auf links
-        _schritt(-22, 19, 5, 12, -12, 12, 0.000,
-                 drall=-7, kippen=2.5, schulter_ab=2.0),
+        (-22, 19, 5, 12, -12, 12, 0.000, -10, 2.5, 2.0),
         # Tiefster Punkt, volles Gewicht auf links
-        _schritt(-13, 23, 11, 9, -7, 7, -0.026,
-                 drall=-4, kippen=4.5, schulter_ab=2.5),
+        (-13, 23, 11, 9, -7, 7, -0.026, -6, 5.0, 2.5),
         # Durchschwingen, Beine nebeneinander
-        _schritt(2, 15, 7, 20, -2, 2, 0.006,
-                 drall=0, kippen=1.0, schulter_ab=0.0),
+        (2, 15, 7, 20, -2, 2, 0.006, 0, 1.0, 0.0),
         # Hoechster Punkt, Abstossen hinten
-        _schritt(15, -5, 4, 18, 5, -5, 0.020,
-                 drall=4, kippen=-1.5, schulter_ab=-1.0),
-        # Dasselbe gespiegelt
-        _schritt(19, -22, 12, 5, 12, -12, 0.000,
-                 drall=7, kippen=-2.5, schulter_ab=-2.0),
-        _schritt(23, -13, 9, 11, 7, -7, -0.026,
-                 drall=4, kippen=-4.5, schulter_ab=-2.5),
-        _schritt(15, 2, 20, 7, 2, -2, 0.006,
-                 drall=0, kippen=-1.0, schulter_ab=0.0),
-        _schritt(-5, 15, 18, 4, -5, 5, 0.020,
-                 drall=-4, kippen=1.5, schulter_ab=1.0),
+        (15, -5, 4, 18, 5, -5, 0.020, 6, -1.5, -1.0),
     ]
+    haltungen = [g(*h) for h in halb]
+    haltungen += [g(hi, vo, kh, kv, ah, av, hub, -dr, -ki, -sa)
+                  for vo, hi, kv, kh, av, ah, hub, dr, ki, sa in halb]
+
     return _verteilen(haltungen, bilder)
 
 
@@ -367,26 +380,46 @@ def _verteilen(haltungen, bilder):
 def sprinten(bilder=13):
     """Sprint.
 
-    Der Unterschied zum Gehen ist nicht nur das Tempo: die Ferse hebt
-    hinten weit, der Oberkoerper neigt sich deutlich nach vorne, die Arme
-    gehen bis auf Schulterhoehe, und es gibt eine Phase, in der beide
-    Fuesse in der Luft sind.
+    Ein Sprint ist kein schnelleres Gehen, und genau so sah es aus. Die
+    Unterschiede sind nicht das Tempo, sondern die Haltung:
 
-    Beim Sprint liegen die Arme naeher am Koerper und schwingen gerade
-    nach vorne - das lockere Aussenhalten des Gehens waere hier falsch.
+    Die Ellbogen sind fest um die neunzig Grad gebeugt und bleiben es. Beim
+    Gehen haengt der Arm fast gerade; beim Sprint pumpt ein kurzer, steifer
+    Hebel. Daran erkennt man einen Sprint sofort, auch aus der Entfernung.
+
+    Die Arme liegen eng am Rumpf statt locker auszuhaengen, der Oberkoerper
+    neigt sich deutlich nach vorne, die Ferse kommt hinten weit hoch, und
+    es gibt eine Phase, in der beide Fuesse in der Luft sind.
     """
     def s(vorne, hinten, kv, kh, av, ah, hub, drall, kippen):
         return _schritt(vorne, hinten, kv, kh, av, ah, hub, neigung=17,
-                        drall=drall, kippen=kippen, spreizen=1.5)
+                        drall=drall, kippen=kippen, spreizen=1.5,
+                        ellbogen=88.0, aussen=5.0)
 
-    haltungen = [
-        s(-40, 32, 12, 62, -42, 42, 0.012, -10, 2),
-        s(-22, 44, 28, 44, -24, 24, -0.032, -5, 4),
-        s(10, 22, 12, 82, -4, 4, 0.042, 0, 0),     # Flugphase
-        s(32, -40, 62, 12, 42, -42, 0.012, 10, -2),
-        s(44, -22, 44, 28, 24, -24, -0.032, 5, -4),
-        s(22, 10, 82, 12, 4, -4, 0.042, 0, 0),
+    # Ein halber Zyklus, danach gespiegelt. vorne ist das linke Bein.
+    #
+    # Die Winkel sind kleiner als im ersten Versuch. Dort standen 40 Grad
+    # vorne gegen 44 Grad hinten - 84 Grad Spreizung, also ein Weitsprung
+    # je Schritt. Ein Sprinter beugt die Huefte etwa 35 Grad nach vorne und
+    # streckt sie 25 Grad nach hinten; die Laenge kommt aus der Flugphase,
+    # nicht aus der Spreizung.
+    #
+    # Was den Sprint ausmacht, ist stattdessen das Knie: hinten klappt es
+    # bis fast zum Gesaess zu und schwingt gefaltet nach vorne durch.
+    halb = [
+        # Linker Fuss setzt auf, rechtes Knie faengt an zuzuklappen
+        (-32, 22, 14, 58, -30, 45, 0.014, -9, 2.0),
+        # Linkes Standbein unter dem Koerper, rechtes Knie hoch
+        (-8, 18, 24, 78, -25, 11, -0.030, -4, 4.0),
+        # Linker Fuss stoesst ab, rechtes Bein schwingt gefaltet vor
+        (22, -16, 42, 92, 22, -31, 0.046, 6, -1.5),
     ]
+    haltungen = []
+    for vo, hi, kv, kh, av, ah, hub, dr, ki in halb:
+        haltungen.append(s(vo, hi, kv, kh, av, ah, hub, dr, ki))
+    for vo, hi, kv, kh, av, ah, hub, dr, ki in halb:
+        haltungen.append(s(hi, vo, kh, kv, ah, av, hub, -dr, -ki))
+
     return _verteilen(haltungen, bilder)
 
 
