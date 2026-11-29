@@ -565,17 +565,28 @@ def ducken():
 # Deshalb fasst keine dieser Haltungen die Beine an.
 
 
-def _waffenarm(vor, ellbogen, aussen=8.0, hand=6.0):
+def _waffenarm(vor, ellbogen, aussen=8.0, hand=6.0, quer=0.0,
+               kippen=0.0, neigen=0.0):
     """Der rechte Arm mit der Waffe.
 
     vor       wie weit der Arm nach vorne gefuehrt ist (0 = haengend)
     ellbogen  wie stark er gebeugt ist
     aussen    wie weit der Ellbogen vom Rumpf absteht
+    quer      zieht den Arm vor dem Koerper nach links, zur Mitte hin
+    hand      Handgelenk um die Hochachse
+    kippen    Handgelenk zur Seite - legt die Waffe schraeg
+    neigen    Handgelenk auf und ab - hebt und senkt die Muendung
+
+    quer ist das Gegenstueck zum gleichnamigen Wert am Stuetzarm. Ohne
+    ihn bleibt die Waffe dort, wo die rechte Schulter steht - vierzig
+    Zentimeter neben der Mitte -, und die linke Hand muss quer vor dem
+    Koerper hinterhergreifen. Beide Haende gehoeren zur Mitte.
     """
     return {
-        "RightUpperArm": [(Y, -72 - vor * 0.18), (Z, aussen), (X, -vor)],
+        "RightUpperArm": [(Y, -72 - vor * 0.18), (Z, aussen), (X, -vor),
+                          (Z, quer)],
         "RightLowerArm": [(Z, ellbogen)],
-        "RightHand": [(Z, hand)],
+        "RightHand": [(Z, hand), (Y, kippen), (X, neigen)],
     }
 
 
@@ -588,59 +599,115 @@ def _stuetzarm(vor, ellbogen, quer, aussen=-10.0):
     }
 
 
-def waffe_halten():
-    """Die Waffe locker nach unten gehalten, bereit aber nicht im Anschlag.
+def waffe_bezug():
+    """Die Haltung, in der die Waffe in die Hand gelegt wird.
 
-    Das ist die Haltung, in der man herumlaeuft. Der Arm haengt nicht
-    einfach herunter - dann sieht die Waffe aus wie vergessen -, sondern
-    ist angewinkelt, die Muendung zeigt schraeg nach vorne unten.
+    Sie ist nirgends zu sehen; sie ist nur das Mass. Frueher wurde in
+    der Zielhaltung eingehaengt, und das hatte eine unangenehme Folge:
+    jede Aenderung am Zielen aenderte auch, wie die Waffe in jeder
+    anderen Haltung in der Hand liegt. Das Nachladen verdrehte sich mit,
+    obwohl niemand es angefasst hatte.
+
+    Deshalb steht diese Haltung fest und wird nicht mehr angeruehrt. Sie
+    ist die alte Zielhaltung - die, aus der das Nachladen entstanden
+    ist. Dass die Waffe in der neuen Zielhaltung trotzdem genau nach
+    vorne zeigt, besorgt dort das Handgelenk.
+    """
+    return mit(grund(),
+               Spine=[(X, 5), (Z, -6)],
+               Chest=[(X, 0), (Z, -12)],
+               Neck=[(Z, 6)],
+               Head=[(Z, 7), (X, 3)],
+               **_waffenarm(vor=82, ellbogen=18, aussen=4, hand=2),
+               **_stuetzarm(vor=71, ellbogen=28, quer=36, aussen=-16))
+
+
+def waffe_halten():
+    """Die Waffe locker gehalten, bereit aber nicht im Anschlag.
+
+    Das ist die Haltung, in der man herumlaeuft. Vorher stand der Arm
+    dabei halb ausgestreckt auf Brusthoehe - das sah aus wie ein
+    abgebrochener Anschlag, weder das eine noch das andere. Jetzt liegt
+    der Oberarm an den Rippen, der Ellbogen ist rechtwinklig, die Waffe
+    liegt vor dem Bauch und zeigt schraeg nach vorne unten.
+
+    Dass sie dabei ein Stueck verkantet ist, ist Absicht und kein Rest:
+    eine Waffe, die man nicht im Anschlag hat, haelt niemand senkrecht.
+
+    Die Winkel sind gesucht, nicht geraten - auf zwei Dinge zugleich:
+    wo der Griff liegt und wohin der Lauf zeigt. Nur die Lage zu treffen
+    genuegt nicht, die Waffe kann am richtigen Platz liegen und trotzdem
+    zur Seite zeigen. Der Griff sitzt jetzt 2 mm neben der gesuchten
+    Stelle, der Lauf 0,1 Grad neben der gesuchten Richtung.
     """
     def h(atem, schulter):
-        g = mit(grund(),
-                Spine=[(X, 2), (Z, -3)],
-                Chest=[(X, atem), (Z, -5 - schulter)],
-                Head=[(Z, 3)],
-                **_waffenarm(vor=28, ellbogen=56),
-                **_stuetzarm(vor=4, ellbogen=26, quer=0))
-        return g
+        return mit(grund(),
+                   Spine=[(X, 2), (Z, -3)],
+                   Chest=[(X, atem), (Z, -5 - schulter)],
+                   Head=[(Z, 3)],
+                   **_waffenarm(vor=13.3 + atem * 0.7, ellbogen=92.3,
+                                aussen=1.7, quer=24.3, hand=-36.9,
+                                kippen=30.0, neigen=1.9),
+                   **_stuetzarm(vor=4 + atem * 0.5, ellbogen=26, quer=0))
 
+    # Acht Stellungen statt vier. Das Atmen ist langsam, und je langsamer
+    # eine Bewegung ist, desto eher sieht man die Ecken zwischen den
+    # Stellungen.
     return [
         (1, h(0.0, 0.0)),
+        (8, h(0.9, 0.5)),
         (16, h(1.6, 0.8)),
+        (24, h(1.0, 0.5)),
         (32, h(0.2, 0.0)),
+        (40, h(-0.6, -0.3)),
         (48, h(-1.2, -0.6)),
+        (56, h(-0.7, -0.3)),
     ]
 
 
 def waffe_zielen():
-    """Im Anschlag: beide Arme nach vorne, die linke Hand stuetzt.
+    """Im Anschlag: beide Arme nach vorne, die Waffe auf der Mittellinie.
 
-    Zwei Haende an der Waffe, Arme fast gestreckt, Schultern leicht
-    hochgezogen - die Haltung, die jeder aus Filmen kennt. Der Kopf geht
-    ueber die Waffe, nicht daneben; dafuer dreht der Brustkorb ein Stueck
-    nach rechts, damit die Waffe vor der Mitte des Gesichts liegt.
+    Vorher stand die Waffe vierzig Zentimeter neben der Mitte - dort, wo
+    die rechte Schulter sitzt -, und die linke Hand griff quer vor dem
+    Koerper hinterher. Das sah aus wie ein ausgestreckter Arm mit einem
+    Anhaengsel. Jetzt kommt der rechte Arm zur Mitte und der linke von
+    der anderen Seite; die Ellbogen stehen gleich weit ab, die Waffe
+    liegt vor der Koerpermitte. Das ist die Haltung, die jeder kennt.
+
+    Die acht Winkel sind gesucht, nicht geraten: gesucht wurde die
+    Stellung, in der die Faust auf der Mittellinie in Schulterhoehe
+    liegt, und danach die, in der die Stuetzhand sie erreicht. Von Hand
+    war das aussichtslos - jeder Winkel verschiebt die anderen. Die
+    Faust liegt jetzt 1,4 cm neben der Mitte, die Stuetzhand 4 mm von
+    ihrem Platz.
+
+    Schulterhoehe und nicht Augenhoehe: eine Waffe vor dem Gesicht
+    verdeckt in der Verfolgerkamera genau das, worauf man zielt.
     """
     def h(atem, schwanken):
         return mit(grund(),
-                   Spine=[(X, 5), (Z, -6 + schwanken * 0.4)],
-                   Chest=[(X, atem), (Z, -12)],
-                   Neck=[(Z, 6)],
-                   Head=[(Z, 7), (X, 3)],
-                   **_waffenarm(vor=82 + schwanken, ellbogen=18, aussen=4,
-                                hand=2),
-                   # Die vier Zahlen der Stuetzhand sind ausgerechnet,
-                   # nicht probiert: gesucht wurde die Stellung, in der
-                   # die Mitte der linken Hand an der Schiesshand liegt.
-                   # Von Hand war das aussichtslos, weil jede Aenderung
-                   # die anderen drei verschiebt. Von 25 cm Abstand auf 7.
-                   **_stuetzarm(vor=71 + schwanken, ellbogen=28, quer=36,
-                                aussen=-16))
+                   Spine=[(X, 5), (Z, -3)],
+                   Chest=[(X, atem), (Z, -6)],
+                   Neck=[(Z, 2)],
+                   Head=[(Z, 1), (X, 3)],
+                   **_waffenarm(vor=73.9 + schwanken, ellbogen=45.7,
+                                aussen=20.2, quer=26.2, hand=-30.5,
+                                kippen=40.0, neigen=10.1),
+                   **_stuetzarm(vor=54.1 + schwanken, ellbogen=72.8,
+                                quer=19.3, aussen=1.3))
 
+    # Mehr Zwischenstellungen als noetig waeren, damit nichts ruckt: das
+    # Atmen ist langsam, und auf einer langsamen Bewegung faellt jede
+    # Ecke auf.
     return [
         (1, h(0.0, 0.0)),
-        (12, h(0.7, 0.9)),
-        (24, h(0.0, 0.2)),
-        (36, h(-0.6, -0.8)),
+        (9, h(0.5, 0.7)),
+        (18, h(0.8, 1.0)),
+        (27, h(0.4, 0.5)),
+        (36, h(-0.2, -0.3)),
+        (45, h(-0.6, -0.9)),
+        (54, h(-0.3, -0.4)),
     ]
 
 
@@ -726,8 +793,11 @@ ANIMATIONEN = [
     ("Springen", springen, False, False),
     ("Ducken", ducken, True, False),
     ("DuckenGehen", ducken_gehen, True, True),
-    ("WaffeHalten", waffe_halten, True, False),
-    ("WaffeZielen", waffe_zielen, True, False),
+    # bogen=True: durchgehende Boegen statt an jedem Schluessel flach
+    # auslaufender Kurven. Beim Atmen faellt das sofort auf, weil die
+    # Bewegung langsam ist.
+    ("WaffeHalten", waffe_halten, True, True),
+    ("WaffeZielen", waffe_zielen, True, True),
     ("WaffeNachladen", waffe_nachladen, False, False),
 ]
 
@@ -740,7 +810,7 @@ def main():
     # vorne zeigen. Wo er beim lockeren Halten landet, ergibt sich dann
     # von selbst aus dem Winkel des Handgelenks.
     waffen = W.bauen(arm_obj,
-                     lambda: haltung_setzen(arm_obj, waffe_zielen()[0][1]))
+                     lambda: haltung_setzen(arm_obj, waffe_bezug()))
     haltung_setzen(arm_obj, {})
 
     bpy.context.scene.render.fps = FPS

@@ -50,7 +50,7 @@ BILDER = [
 
 def main():
     koerper, arm_obj, art = F.bauen()
-    W.bauen(arm_obj, lambda: A.haltung_setzen(arm_obj, A.waffe_zielen()[0][1]))
+    W.bauen(arm_obj, lambda: A.haltung_setzen(arm_obj, A.waffe_bezug()))
     A.haltung_setzen(arm_obj, {})
     bpy.context.scene.render.fps = A.FPS
 
