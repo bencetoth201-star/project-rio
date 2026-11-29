@@ -14,11 +14,12 @@ namespace Rio.Player
         [Header("Ziel")]
         public Transform target;
         public Vector3 targetOffset = new Vector3(0f, 1.45f, 0f);
-        // 6 m war zu weit: die Figur war nur noch ein Strichmaennchen in
-        // der Bildmitte, und man sah weder die Haltung noch, wohin man
-        // tritt. 3,6 m ist nah genug, um die Figur zu lesen, und weit genug,
-        // um die Strasse vor sich zu sehen.
-        public float distance = 3.6f;
+        // 6 m war zu weit, 3,6 m immer noch. Bei 2,6 m fuellt die Figur
+        // etwa ein Drittel der Bildhoehe - nah genug, um Haltung und
+        // Schritte zu sehen, weit genug, um die Strasse vor sich zu
+        // ueberblicken. Das ist der Abstand, den die meisten Spiele dieser
+        // Art benutzen.
+        public float distance = 2.6f;
 
         [Header("Drehen")]
         public float mouseSensitivity = 0.12f;

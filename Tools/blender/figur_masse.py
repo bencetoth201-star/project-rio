@@ -75,12 +75,15 @@ HANDGELENK_DICKE = 0.068
 HAND_BREITE    = 0.100
 HAND_DICKE     = 0.052
 
-OBERSCHENKEL_DICKE = 0.160
-KNIE_DICKE         = 0.105
-WADE_DICKE         = 0.126
-KNOECHEL_DICKE     = 0.083
+# Die Beine wurden mit dem Oberkoerper mitverbreitert. Bleiben sie beim
+# anatomischen Mittelwert, waehrend die Schultern aufgehen, wirken sie wie
+# Stelzen unter einem zu grossen Koerper.
+OBERSCHENKEL_DICKE = 0.178
+KNIE_DICKE         = 0.120
+WADE_DICKE         = 0.142
+KNOECHEL_DICKE     = 0.092
 FUSS_LAENGE        = 0.265
-FUSS_BREITE        = 0.100
+FUSS_BREITE        = 0.108
 
 # ---------------------------------------------------------------- Kleidung
 # Die Figur traegt Shorts und ein T-Shirt, wie auf den Referenzbildern aus

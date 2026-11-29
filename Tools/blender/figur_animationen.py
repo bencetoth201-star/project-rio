@@ -111,14 +111,63 @@ def aktion(arm_obj, name, bilder, zyklus=True):
         haltung_setzen(arm_obj, haltung)
         schluessel(arm_obj, frame)
 
+    gedreht = quaternionen_glaetten(akt)
+
     for kurve in kurven(akt):
         for k in kurve.keyframe_points:
             k.interpolation = "BEZIER"
             k.handle_left_type = "AUTO_CLAMPED"
             k.handle_right_type = "AUTO_CLAMPED"
 
+    if gedreht:
+        print(f"  {name}: {gedreht} Schluesselbilder umgedreht")
+
     arm_obj.animation_data.action = None
     return akt
+
+
+def quaternionen_glaetten(akt):
+    """Dreht Quaternionen so, dass aufeinanderfolgende nahe beieinander liegen.
+
+    Ein Quaternion und sein Negativ beschreiben dieselbe Drehung. Beim
+    Interpolieren ist das aber nicht gleichgueltig: liegen zwei
+    aufeinanderfolgende Schluesselbilder auf gegenueberliegenden
+    Halbkugeln, nimmt Blender den langen Weg und dreht den Knochen fast
+    einmal herum, statt die paar Grad dazwischen.
+
+    Genau das sah man an den Beinen: statt eines Schritts machten sie eine
+    Schleife. Jede Drehung wird hier, wenn noetig, durch ihr Negativ
+    ersetzt - dieselbe Haltung, aber der kurze Weg dorthin.
+
+    Liefert, wie viele Schluesselbilder umgedreht wurden.
+    """
+    gruppen = {}
+    for fc in kurven(akt):
+        if not fc.data_path.endswith("rotation_quaternion"):
+            continue
+        gruppen.setdefault(fc.data_path, {})[fc.array_index] = fc
+
+    gedreht = 0
+    for achsen in gruppen.values():
+        if len(achsen) != 4:
+            continue
+        vier = [achsen[i] for i in range(4)]
+        anzahl = min(len(c.keyframe_points) for c in vier)
+        vorher = None
+        for k in range(anzahl):
+            q = [c.keyframe_points[k].co[1] for c in vier]
+            if vorher is not None:
+                punkt = sum(a * b for a, b in zip(q, vorher))
+                if punkt < 0.0:
+                    for c in vier:
+                        kp = c.keyframe_points[k]
+                        kp.co[1] = -kp.co[1]
+                        kp.handle_left[1] = -kp.handle_left[1]
+                        kp.handle_right[1] = -kp.handle_right[1]
+                    q = [-x for x in q]
+                    gedreht += 1
+            vorher = q
+    return gedreht
 
 
 def kurven(akt):
