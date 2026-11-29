@@ -206,18 +206,31 @@ namespace Rio.World
                 if (farben == null) farben = go.AddComponent<RioHausFarben>();
                 farben.seed = pl.colorSeed;
 
+                HitboxenVerstecken(go);
+
                 bool isRoad = world.modelIsRoad != null && world.modelIsRoad[pl.model];
+                var lot = world.modelLot[pl.model];
 
                 if (addColliders && !isRoad)
                 {
                     // Ein Quader statt MeshCollider auf jedem Teil: deutlich
                     // billiger und fuers Anstossen voellig ausreichend.
-                    // Strassen bekommen keinen - man soll ja darauf laufen.
-                    var lot = world.modelLot[pl.model];
                     float h = world.modelHeight[pl.model];
                     var box = go.AddComponent<BoxCollider>();
                     box.size = new Vector3(lot.x, h, lot.y);
                     box.center = new Vector3(0f, h * 0.5f, 0f);
+                }
+                else if (addColliders)
+                {
+                    // Strassen brauchen sehr wohl einen Boden. Vorher hatten
+                    // sie keinen, weil das Gelaende die Laufflaeche tragen
+                    // sollte - das Gelaende liegt aber bis zu 1,3 m tiefer,
+                    // und die Spielfigur fiel beim Start durch die Fahrbahn.
+                    // Eine flache Platte unter der Kacheloberflaeche ist viel
+                    // billiger als ein MeshCollider und reicht voellig.
+                    var box = go.AddComponent<BoxCollider>();
+                    box.size = new Vector3(lot.x, 0.30f, lot.y);
+                    box.center = new Vector3(0f, -0.15f, 0f);
                 }
             }
 
@@ -272,5 +285,30 @@ namespace Rio.World
             foreach (var kv in _farLod)
                 if (kv.Value != null) kv.Value.gameObject.SetActive(true);
         }
+
+        /// <summary>
+        /// Schaltet die mitgelieferten Hitbox-Gitter unsichtbar.
+        ///
+        /// Die Modelle enthalten Knoten "...__kollision" und
+        /// "...__trigger_n": vereinfachte Formen, die in Blender magenta
+        /// eingefaerbt sind, damit man sie dort sieht. Im Spiel sind sie
+        /// Geometrie, keine Grafik.
+        ///
+        /// Beim Import sind sie bereits ausgeschaltet - gemessen: alle 4.566
+        /// hatten enabled = false. Das hier ist also nur die Zusicherung,
+        /// dass es so bleibt, falls ein Modell ohne diese Einstellung
+        /// hereinkommt. Billig genug: ein Durchlauf ueber die Renderer eines
+        /// frisch gesetzten Modells.
+        /// </summary>
+        static void HitboxenVerstecken(GameObject go)
+        {
+            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string n = mr.gameObject.name;
+                if (n.Contains(RioKollision.KollisionTag) || n.Contains(RioKollision.TriggerTag))
+                    mr.enabled = false;
+            }
+        }
+
     }
 }
