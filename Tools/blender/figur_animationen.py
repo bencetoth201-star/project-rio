@@ -28,12 +28,24 @@ if ORDNER not in sys.path:
 
 import figur_bauen as F
 import figur_haare as H
+import figur_waffen as W
 import figur_masse as M
 
 ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..",
                                     "Assets", "RioFigur", "Modelle"))
 
-FPS = 24
+# Die Bildnummern in den Animationen unten zaehlen in Takten, nicht in
+# ausgegebenen Bildern. DICHTE sagt, wie viele Bilder je Takt
+# herauskommen; die Dauer einer Animation bleibt dabei gleich, weil die
+# Bildrate mitwaechst.
+#
+# Warum das noetig ist: der Sprint dauert 0,42 Sekunden. Bei 24 Bildern je
+# Sekunde sind das zehn Bilder fuer einen ganzen Laufzyklus. Unity spielt
+# mit 60 und muss dazwischen raten; aus einer runden Bewegung werden zehn
+# gerade Stuecke, und das sieht man als Ruckeln.
+TAKTE_JE_SEKUNDE = 24
+DICHTE = 3
+FPS = TAKTE_JE_SEKUNDE * DICHTE
 
 
 # ======================================================================
@@ -104,11 +116,23 @@ def schluessel(arm_obj, frame):
             pb.keyframe_insert("location", frame=frame)
 
 
-def aktion(arm_obj, name, bilder, zyklus=True):
-    """Baut eine Aktion aus (Bildnummer, Haltung)-Paaren.
+def aktion(arm_obj, name, bilder, zyklus=True, bogen=False):
+    """Baut eine Aktion aus (Takt, Haltung)-Paaren.
 
     Bei einem Zyklus wird die erste Haltung am Ende wiederholt, damit der
     Uebergang von der letzten zur ersten Bildnummer sauber laeuft.
+
+    bogen entscheidet ueber die Form der Kurve zwischen den Haltungen:
+
+    Ohne (AUTO_CLAMPED) laeuft die Kurve an jeder Haltung waagerecht aus.
+    Das ist richtig, wo eine Haltung wirklich ein Umkehrpunkt ist - beim
+    Sprung, beim Atmen im Stand. In einem Laufzyklus ist es falsch: dort
+    ist jede Haltung nur eine Durchgangsstellung, und die Figur bremst an
+    jeder einzelnen ab und beschleunigt wieder. Sechs Haltungen je Zyklus
+    ergeben dann sechs kleine Stopps - das "zack, zack, zack".
+
+    Mit bogen (AUTO) laeuft eine durchgehende Kurve durch die Haltungen
+    hindurch, ohne an ihnen anzuhalten.
     """
     if arm_obj.animation_data is None:
         arm_obj.animation_data_create()
@@ -122,17 +146,18 @@ def aktion(arm_obj, name, bilder, zyklus=True):
         letzte = folge[-1][0]
         folge.append((letzte + (folge[1][0] - folge[0][0]), folge[0][1]))
 
-    for frame, haltung in folge:
+    for takt, haltung in folge:
         haltung_setzen(arm_obj, haltung)
-        schluessel(arm_obj, frame)
+        schluessel(arm_obj, 1.0 + (takt - 1.0) * DICHTE)
 
     gedreht = quaternionen_glaetten(akt)
 
+    griff = "AUTO" if bogen else "AUTO_CLAMPED"
     for kurve in kurven(akt):
         for k in kurve.keyframe_points:
             k.interpolation = "BEZIER"
-            k.handle_left_type = "AUTO_CLAMPED"
-            k.handle_right_type = "AUTO_CLAMPED"
+            k.handle_left_type = griff
+            k.handle_right_type = griff
 
     if gedreht:
         print(f"  {name}: {gedreht} Schluesselbilder umgedreht")
@@ -372,9 +397,16 @@ def gehen(bilder=15):
 
 
 def _verteilen(haltungen, bilder):
-    """Legt Haltungen gleichmaessig auf eine Zykluslaenge."""
+    """Legt Haltungen gleichmaessig auf eine Zykluslaenge.
+
+    Die Bildnummern duerfen gebrochen sein, und das ist der Punkt. Vorher
+    wurde gerundet: sechs Haltungen auf zehn Bilder ergaben die Nummern
+    1, 3, 4, 6, 8, 9 - Abstaende von 2, 1, 2, 2, 1. Zwei von sechs
+    Haltungen standen also nur halb so lange wie die anderen, und das ist
+    im Lauf als Stolpern zu sehen, zweimal je Zyklus.
+    """
     n = len(haltungen)
-    return [(1 + round(i * bilder / n), h) for i, h in enumerate(haltungen)]
+    return [(1.0 + i * bilder / n, h) for i, h in enumerate(haltungen)]
 
 
 def sprinten(bilder=10):
@@ -524,6 +556,148 @@ def ducken():
 # Bauen und ausgeben
 # ======================================================================
 
+# ----------------------------------------------------------- Mit Waffe
+#
+# Drei Haltungen, und alle drei muessen auch beim Laufen funktionieren:
+# in Unity laufen sie auf einer eigenen Ebene, die nur den Oberkoerper
+# betrifft. Die Beine kommen weiter aus Gehen oder Sprinten.
+#
+# Deshalb fasst keine dieser Haltungen die Beine an.
+
+
+def _waffenarm(vor, ellbogen, aussen=8.0, hand=6.0):
+    """Der rechte Arm mit der Waffe.
+
+    vor       wie weit der Arm nach vorne gefuehrt ist (0 = haengend)
+    ellbogen  wie stark er gebeugt ist
+    aussen    wie weit der Ellbogen vom Rumpf absteht
+    """
+    return {
+        "RightUpperArm": [(Y, -72 - vor * 0.18), (Z, aussen), (X, -vor)],
+        "RightLowerArm": [(Z, ellbogen)],
+        "RightHand": [(Z, hand)],
+    }
+
+
+def _stuetzarm(vor, ellbogen, quer, aussen=-10.0):
+    """Der linke Arm. quer zieht ihn vor dem Koerper nach rechts."""
+    return {
+        "LeftUpperArm": [(Y, 72 + vor * 0.10), (Z, aussen), (X, -vor), (Z, -quer)],
+        "LeftLowerArm": [(Z, -ellbogen)],
+        "LeftHand": [(Z, -8)],
+    }
+
+
+def waffe_halten():
+    """Die Waffe locker nach unten gehalten, bereit aber nicht im Anschlag.
+
+    Das ist die Haltung, in der man herumlaeuft. Der Arm haengt nicht
+    einfach herunter - dann sieht die Waffe aus wie vergessen -, sondern
+    ist angewinkelt, die Muendung zeigt schraeg nach vorne unten.
+    """
+    def h(atem, schulter):
+        g = mit(grund(),
+                Spine=[(X, 2), (Z, -3)],
+                Chest=[(X, atem), (Z, -5 - schulter)],
+                Head=[(Z, 3)],
+                **_waffenarm(vor=28, ellbogen=56),
+                **_stuetzarm(vor=4, ellbogen=26, quer=0))
+        return g
+
+    return [
+        (1, h(0.0, 0.0)),
+        (16, h(1.6, 0.8)),
+        (32, h(0.2, 0.0)),
+        (48, h(-1.2, -0.6)),
+    ]
+
+
+def waffe_zielen():
+    """Im Anschlag: beide Arme nach vorne, die linke Hand stuetzt.
+
+    Zwei Haende an der Waffe, Arme fast gestreckt, Schultern leicht
+    hochgezogen - die Haltung, die jeder aus Filmen kennt. Der Kopf geht
+    ueber die Waffe, nicht daneben; dafuer dreht der Brustkorb ein Stueck
+    nach rechts, damit die Waffe vor der Mitte des Gesichts liegt.
+    """
+    def h(atem, schwanken):
+        return mit(grund(),
+                   Spine=[(X, 5), (Z, -6 + schwanken * 0.4)],
+                   Chest=[(X, atem), (Z, -12)],
+                   Neck=[(Z, 6)],
+                   Head=[(Z, 7), (X, 3)],
+                   **_waffenarm(vor=82 + schwanken, ellbogen=18, aussen=4,
+                                hand=2),
+                   # Die vier Zahlen der Stuetzhand sind ausgerechnet,
+                   # nicht probiert: gesucht wurde die Stellung, in der
+                   # die Mitte der linken Hand an der Schiesshand liegt.
+                   # Von Hand war das aussichtslos, weil jede Aenderung
+                   # die anderen drei verschiebt. Von 25 cm Abstand auf 7.
+                   **_stuetzarm(vor=71 + schwanken, ellbogen=28, quer=36,
+                                aussen=-16))
+
+    return [
+        (1, h(0.0, 0.0)),
+        (12, h(0.7, 0.9)),
+        (24, h(0.0, 0.2)),
+        (36, h(-0.6, -0.8)),
+    ]
+
+
+def waffe_nachladen():
+    """Magazin wechseln. Laeuft einmal durch, kein Zyklus.
+
+    Der Ablauf ist der echte: Waffe an den Koerper heranziehen und nach
+    innen kippen, damit der Schacht nach oben zeigt; die linke Hand loest
+    das Magazin und geht zum Guertel; neues Magazin holen; hochfuehren und
+    einschieben; Verschluss loesen; zurueck in die Haltung.
+
+    Die Stellungen, in denen die linke Hand am Schacht ist, sind
+    ausgerechnet - dort steht sie auf drei Millimeter genau. Die
+    Zwischenstellungen sind frei gewaehlt; da muss nichts treffen.
+
+    Das Magazin selbst bleibt in der Waffe. Es als eigenes Teil fallen zu
+    lassen braucht zwei Magazinobjekte, die in Unity zur richtigen Zeit
+    umgeschaltet werden - ein eigener Schritt, der hier bewusst noch
+    nicht drin steht.
+    """
+    def h(vor, ellbogen, kippen, l_vor, l_ellbogen, l_quer, l_aussen=-12.0,
+          kopf=0.0):
+        return mit(grund(),
+                   Spine=[(X, 3), (Z, -4)],
+                   Chest=[(X, 2), (Z, -8)],
+                   Head=[(Z, 5), (X, kopf)],
+                   RightUpperArm=[(Y, -72 - vor * 0.18), (Z, 8), (X, -vor)],
+                   RightLowerArm=[(Z, ellbogen)],
+                   RightHand=[(Z, 6), (Y, -kippen)],
+                   **_stuetzarm(vor=l_vor, ellbogen=l_ellbogen, quer=l_quer,
+                                aussen=l_aussen))
+
+    am_schacht = dict(l_vor=46, l_ellbogen=79, l_quer=35, l_aussen=-12)
+
+    return [
+        # Ausgangslage, wie beim Halten
+        (1,  h(28, 56, 0, 4, 26, 0, -10)),
+        # Waffe heranziehen und nach innen kippen, Kopf geht mit
+        (7,  h(46, 84, 42, 24, 56, 18, -12, kopf=8)),
+        # Linke Hand am Schacht, Magazin loesen
+        (13, h(50, 88, 48, kopf=11, **am_schacht)),
+        # Linke Hand zum Guertel, neues Magazin holen
+        (22, h(48, 86, 46, 6, 62, 26, -12, kopf=9)),
+        (28, h(48, 86, 46, 2, 56, 24, -12, kopf=9)),
+        # Hochfuehren
+        (36, h(50, 88, 48, 40, 74, 33, -12, kopf=11)),
+        # Einschieben - kurz und hart, deshalb eng beieinander
+        (40, h(50, 88, 48, kopf=11, **am_schacht)),
+        (44, h(50, 88, 48, 42, 76, 34, -12, kopf=10)),
+        # Verschluss loesen, linke Hand ueber den Schlitten nach hinten
+        (50, h(44, 80, 30, 52, 86, 28, -14, kopf=7)),
+        (55, h(42, 76, 22, 38, 72, 20, -12, kopf=5)),
+        # Zurueck in die Haltung
+        (66, h(28, 56, 0, 4, 26, 0, -10)),
+    ]
+
+
 def tpose():
     """Ein einzelnes Bild in der Ruhelage.
 
@@ -539,25 +713,41 @@ def tpose():
     return [(1, {})]
 
 
+# Name, Bauer, laeuft im Kreis, durchgehender Bogen
+#
+# Bogen nur bei den Laufzyklen: dort ist jede Haltung eine
+# Durchgangsstellung. Beim Sprung und beim Atmen im Stand sind die
+# Haltungen echte Umkehrpunkte, da soll die Kurve waagerecht auslaufen.
 ANIMATIONEN = [
-    ("A_TPose", tpose, False),
-    ("Stehen", stehen, True),
-    ("Gehen", gehen, True),
-    ("Sprinten", sprinten, True),
-    ("Springen", springen, False),
-    ("Ducken", ducken, True),
-    ("DuckenGehen", ducken_gehen, True),
+    ("A_TPose", tpose, False, False),
+    ("Stehen", stehen, True, False),
+    ("Gehen", gehen, True, True),
+    ("Sprinten", sprinten, True, True),
+    ("Springen", springen, False, False),
+    ("Ducken", ducken, True, False),
+    ("DuckenGehen", ducken_gehen, True, True),
+    ("WaffeHalten", waffe_halten, True, False),
+    ("WaffeZielen", waffe_zielen, True, False),
+    ("WaffeNachladen", waffe_nachladen, False, False),
 ]
 
 
 def main():
     koerper, arm_obj, art = F.bauen()
     haare = H.bauen(arm_obj)
+
+    # Eingehaengt wird in der Zielpose: dort muss der Lauf genau nach
+    # vorne zeigen. Wo er beim lockeren Halten landet, ergibt sich dann
+    # von selbst aus dem Winkel des Handgelenks.
+    waffen = W.bauen(arm_obj,
+                     lambda: haltung_setzen(arm_obj, waffe_zielen()[0][1]))
+    haltung_setzen(arm_obj, {})
+
     bpy.context.scene.render.fps = FPS
 
     gebaut = []
-    for name, bauer, zyklus in ANIMATIONEN:
-        akt = aktion(arm_obj, name, bauer(), zyklus)
+    for name, bauer, zyklus, bogen in ANIMATIONEN:
+        akt = aktion(arm_obj, name, bauer(), zyklus, bogen)
         laenge = akt.frame_range[1] - akt.frame_range[0]
         gebaut.append((name, akt, laenge / FPS))
 
@@ -593,6 +783,8 @@ def main():
     arm_obj.select_set(True)
     for h in haare:
         h.select_set(True)
+    for w in waffen:
+        w.select_set(True)
     bpy.context.view_layer.objects.active = arm_obj
 
     # FBX statt glTF, und zwar nur fuer die Figur.
@@ -639,7 +831,7 @@ def main():
     print(f"  Datei    {pfad}")
     print("=" * 62)
 
-    fehlt = [n for n, _, _ in ANIMATIONEN
+    fehlt = [n for n, _, _, _ in ANIMATIONEN
              if n not in {a.name for a in bpy.data.actions}]
     if fehlt:
         print("  FEHLER: nicht gebaut:", ", ".join(fehlt))

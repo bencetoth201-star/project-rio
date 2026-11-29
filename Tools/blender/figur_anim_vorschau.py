@@ -19,6 +19,7 @@ if ORDNER not in sys.path:
 
 import figur_animationen as A
 import figur_bauen as F
+import figur_waffen as W
 import figur_masse as M
 import figur_vorschau as V
 
@@ -38,11 +39,19 @@ BILDER = [
     ("Springen", "weit", [5, 9, 15, 25]),
     ("Ducken",   "drei",  [1]),
     ("DuckenGehen", "seite", [1, 7]),
+    ("WaffeHalten", "drei", [1]),
+    ("WaffeHalten", "seite", [1]),
+    ("WaffeZielen", "drei", [1]),
+    ("WaffeZielen", "seite", [1]),
+    ("WaffeZielen", "vorne", [1]),
+    ("WaffeNachladen", "drei", [7, 13, 25, 40, 52]),
 ]
 
 
 def main():
     koerper, arm_obj, art = F.bauen()
+    W.bauen(arm_obj, lambda: A.haltung_setzen(arm_obj, A.waffe_zielen()[0][1]))
+    A.haltung_setzen(arm_obj, {})
     bpy.context.scene.render.fps = A.FPS
 
     # Erst pruefen, dann rendern.
@@ -58,8 +67,8 @@ def main():
             print("  FEHLER:", f)
         raise SystemExit(1)
 
-    for name, bauer, zyklus in A.ANIMATIONEN:
-        A.aktion(arm_obj, name, bauer(), zyklus)
+    for name, bauer, zyklus, bogen in A.ANIMATIONEN:
+        A.aktion(arm_obj, name, bauer(), zyklus, bogen)
 
     arm_obj.hide_render = True
     V.licht()
@@ -84,7 +93,12 @@ def main():
     for name, sicht, frames in BILDER:
         arm_obj.animation_data.action = bpy.data.actions[name]
         for f in frames:
-            bpy.context.scene.frame_set(f)
+            # Die Zahlen oben sind Takte, so wie die Animationen
+            # geschrieben sind. Ausgegeben wird mit DICHTE Bildern je
+            # Takt; ohne die Umrechnung lagen alle Bilder im ersten
+            # Viertel der Animation, und beim Nachladen sah man den
+            # Magazinwechsel gar nicht.
+            bpy.context.scene.frame_set(1 + (f - 1) * A.DICHTE)
             pfad = os.path.join(ZIEL, f"anim_{name.lower()}_{sicht}_{f:02d}.png")
             V.rendern(kameras[sicht], pfad, hoehe=620, verhaeltnis=0.62)
             geschrieben.append(pfad)

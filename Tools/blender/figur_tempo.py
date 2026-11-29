@@ -114,8 +114,8 @@ def tempo(koerper, arm_obj, name, fuesse):
 def main():
     koerper, arm_obj, art = F.bauen()
     bpy.context.scene.render.fps = A.FPS
-    for name, bauer, zyklus in A.ANIMATIONEN:
-        A.aktion(arm_obj, name, bauer(), zyklus)
+    for name, bauer, zyklus, bogen in A.ANIMATIONEN:
+        A.aktion(arm_obj, name, bauer(), zyklus, bogen)
 
     fuesse = fussecken(koerper, arm_obj)
     print()

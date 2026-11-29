@@ -75,6 +75,15 @@ namespace Rio.Figur.Editor
                 spieler.AddComponent<RioFigurAnimator>();
             if (figur.GetComponent<RioFigurAussehen>() == null)
                 figur.AddComponent<RioFigurAussehen>();
+            if (figur.GetComponent<RioFigurWaffe>() == null)
+                figur.AddComponent<RioFigurWaffe>();
+
+            // Die Waffe ist beim Start weggesteckt. Sichtbar wird sie
+            // erst, wenn sie gezogen wird - sonst laeuft die Figur von der
+            // ersten Sekunde an mit der Pistole in der Hand herum.
+            foreach (var t in figur.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Waffe_"))
+                    t.gameObject.SetActive(false);
 
             EditorSceneManager.MarkSceneDirty(spieler.scene);
             Selection.activeGameObject = figur;
@@ -83,7 +92,8 @@ namespace Rio.Figur.Editor
             Debug.Log($"[Rio] Figur eingesetzt ({entfernt} alte Teile entfernt). "
                     + $"Avatar human={human}, Controller="
                     + (animator.runtimeAnimatorController != null)
-                    + ". Umschalten im Spiel: 1 Frisur, 2 Bart, C ducken.");
+                    + ". Im Spiel: 1 Frisur, 2 Bart, C ducken, "
+                    + "G Waffe ziehen, rechte Maustaste zielen, R nachladen.");
 
             if (!human)
                 Debug.LogWarning("[Rio] Der Avatar ist nicht Humanoid. Im Import der FBX "
