@@ -113,9 +113,35 @@ def ring_quer(mitte, achse, breite, tiefe, seiten, kante=2.0):
 
 
 def rohr(name, ringe, mat, deckel_unten=True, deckel_oben=True):
-    """Baut eine Roehre aus einer Liste gleich langer Punktringe."""
+    """Eine Roehre aus gleich langen Punktringen, in einem Material."""
+    return rohr_bunt(name, ringe, [mat] * (len(ringe) - 1),
+                     deckel_unten, deckel_oben)
+
+
+def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
+    """Eine Roehre, deren Baender verschiedene Materialien haben koennen.
+
+    Das ist kein Komfort, sondern der Grund, warum die Figur ueberhaupt
+    zusammenhaelt. Vorher wurde ein Arm aus zwei geschlossenen Roehren
+    gebaut - Aermel und Haut -, die an der Naht Deckel an Deckel standen.
+    Zwei getrennte Huellen bekommen bei der automatischen Haeutung
+    unabhaengige Gewichte, und sobald sich das Gelenk bewegt, driften sie
+    auseinander: die Gliedmassen zerfielen sichtbar in einzelne Wuerste.
+
+    Jetzt ist jede Gliedmasse ein durchgehendes Gitter. Der Materialwechsel
+    liegt auf den Flaechen, nicht zwischen zwei Objekten, und die Haeutung
+    laeuft ueber die Naht hinweg.
+
+    materialien hat einen Eintrag je Band, also ein Element weniger als
+    ringe.
+    """
+    if len(materialien) != len(ringe) - 1:
+        raise ValueError(f"{name}: {len(ringe)} Ringe brauchen "
+                         f"{len(ringe) - 1} Materialien, nicht {len(materialien)}")
+
     verts = []
     faces = []
+    je_flaeche = []          # Materialschacht je Flaeche
     n = len(ringe[0])
 
     for r in ringe:
@@ -123,20 +149,30 @@ def rohr(name, ringe, mat, deckel_unten=True, deckel_oben=True):
             raise ValueError("Alle Ringe brauchen gleich viele Punkte")
         verts.extend(r)
 
+    # Die Schaechte in der Reihenfolge ihres ersten Auftretens
+    schaechte = []
+    for m in materialien:
+        if m not in schaechte:
+            schaechte.append(m)
+
     for k in range(len(ringe) - 1):
         a = k * n
         b = (k + 1) * n
+        schacht = schaechte.index(materialien[k])
         for i in range(n):
             j = (i + 1) % n
             faces.append([a + i, a + j, b + j, b + i])
+            je_flaeche.append(schacht)
 
     if deckel_unten:
         faces.append(list(range(n - 1, -1, -1)))
+        je_flaeche.append(schaechte.index(materialien[0]))
     if deckel_oben:
         a = (len(ringe) - 1) * n
         faces.append([a + i for i in range(n)])
+        je_flaeche.append(schaechte.index(materialien[-1]))
 
-    return gitter(name, verts, faces, mat)
+    return gitter(name, verts, faces, schaechte, je_flaeche)
 
 
 def quader(name, mitte, groesse, mat):
@@ -150,14 +186,24 @@ def quader(name, mitte, groesse, mat):
     return gitter(name, v, f, mat)
 
 
-def gitter(name, verts, faces, mat):
+def gitter(name, verts, faces, mat, je_flaeche=None):
+    """Baut ein Gitter. mat ist ein Material oder eine Liste von Schaechten."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(v) for v in verts], [], faces)
     mesh.update()
+
     # Flach schattiert: der Stil lebt von sichtbaren Facetten
     for p in mesh.polygons:
         p.use_smooth = False
-    mesh.materials.append(mat)
+
+    schaechte = mat if isinstance(mat, (list, tuple)) else [mat]
+    for m in schaechte:
+        mesh.materials.append(m)
+
+    if je_flaeche is not None:
+        for p, schacht in zip(mesh.polygons, je_flaeche):
+            p.material_index = schacht
+
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     return obj
@@ -278,11 +324,15 @@ def kopf_und_hals():
 
 
 def arm(seite):
-    """seite: +1 ist links (in Blender +X), -1 ist rechts."""
+    """Ein Arm als durchgehendes Gitter: Schulter bis Fingerspitze.
+
+    seite: +1 ist links (in Blender +X), -1 ist rechts.
+    """
     s = M.SEITEN_ARM
     achse = Vector((seite, 0, 0))
     z = M.SCHULTER
-    teile = []
+    shirt = material("slot_shirt", SHIRT)
+    haut = material("slot_haut", HAUT)
 
     def r(x, d, kante=2.4, dz=0.0):
         return ring_quer(Vector((x, 0, z + dz)), achse, d, d, s, kante)
@@ -291,58 +341,33 @@ def arm(seite):
     x_aermel = x0 + seite * (M.OBERARM_LAENGE * 0.55)
     x_ellbogen = x0 + seite * M.OBERARM_LAENGE
     x_handgelenk = x_ellbogen + seite * M.UNTERARM_LAENGE
+    x_hand = x_handgelenk + seite * M.HAND_LAENGE
 
-    # Schulter und Oberarm bis zum Aermelsaum: Shirt.
-    #
-    # Der Arm hat hier bewusst keinen Deltamuskel mehr. Die Schultermasse
-    # gehoert zum Rumpf, der bis hierher nach aussen reicht; der Arm faengt
-    # innerhalb davon an und laeuft gerade heraus. Vorher sass auf dem
-    # schmalen Rumpf eine dicke Armroehre, die seitlich darueber
-    # hinausstand - genau das sah angeklebt aus.
-    #
-    # Der erste Ring steckt im Rumpf und ist nur dazu da, dass dort kein
-    # Loch bleibt.
-    #
-    # Die inneren Ringe sitzen tiefer als das Schultergelenk. Das ist kein
-    # Trick, sondern anatomisch richtig: der Deltamuskel haengt unter dem
-    # Schulterdach. Auf Gelenkhoehe gesetzt ragte die Armroehre 2 cm ueber
-    # die Schulterlinie, und man sah von der Seite in ihr offenes Ende -
-    # das dunkle Sechseck an der Schulter.
-    teile.append(rohr(f"Aermel_{seite}", [
+    # Die inneren Ringe sitzen tiefer als das Schultergelenk: der
+    # Deltamuskel haengt unter dem Schulterdach. Auf Gelenkhoehe gesetzt
+    # ragte die Armroehre ueber die Schulterlinie, und man sah von der
+    # Seite in ihr offenes Ende.
+    ringe = [
         r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.06, dz=-0.022),
         r(x0, M.OBERARM_DICKE * 1.16, dz=-0.018),
         r(x0 + seite * 0.060, M.OBERARM_DICKE * 1.10, dz=-0.008),
-        r(x_aermel, M.OBERARM_DICKE * 1.04),
-    ], material("slot_shirt", SHIRT)))
+        r(x_aermel, M.OBERARM_DICKE * 1.04),          # Aermelsaum
+        r(x_ellbogen - seite * 0.035, M.OBERARM_DICKE * 0.96),
+        r(x_ellbogen, M.UNTERARM_DICKE * 1.10),       # Ellbogen
+        r(x_ellbogen + seite * 0.035, M.UNTERARM_DICKE * 1.04),
+        r(x_ellbogen + seite * M.UNTERARM_LAENGE * 0.55, M.UNTERARM_DICKE),
+        r(x_handgelenk, M.HANDGELENK_DICKE),          # Handgelenk
+        r(x_handgelenk + seite * 0.045, M.HAND_DICKE * 1.30, kante=2.0),
+        r(x_handgelenk + seite * 0.115, M.HAND_DICKE * 1.18, kante=2.0),
+        r(x_hand, M.HAND_DICKE * 0.80, kante=2.0),
+    ]
+    # Vier Baender Shirt, der Rest Haut
+    baender = [shirt] * 3 + [haut] * (len(ringe) - 4)
 
-    # Rest des Arms: Haut
-    teile.append(rohr(f"Arm_{seite}", [
-        r(x_aermel, M.OBERARM_DICKE),
-        r(x_ellbogen, M.UNTERARM_DICKE * 1.08),
-        r(x_ellbogen + seite * M.UNTERARM_LAENGE * 0.45, M.UNTERARM_DICKE),
-        r(x_handgelenk, M.HANDGELENK_DICKE),
-    ], material("slot_haut", HAUT), deckel_oben=False))
+    teile = [rohr_bunt(f"Arm_{seite}", ringe, baender)]
 
-    # Hand.
-    #
-    # Als einfacher Quader war sie kaum vom Unterarm zu unterscheiden - der
-    # Arm endete einfach. Eine Hand liest man an zwei Dingen: sie ist an den
-    # Knoecheln breiter als am Gelenk, und sie ist flach. Dazu ein Daumen,
-    # sonst sieht man nicht, wo die Handflaeche hinzeigt. Im T-Pose zeigen
-    # die Handflaechen nach unten, der Daumen also nach vorne (-Y).
-    haut = material("slot_haut", HAUT)
-
-    def h(x, dicke, breite):
-        return ring_quer(Vector((x, 0, z)), achse, dicke, breite, 6)
-
-    teile.append(rohr(f"Hand_{seite}", [
-        h(x_handgelenk, M.HANDGELENK_DICKE * 0.92, M.HANDGELENK_DICKE * 1.06),
-        h(x_handgelenk + seite * 0.045, M.HAND_DICKE * 1.30, M.HAND_BREITE * 0.98),
-        h(x_handgelenk + seite * 0.115, M.HAND_DICKE * 1.18, M.HAND_BREITE * 1.04),
-        h(x_handgelenk + seite * M.HAND_LAENGE, M.HAND_DICKE * 0.78,
-          M.HAND_BREITE * 0.88),
-    ], haut))
-
+    # Der Daumen darf ein eigenes Stueck sein: er bewegt sich nicht gegen
+    # die Hand, und an einem Wuerfel sieht man keine Naht.
     daumen = Vector((x_handgelenk + seite * 0.062, -M.HAND_BREITE * 0.52, z))
     teile.append(quader(f"Daumen_{seite}", daumen,
                         (0.062, 0.042, M.HAND_DICKE * 1.05), haut))
@@ -350,40 +375,38 @@ def arm(seite):
 
 
 def bein(seite):
+    """Ein Bein als durchgehendes Gitter: Schritt bis Zehe."""
     s = M.SEITEN_BEIN
     x = seite * M.HUEFT_BREITE * 0.26
-    teile = []
-
-    def r(h, d):
-        return ring(Vector((x, 0, h)), d, d, s)
-
-    # Oberschenkel bis zum Saum der Shorts
-    teile.append(rohr(f"Shorts_{seite}", [
-        r(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.05),
-        r(M.SHORTS_UNTEN + 0.08, M.OBERSCHENKEL_DICKE * 0.86),
-        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 0.80),
-    ], material("slot_shorts", SHORTS)))
-
-    # Knie und Wade
-    teile.append(rohr(f"Bein_{seite}", [
-        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 0.78),
-        r(M.KNIE, M.KNIE_DICKE),
-        r(M.KNIE - 0.09, M.WADE_DICKE),
-        r(M.SCHUH_OBEN, M.KNOECHEL_DICKE * 1.15),
-    ], material("slot_haut", HAUT)))
-
-    # Sneaker. Vorher war das ein Roehrchen am Knoechel und darunter eine
-    # achsparallele Platte - die beiden beruehrten sich kaum, und von der
-    # Seite sah es aus, als schwebe die Figur ueber einem Brett. Jetzt ist
-    # der Schuh eine durchgehende Form von der Ferse bis zur Zehe, und der
-    # Knoechelschaft steckt darin.
+    shorts = material("slot_shorts", SHORTS)
+    haut = material("slot_haut", HAUT)
     schuh = material("slot_schuhe", SCHUH)
-    laengs = Vector((0, -1, 0))        # nach vorne
 
-    teile.append(rohr(f"Knoechel_{seite}", [
-        r(M.SCHUH_OBEN + 0.015, M.KNOECHEL_DICKE * 1.15),
-        r(0.085, M.KNOECHEL_DICKE * 1.40),
-    ], schuh, deckel_unten=False))
+    def r(h, d, kante=2.2):
+        return ring(Vector((x, 0, h)), d, d, s, kante)
+
+    ringe = [
+        r(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.05),
+        r(M.SHORTS_UNTEN + 0.08, M.OBERSCHENKEL_DICKE * 0.88),
+        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 0.82),      # Saum der Shorts
+        r(M.SHORTS_UNTEN - 0.05, M.OBERSCHENKEL_DICKE * 0.78),
+        r(M.KNIE + 0.045, M.KNIE_DICKE * 1.06),
+        r(M.KNIE, M.KNIE_DICKE),                             # Knie
+        r(M.KNIE - 0.045, M.WADE_DICKE * 0.98),
+        r(M.KNIE - 0.11, M.WADE_DICKE),                      # Wade
+        r(M.SCHUH_OBEN + 0.05, M.KNOECHEL_DICKE * 1.08),
+        r(M.SCHUH_OBEN, M.KNOECHEL_DICKE * 1.14),            # Oberkante Schuh
+        r(0.085, M.KNOECHEL_DICKE * 1.36),
+    ]
+    baender = [shorts] * 2 + [haut] * 7 + [schuh]
+
+    teile = [rohr_bunt(f"Bein_{seite}", ringe, baender, deckel_unten=True,
+                       deckel_oben=False)]
+
+    # Der Schuh ist eine eigene Form, aber er verformt sich nicht: er haengt
+    # starr am Fussknochen (siehe fuesse_festzurren). Eine Naht am Knoechel
+    # faellt deshalb nicht auf.
+    laengs = Vector((0, -1, 0))
 
     def fr(y, hoch, quer, mitte_z):
         return ring_quer(Vector((x, y, mitte_z)), laengs, hoch, quer, 8)

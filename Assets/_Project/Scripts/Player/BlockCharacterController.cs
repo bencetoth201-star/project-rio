@@ -23,8 +23,8 @@ namespace Rio.Player
         // 1,5 bzw. 3,2 - die Fuesse rutschten mit dem 2,5-fachen Tempo ueber
         // den Boden. Wer sie aendert, muss die Zykluslaengen in
         // Tools/blender/figur_animationen.py mitaendern.
-        public float walkSpeed = 2.0f;      // Gehen,       0,75 s Zyklus
-        public float sprintSpeed = 4.8f;    // Sprinten,    0,50 s Zyklus
+        public float walkSpeed = 1.72f;     // Gehen,       0,83 s Zyklus
+        public float sprintSpeed = 4.60f;   // Sprinten,    0,54 s Zyklus
         public float crouchSpeed = 0.8f;    // Hockengang,  0,58 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
