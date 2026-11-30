@@ -134,15 +134,15 @@ namespace Rio.WorldGen
         //
         // Im Norden endet Rio an der Linie y = 452: dort ist auf der Skizze
         // eine Bucht, in der Welt freies Land. Nur der Hafenbereich (Porto)
-        // ragt darueber hinaus. Im Westen gehoert Zona Oeste bis zur Kueste dazu.
+        // ragt darueber hinaus. Im Westen endet die Stadt bei x = 470 - der
+        // Streifen zwischen den beiden Huegeln an der Westkueste bleibt frei.
         // ------------------------------------------------------------------
 
         public static readonly float[,] StadtRioPx =
         {
             {440,400},{545,395},{555,452},{630,452},{700,452},{760,455},
             {805,520},{800,600},{790,650},{770,695},{735,722},{690,730},{640,705},
-            {600,690},{570,650},{520,645},{495,660},{450,700},{400,690},{385,600},
-            {395,520},{425,470}
+            {600,690},{570,650},{520,645},{495,660},{470,660},{470,500},{445,465}
         };
 
         public static readonly float[,] StadtNiteroiPx =
