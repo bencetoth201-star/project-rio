@@ -115,7 +115,7 @@ namespace Rio.Figur.Editor
             zeilen.Add(Zeile("Sprinten", sprinten));
             zeilen.Add(Zeile("DuckenGehen", ducken));
 
-            var steuerung = Object.FindFirstObjectByType<
+            var steuerung = Object.FindAnyObjectByType<
                 Rio.Player.BlockCharacterController>();
             string wohin;
             if (steuerung == null)

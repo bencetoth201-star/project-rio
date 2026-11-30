@@ -100,50 +100,103 @@ namespace Rio.Figur.Editor
 
             Debug.Log("[Rio] Figur-Controller gebaut: 3 Zustaende, Schwellen "
                     + $"{TempoGehen} und {TempoSprint} m/s. "
-                    + "Dazu die Oberkoerper-Ebene 'Waffe' mit Halten, Zielen "
+                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks mit Halten, Zielen "
                     + "und Nachladen.");
         }
 
         /// <summary>
-        /// Eine zweite Ebene, die nur den Oberkoerper bewegt.
+        /// Zwei Ebenen, die den Oberkoerper bewegen.
         ///
         /// Ohne sie muesste es fuer jede Kombination aus Beinarbeit und
         /// Waffenhaltung einen eigenen Clip geben - Gehen mit Pistole,
         /// Sprinten mit Pistole, Ducken mit Pistole, dasselbe im Anschlag.
-        /// Mit ihr kommen die Beine weiter aus der Grundebene und der
-        /// Oberkoerper aus dieser; drei Clips reichen fuer alles.
+        /// Mit ihnen kommen die Beine weiter aus der Grundebene und der
+        /// Oberkoerper aus diesen; drei Clips reichen fuer alles.
         ///
-        /// Die Maske entscheidet, welche Knochen die Ebene ueberschreibt.
-        /// Beine und Wurzel bleiben aussen vor, sonst bliebe die Figur beim
-        /// Zielen stehen. Der Rumpf ist drin: beim Zielen dreht der
-        /// Oberkoerper mit, und das soll er auch beim Gehen tun.
+        /// Warum zwei und nicht eine: eine Ebene hat genau eine Maske,
+        /// und der linke Arm gehoert nicht immer dazu. Wer mit gezogener
+        /// Waffe laeuft, haelt sie gesenkt in der rechten Hand, und der
+        /// linke Arm pendelt ganz normal mit - so wie bei jedem
+        /// rennenden Menschen. Lag er mit auf der Waffenebene, fror er
+        /// in der Haltepose ein und die Figur rannte mit einem toten
+        /// Arm. Beide Haende kommen erst an die Waffe, wenn gezielt,
+        /// nachgeladen oder geschossen wird.
         ///
-        /// Das Gewicht steht hier auf 0. Es wird zur Laufzeit von
-        /// RioFigurWaffe hochgezogen, sobald die Waffe gezogen ist - eine
-        /// Ebene mit Gewicht 1 und ohne Waffe in der Hand saehe aus, als
-        /// wuerde die Figur eine unsichtbare Pistole halten.
+        /// Deshalb nimmt die Ebene Waffe den Rumpf, den Kopf und den
+        /// rechten Arm, und die Ebene WaffeLinks nur den linken. Die
+        /// zweite laeuft mit demselben Zustandsautomaten und denselben
+        /// Parametern, haengt also von selbst synchron; nur ihr Gewicht
+        /// steuert RioFigurWaffe getrennt.
+        ///
+        /// Beine und Wurzel bleiben bei beiden aussen vor, sonst bliebe
+        /// die Figur beim Zielen stehen.
+        ///
+        /// Die Gewichte stehen hier auf 0. Hochgezogen wird zur
+        /// Laufzeit, sobald die Waffe gezogen ist - eine Ebene mit
+        /// Gewicht 1 und ohne Waffe in der Hand saehe aus, als wuerde
+        /// die Figur eine unsichtbare Pistole halten.
         /// </summary>
         static void WaffenEbene(AnimatorController ac,
                                 Dictionary<string, AnimationClip> clips)
         {
-            var maske = new AvatarMask { name = "RioOberkoerper" };
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Waffe",
+                stateMachine = Zustaende(ac, clips, "Waffe"),
+                avatarMask = Maske(ac, "RioWaffenarm", false),
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                defaultWeight = 0f,
+            });
+
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = "WaffeLinks",
+                stateMachine = Zustaende(ac, clips, "WaffeLinks"),
+                avatarMask = Maske(ac, "RioLinkerArm", true),
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                defaultWeight = 0f,
+            });
+        }
+
+        /// <summary>
+        /// Die Maske entscheidet, welche Knochen eine Ebene
+        /// ueberschreibt. Mit links kommt die Maske fuer den linken Arm
+        /// allein, sonst die fuer Rumpf, Kopf und rechten Arm.
+        /// </summary>
+        static AvatarMask Maske(AnimatorController ac, string name, bool links)
+        {
+            var maske = new AvatarMask { name = name };
             foreach (AvatarMaskBodyPart teil in
                      System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
             {
                 if (teil == AvatarMaskBodyPart.LastBodyPart) continue;
-                bool an = teil == AvatarMaskBodyPart.Body
-                       || teil == AvatarMaskBodyPart.Head
-                       || teil == AvatarMaskBodyPart.LeftArm
-                       || teil == AvatarMaskBodyPart.RightArm
-                       || teil == AvatarMaskBodyPart.LeftFingers
-                       || teil == AvatarMaskBodyPart.RightFingers;
+                bool an = links
+                    ? teil == AvatarMaskBodyPart.LeftArm
+                      || teil == AvatarMaskBodyPart.LeftFingers
+                    : teil == AvatarMaskBodyPart.Body
+                      || teil == AvatarMaskBodyPart.Head
+                      || teil == AvatarMaskBodyPart.RightArm
+                      || teil == AvatarMaskBodyPart.RightFingers;
                 maske.SetHumanoidBodyPartActive(teil, an);
             }
             AssetDatabase.AddObjectToAsset(maske, ac);
+            return maske;
+        }
 
+        /// <summary>
+        /// Der Zustandsautomat der Waffe: Halten, Zielen, Nachladen und
+        /// zwei Rueckstoesse. Wird zweimal gebaut, einmal je Ebene -
+        /// zwei Ebenen koennen sich keinen teilen, weil jede ihren
+        /// eigenen Abspielstand braucht.
+        /// </summary>
+        static AnimatorStateMachine Zustaende(
+            AnimatorController ac,
+            Dictionary<string, AnimationClip> clips,
+            string name)
+        {
             var sm = new AnimatorStateMachine
             {
-                name = "Waffe",
+                name = name,
                 hideFlags = HideFlags.HideInHierarchy,
             };
             AssetDatabase.AddObjectToAsset(sm, ac);
@@ -174,7 +227,7 @@ namespace Rio.Figur.Editor
             zurueck.exitTime = 0.92f;
             zurueck.duration = 0.18f;
 
-            // Der Rueckstoss gibt es zweimal: aus dem Anschlag und aus
+            // Den Rueckstoss gibt es zweimal: aus dem Anschlag und aus
             // der Huefte. Eine Bewegung fuer beides geht nicht - die
             // Waffe steht dabei an voellig verschiedenen Stellen, und
             // ein Schuss, der die Waffe erst in den Anschlag reisst,
@@ -207,14 +260,7 @@ namespace Rio.Figur.Editor
                 t.AddCondition(AnimatorConditionMode.If, 0f, "Nachladen");
             }
 
-            ac.AddLayer(new AnimatorControllerLayer
-            {
-                name = "Waffe",
-                stateMachine = sm,
-                avatarMask = maske,
-                blendingMode = AnimatorLayerBlendingMode.Override,
-                defaultWeight = 0f,
-            });
+            return sm;
         }
 
         /// <summary>

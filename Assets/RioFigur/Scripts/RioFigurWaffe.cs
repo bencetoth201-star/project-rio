@@ -32,6 +32,10 @@ namespace Rio.Figur
         [Tooltip("Name der Animator-Ebene fuer den Oberkoerper.")]
         public string ebeneName = "Waffe";
 
+        [Tooltip("Name der Animator-Ebene fuer den linken Arm. Sie liegt "
+               + "nur an, wenn beide Haende an der Waffe sind.")]
+        public string ebeneLinksName = "WaffeLinks";
+
         [Tooltip("Wie schnell die Ebene ein- und ausblendet, in Anteilen je Sekunde.")]
         public float ebeneTempo = 7f;
 
@@ -57,7 +61,11 @@ namespace Rio.Figur
         const string ParamZielen = "Zielen";
 
         int _ebene = -1;
+        int _ebeneLinks = -1;
         float _gewicht;
+        float _gewichtLinks;
+
+        static readonly int Halten = Animator.StringToHash("Halten");
         readonly System.Collections.Generic.List<GameObject> _teile =
             new System.Collections.Generic.List<GameObject>();
 
@@ -85,8 +93,7 @@ namespace Rio.Figur
 
             if (animator != null)
             {
-                for (int i = 0; i < animator.layerCount; i++)
-                    if (animator.GetLayerName(i) == ebeneName) { _ebene = i; break; }
+                EbenenSuchen();
 
                 if (_ebene < 0)
                     Debug.LogWarning($"[Rio] Keine Animator-Ebene '{ebeneName}'. " +
@@ -94,8 +101,37 @@ namespace Rio.Figur
             }
         }
 
+        /// <summary>
+        /// Sucht die beiden Waffenebenen im Animator.
+        ///
+        /// Wird nicht nur einmal in Awake gerufen, sondern so lange
+        /// wiederholt, bis beide da sind. Der Grund ist unangenehm
+        /// konkret: wer den Controller neu baut und gleich danach den
+        /// Play Mode startet, erwischt den Animator mit der alten
+        /// Ebenenliste. Die erste Ebene wurde dann gefunden, die neue
+        /// zweite nicht - und weil die Suche nur einmal lief, blieb der
+        /// linke Arm fuer den Rest des Spiels auf Gewicht null haengen.
+        /// Eine Handvoll Zeichenkettenvergleiche je Bild, aber nur so
+        /// lange etwas fehlt.
+        /// </summary>
+        void EbenenSuchen()
+        {
+            if (animator == null) return;
+
+            _ebene = -1;
+            _ebeneLinks = -1;
+            for (int i = 0; i < animator.layerCount; i++)
+            {
+                string n = animator.GetLayerName(i);
+                if (n == ebeneName) _ebene = i;
+                else if (n == ebeneLinksName) _ebeneLinks = i;
+            }
+        }
+
         void Update()
         {
+            if (_ebene < 0 || _ebeneLinks < 0) EbenenSuchen();
+
             if (ZiehenGedrueckt()) Ziehen(!Gezogen);
 
             Zielt = Gezogen && (ZielenGehalten() || ZielenExtern);
@@ -113,6 +149,47 @@ namespace Rio.Figur
             float ziel = Gezogen ? 1f : 0f;
             _gewicht = Mathf.MoveTowards(_gewicht, ziel, ebeneTempo * Time.deltaTime);
             if (_ebene >= 0) animator.SetLayerWeight(_ebene, _gewicht);
+
+            LinkerArm();
+        }
+
+        /// <summary>
+        /// Entscheidet, ob der linke Arm an der Waffe liegt.
+        ///
+        /// Wer mit gezogener Waffe laeuft, haelt sie gesenkt in der
+        /// rechten Hand, und der linke Arm pendelt ganz normal mit - so
+        /// wie bei jedem rennenden Menschen. Lag er mit auf der
+        /// Waffenebene, fror er in der Haltepose ein, und die Figur
+        /// rannte mit einem toten Arm. Das war der sichtbarste
+        /// Unterschied zu dem, wie es aussehen soll.
+        ///
+        /// Gefragt wird nicht nach einer Liste von Zustaenden, sondern
+        /// danach, ob die Waffenebene gerade nur haelt. Alles andere -
+        /// zielen, nachladen, schiessen - braucht beide Haende und
+        /// bekommt sie damit von selbst, auch wenn spaeter Zustaende
+        /// dazukommen.
+        /// </summary>
+        void LinkerArm()
+        {
+            if (_ebeneLinks < 0) return;
+
+            // Waehrend eines Uebergangs zaehlt der Zustand noch als
+            // Halten, obwohl der Anschlag schon beginnt. Dann lieber
+            // beide Haende: der Arm kommt hoch, statt eine Zehntelsekunde
+            // zu spaet zu zucken.
+            bool nurHalten = !animator.IsInTransition(_ebene)
+                && animator.GetCurrentAnimatorStateInfo(_ebene)
+                           .shortNameHash == Halten;
+
+            float ziel = Gezogen && !nurHalten ? 1f : 0f;
+            _gewichtLinks = Mathf.MoveTowards(_gewichtLinks, ziel,
+                                              ebeneTempo * Time.deltaTime);
+
+            // Nie mehr als die Hauptebene. Beim Wegstecken sollen beide
+            // zusammen ausblenden, nicht der linke Arm allein stehen
+            // bleiben.
+            animator.SetLayerWeight(_ebeneLinks,
+                                    Mathf.Min(_gewichtLinks, _gewicht));
         }
 
         /// <summary>
