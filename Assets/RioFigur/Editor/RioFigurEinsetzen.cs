@@ -79,6 +79,8 @@ namespace Rio.Figur.Editor
                 figur.AddComponent<RioFigurWaffe>();
             if (figur.GetComponent<RioFigurSchuss>() == null)
                 figur.AddComponent<RioFigurSchuss>();
+            if (figur.GetComponent<RioFigurZielneigung>() == null)
+                figur.AddComponent<RioFigurZielneigung>();
             if (figur.GetComponent<RioFigurVisier>() == null)
                 figur.AddComponent<RioFigurVisier>();
 

@@ -43,6 +43,17 @@ namespace Rio.Figur
         /// <summary>Ob gerade im Anschlag.</summary>
         public bool Zielt { get; private set; }
 
+        /// <summary>
+        /// Zielen von aussen, zusaetzlich zur Maus.
+        ///
+        /// Das braucht das Spiel auf dem Telefon: dort gibt es keine
+        /// rechte Maustaste, sondern einen Knopf auf dem Schirm, der
+        /// diesen Schalter umlegt. Am Rechner bleibt die Maus daneben
+        /// gueltig - beides wird verodert, damit sich die Eingaben nicht
+        /// gegenseitig ausknipsen.
+        /// </summary>
+        public bool ZielenExtern { get; set; }
+
         const string ParamZielen = "Zielen";
 
         int _ebene = -1;
@@ -87,7 +98,7 @@ namespace Rio.Figur
         {
             if (ZiehenGedrueckt()) Ziehen(!Gezogen);
 
-            Zielt = Gezogen && ZielenGehalten();
+            Zielt = Gezogen && (ZielenGehalten() || ZielenExtern);
 
             // Das Nachladen loest RioFigurSchuss aus, nicht dieses
             // Skript: dort steht, wie viel im Magazin ist, und ein

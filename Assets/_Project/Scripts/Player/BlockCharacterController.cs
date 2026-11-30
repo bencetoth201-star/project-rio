@@ -32,6 +32,11 @@ namespace Rio.Player
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
 
+        [Tooltip("Sekunden fuer das Drehen in die Blickrichtung im Anschlag. "
+               + "Kuerzer als beim Laufen: wer zielt, will sofort dorthin "
+               + "schauen, wo er hinzielt.")]
+        public float zielDrehen = 0.05f;
+
         [Header("Sprung und Schwerkraft")]
         public float jumpHeight = 1.25f;
         public float gravity = -22f;
@@ -50,6 +55,7 @@ namespace Rio.Player
 
         CharacterController _controller;
         BlockCharacterRig _rig;
+        Rio.Figur.RioFigurWaffe _waffe;
         float _stehHoehe;
         Vector3 _stehMitte;
         Vector3 _spawnPoint;
@@ -60,6 +66,7 @@ namespace Rio.Player
         {
             _controller = GetComponent<CharacterController>();
             _rig = GetComponentInChildren<BlockCharacterRig>();
+            _waffe = GetComponentInChildren<Rio.Figur.RioFigurWaffe>();
             _spawnPoint = transform.position;
 
             if (cameraTransform == null && Camera.main != null)
@@ -83,8 +90,20 @@ namespace Rio.Player
             Vector3 move = forward * input.y + right * input.x;
             if (move.sqrMagnitude > 1f) move.Normalize();
 
-            // In Laufrichtung drehen
-            if (move.sqrMagnitude > 0.0001f)
+            // Drehen. Im Anschlag schaut die Figur dorthin, wo die
+            // Kamera schaut, und laeuft seitwaerts und rueckwaerts dazu.
+            // Anders geht es nicht: wer in die Laufrichtung schaut, dreht
+            // beim Ausweichen das Fadenkreuz mit und verliert sein Ziel.
+            // Ohne Waffe bleibt es beim Drehen in die Laufrichtung.
+            bool zielt = _waffe != null && _waffe.Zielt;
+            if (zielt && cameraTransform != null)
+            {
+                float blick = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+                float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, blick,
+                                                    ref _turnVelocity, zielDrehen);
+                transform.rotation = Quaternion.Euler(0f, angle, 0f);
+            }
+            else if (move.sqrMagnitude > 0.0001f)
             {
                 float targetAngle = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
                 float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle,
@@ -103,8 +122,13 @@ namespace Rio.Player
 
             if (CrouchPressed()) Ducken(!Geduckt);
 
+            // Im Anschlag wird nicht gesprintet. Das ist keine Regel um
+            // der Regel willen: die Beine kommen weiter aus der
+            // Grundebene, und ein Sprintzyklus unter einer Zielhaltung
+            // sieht aus wie zwei verschiedene Leute. Gehtempo passt zu
+            // dem Gehzyklus, den die Beine dann spielen.
             float speed = Geduckt ? crouchSpeed
-                        : SprintHeld() ? sprintSpeed : walkSpeed;
+                        : (SprintHeld() && !zielt) ? sprintSpeed : walkSpeed;
             Vector3 velocity = move * speed;
             velocity.y = _verticalSpeed;
             _controller.Move(velocity * dt);

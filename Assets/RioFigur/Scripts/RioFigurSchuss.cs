@@ -169,6 +169,27 @@ namespace Rio.Figur
             if (AbzugGedrueckt()) Schiessen();
         }
 
+        /// <summary>
+        /// Haelt Muendungsfeuer und Leuchtspur an der Muendung.
+        ///
+        /// Noetig, weil RioFigurZielneigung den Oberkoerper erst in
+        /// LateUpdate dreht. Der Schuss fiel in Update, also an der noch
+        /// ungeneigten Hand: beim Zielen nach oben oder unten haengen
+        /// Blitz und Spuranfang sonst zwanzig Zentimeter neben dem Lauf.
+        /// Nur drei Bilder lang - aber genau in dem Moment, in dem man
+        /// hinsieht.
+        /// </summary>
+        void LateUpdate()
+        {
+            if (_blitz == null || !_blitz.activeSelf) return;
+
+            Vector3 wo, egal;
+            if (!Muendung(out wo, out egal)) return;
+
+            _blitz.transform.position = wo;
+            if (_spur != null && _spur.enabled) _spur.SetPosition(0, wo);
+        }
+
         /// <summary>Einen Schuss, wenn einer drin ist.</summary>
         public void Schiessen()
         {
