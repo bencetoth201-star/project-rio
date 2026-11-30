@@ -110,6 +110,7 @@ namespace Rio.WorldGen
 
             EditorUtility.DisplayProgressBar("Rio", "Favelas...", 0.7f);
             planner.PlaceFavelas(rng);
+            planner.AbgelegeneEntfernen();
 
             EditorUtility.DisplayProgressBar("Rio", "Gelaende vernetzen...", 0.78f);
             BuildTerrainMesh(terrain, b);
@@ -147,7 +148,7 @@ namespace Rio.WorldGen
                       $"Gelaende {tris:N0} Dreiecke. " +
                       $"{plan} | {planner.Blocks:N0} Blocks mit " +
                       $"{planner.Houses:N0} Haeusern, {planner.Freiflaechen:N0} Plaetzen/Parks, " +
-                      $"{planner.Shacks:N0} Favela-Huetten. " +
+                      $"{planner.Shacks:N0} Favela-Huetten, {planner.Abgelegen:N0} abgelegene entfernt. " +
                       $"Viertel: Centro {planner.KindCount[0]}, Orla {planner.KindCount[1]}, " +
                       $"Bairro {planner.KindCount[2]}, Nobre {planner.KindCount[3]}, " +
                       $"Industrie {planner.KindCount[4]}, Favela {planner.KindCount[5]} Blocks. " +

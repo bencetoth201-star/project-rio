@@ -239,7 +239,7 @@ namespace Rio.WorldGen
             }
 
             // Das Drughouse steht im Gang-Viertel Jacarezinho
-            var drug = Einzeln(t, "Drughouse", Drughouse, RioWorldLayout.ToWorld(497, 560), 300f, 30f);
+            var drug = Einzeln(t, "Drughouse", Drughouse, RioWorldLayout.ToWorld(510, 560), 300f, 30f);
             if (drug != null)
                 drug.Teile.Add(new Teil { Pfad = WaffenVan, Lokal = new Vector3(14f, 0f, 4f), Yaw = 0f, Farben = false });
 
