@@ -17,18 +17,24 @@ namespace Rio.Player
     public class BlockCharacterController : MonoBehaviour
     {
         [Header("Tempo")]
-        // Diese Werte sind nicht frei gewaehlt, sondern aus den Animationen
-        // gemessen: Schrittlaenge mal zwei, geteilt durch die Zykluszeit.
-        // Vorher lief die Figur mit 4 bzw. 7,5 m/s, die Animationen aber mit
-        // 1,5 bzw. 3,2 - die Fuesse rutschten mit dem 2,5-fachen Tempo ueber
-        // den Boden. Wer sie aendert, muss die Zykluslaengen in
-        // Tools/blender/figur_animationen.py mitaendern.
-        // Gemessen, nicht gewaehlt: Tools/blender/figur_tempo.py rechnet
-        // aus der Schrittweite je Zyklus aus, wie schnell die Animation
-        // selbst reist. Weicht der Schub davon ab, rutschen die Fuesse.
-        public float walkSpeed = 2.17f;     // Gehen,       0,62 s Zyklus
-        public float sprintSpeed = 5.94f;   // Sprinten,    0,42 s Zyklus
-        public float crouchSpeed = 0.81f;   // Hockengang,  0,58 s Zyklus
+        // Gemessen, nicht gewaehlt. Weicht der Schub vom Tempo der
+        // Animation ab, rutschen die Fuesse ueber den Boden - bei
+        // doppeltem Tempo sieht die Figur aus, als liefe sie auf Eis.
+        //
+        // Die Zahlen stammen aus den Mixamo-Clips und loesen die alten
+        // 2,17 / 5,94 / 0,81 ab, die noch aus den Blender-Animationen
+        // kamen. Beim Ducken war der Unterschied am groessten: wir
+        // schoben mit 0,81, der Clip reist mit 1,56, die Figur schlurfte
+        // also mit halbem Tempo durch ihre eigene Animation.
+        //
+        // Neu messen: Tools / Rio / Mixamo-Tempo messen. Der Punkt
+        // spielt jeden Clip der Figur einmal vor und sieht nach, wie
+        // weit sie dabei kommt; er traegt die Werte in die Szene ein,
+        // nicht hierher. Wer eine Animation austauscht, laesst ihn
+        // laufen und schreibt die Zahlen hier nach.
+        public float walkSpeed = 1.75f;     // Gehen,       1,13 s Zyklus
+        public float sprintSpeed = 4.65f;   // Sprinten,    0,70 s Zyklus
+        public float crouchSpeed = 1.56f;   // Hockengang,  1,03 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
 

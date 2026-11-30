@@ -24,11 +24,21 @@ namespace Rio.Figur.Editor
     /// Genau darum wird hier auf Humanoid gestellt.
     ///
     /// Was einmal im Inspektor angefasst wurde, bleibt stehen -
-    /// nachgestellt wird nur bei einem frischen Import.
+    /// nachgestellt wird nur bei einem frischen Import. Wer eine Regel
+    /// hier im Code aendert, holt die schon importierten Dateien mit
+    /// "Tools / Rio / Mixamo neu einstellen" nach.
     /// </summary>
     public class RioMixamoImport : AssetPostprocessor
     {
         public const string Ordner = "Assets/RioFigur/Animationen/Mixamo/";
+
+        /// <summary>
+        /// Die Figur, auf der gemessen wird. Es muss dieselbe sein, die
+        /// im Spiel laeuft: die Schrittlaenge haengt an der Beinlaenge,
+        /// und ein Clip reist auf einer grossen Figur weiter als auf
+        /// einer kleinen.
+        /// </summary>
+        public const string FigurPfad = "Assets/RioFigur/Modelle/figur.fbx";
 
         /// <summary>
         /// Welche Animationen im Kreis laufen.
@@ -42,6 +52,7 @@ namespace Rio.Figur.Editor
             "Stehen", "Gehen", "Sprinten", "Ducken", "DuckenGehen",
             "WaffeHalten", "WaffeZielen", "WaffeGehen", "WaffeRennen",
             "WaffeRueckwaerts", "WaffeLinks", "WaffeRechts",
+            "WaffeRennenGesenkt",
         };
 
         static bool Zustaendig(string pfad)
@@ -50,13 +61,11 @@ namespace Rio.Figur.Editor
                 && pfad.ToLowerInvariant().EndsWith(".fbx");
         }
 
-        void OnPreprocessModel()
+        /// <summary>
+        /// Wie eine Mixamo-Datei als Modell einzustellen ist.
+        /// </summary>
+        static void ModellRegeln(ModelImporter imp)
         {
-            if (!Zustaendig(assetPath)) return;
-
-            var imp = (ModelImporter)assetImporter;
-            if (!imp.importSettingsMissing) return;   // schon eingestellt
-
             imp.animationType = ModelImporterAnimationType.Human;
             imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
 
@@ -69,15 +78,21 @@ namespace Rio.Figur.Editor
             imp.importVisibility = false;
         }
 
-        void OnPreprocessAnimation()
+        void OnPreprocessModel()
         {
             if (!Zustaendig(assetPath)) return;
 
             var imp = (ModelImporter)assetImporter;
-            imp.animationType = ModelImporterAnimationType.Human;
+            if (!imp.importSettingsMissing) return;   // schon eingestellt
 
-            if (!imp.importSettingsMissing) return;
+            ModellRegeln(imp);
+        }
 
+        /// <summary>
+        /// Wie die Clips einer Mixamo-Datei einzustellen sind.
+        /// </summary>
+        static void ClipRegeln(ModelImporter imp, string assetPath)
+        {
             var clips = imp.defaultClipAnimations;
             if (clips.Length == 0) return;
 
@@ -94,6 +109,17 @@ namespace Rio.Figur.Editor
                 // applyRootMotion = false -, aber nur solange sie drin
                 // steht, laesst sich aus dem Clip ablesen, wie schnell
                 // die Animation reist. Siehe TempoMessen weiter unten.
+                // Die Drehung bleibt in der Wurzel, sie wird nicht in
+                // die Pose gebacken. Das klingt nach einer Kleinigkeit,
+                // ist aber der Unterschied zwischen einer Figur, die
+                // geradeaus geht, und einer, die dabei schraeg steht:
+                // gebacken wandert die Blickrichtung aus der Wurzel in
+                // den Koerper, und bei Gehen sind das 41 Grad. Die
+                // Wurzel dreht sich dann nicht mehr - was uns nichts
+                // nuetzt, weil die Figur mit applyRootMotion = false
+                // laeuft und das Drehen unsere Steuerung macht.
+                clips[i].lockRootRotation = false;
+
                 clips[i].lockRootPositionXZ = false;
                 clips[i].lockRootHeightY = true;
                 clips[i].keepOriginalPositionY = true;
@@ -101,14 +127,94 @@ namespace Rio.Figur.Editor
             imp.clipAnimations = clips;
         }
 
+        void OnPreprocessAnimation()
+        {
+            if (!Zustaendig(assetPath)) return;
+
+            var imp = (ModelImporter)assetImporter;
+            imp.animationType = ModelImporterAnimationType.Human;
+
+            if (!imp.importSettingsMissing) return;
+
+            ClipRegeln(imp, assetPath);
+        }
+
+        // ------------------------------------------------- Neu einstellen
+
+        /// <summary>
+        /// Wendet die Regeln auf alle Dateien im Ordner noch einmal an.
+        ///
+        /// Noetig, weil die Vorverarbeiter absichtlich nur bei einem
+        /// frischen Import zugreifen: was im Inspektor angefasst wurde,
+        /// soll stehen bleiben. Aendert sich aber eine Regel hier im
+        /// Code - eine Animation kommt in die Zyklen, der Messbezug der
+        /// Wurzel wird anders -, dann merken die schon importierten
+        /// Dateien davon nichts. Ein neuer Import hilft nicht: die
+        /// Einstellungen fehlen ja nicht, sie sind nur alt.
+        ///
+        /// Dieser Punkt schreibt sie neu. Er ueberschreibt damit auch
+        /// Hand-Einstellungen im Inspektor - das ist der Preis, und
+        /// deshalb passiert es nur, wenn man es anstoesst.
+        /// </summary>
+        [MenuItem("Tools/Rio/Mixamo neu einstellen", priority = 43)]
+        public static void NeuEinstellen()
+        {
+            if (!Directory.Exists(Ordner))
+            {
+                Debug.LogWarning("[Rio] Kein Ordner " + Ordner);
+                return;
+            }
+
+            var dateien = Directory.GetFiles(Ordner, "*.fbx");
+            if (dateien.Length == 0)
+            {
+                Debug.LogWarning("[Rio] Keine Mixamo-Dateien in " + Ordner);
+                return;
+            }
+
+            int getan = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var d in dateien)
+                {
+                    string pfad = d.Replace('\\', '/');
+                    var imp = AssetImporter.GetAtPath(pfad) as ModelImporter;
+                    if (imp == null) continue;
+
+                    ModellRegeln(imp);
+                    ClipRegeln(imp, pfad);
+                    imp.SaveAndReimport();
+                    getan++;
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+
+            Debug.Log("[Rio] " + getan + " Mixamo-Dateien neu eingestellt.");
+        }
+
         // ------------------------------------------------------- Tempo
 
         [MenuItem("Tools/Rio/Mixamo-Tempo messen", priority = 44)]
         public static void TempoMessen()
         {
-            float gehen = Tempo("Gehen");
-            float sprinten = Tempo("Sprinten");
-            float ducken = Tempo("DuckenGehen");
+            var go = FigurLeihen();
+            if (go == null) return;
+
+            float gehen, sprinten, ducken;
+            try
+            {
+                gehen = Tempo("Gehen", go);
+                sprinten = Tempo("Sprinten", go);
+                ducken = Tempo("DuckenGehen", go);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
 
             var zeilen = new List<string>();
             zeilen.Add(Zeile("Gehen", gehen));
@@ -151,23 +257,84 @@ namespace Rio.Figur.Editor
         /// <summary>
         /// Wie schnell ein Clip wirklich reist.
         ///
-        /// Nicht geschaetzt, sondern aus der Wurzelbewegung gelesen, die
-        /// Mixamo mitliefert. Weicht der Schub der Steuerung davon ab,
-        /// rutschen die Fuesse ueber den Boden - bei doppeltem Tempo
-        /// sieht die Figur aus, als liefe sie auf Eis.
+        /// Weicht der Schub der Steuerung davon ab, rutschen die Fuesse
+        /// ueber den Boden - bei doppeltem Tempo sieht die Figur aus,
+        /// als liefe sie auf Eis.
+        ///
+        /// Gemessen wird, indem die Figur den Clip einmal vorgespielt
+        /// bekommt und nachgesehen wird, wie weit die Wurzel gereist
+        /// ist. Der naheliegende Weg - AnimationClip.averageSpeed - taugt
+        /// dafuer nicht: Unity rechnet den Wert in einem eigenen Bezug
+        /// aus, und bei Gehen meldet er 1,59 m/s, wo die Figur
+        /// tatsaechlich 1,75 m/s zurueckliegt. Zwischen beiden Zahlen
+        /// liegen zehn Prozent Fussrutschen.
         ///
         /// Die Senkrechte zaehlt nicht mit: beim Gehen wippt die Huefte,
         /// und das ist keine Strecke ueber den Boden.
         /// </summary>
         public static float Tempo(string name)
         {
-            string pfad = Ordner + name + ".fbx";
-            var clip = Clip(pfad);
-            if (clip == null) return -1f;
+            var go = FigurLeihen();
+            if (go == null) return -1f;
+            try { return Tempo(name, go); }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
 
-            var v = clip.averageSpeed;
-            v.y = 0f;
-            return v.magnitude;
+        /// <summary>
+        /// Stellt die Figur zum Messen in die Szene. Der Aufrufer raeumt
+        /// sie wieder weg.
+        /// </summary>
+        static GameObject FigurLeihen()
+        {
+            var figur = AssetDatabase.LoadAssetAtPath<GameObject>(FigurPfad);
+            if (figur == null)
+            {
+                Debug.LogWarning("[Rio] " + FigurPfad + " fehlt - ohne Figur "
+                               + "laesst sich kein Tempo messen.");
+                return null;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(figur);
+            var animator = go.GetComponent<Animator>();
+            if (animator == null)
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                Debug.LogWarning("[Rio] " + FigurPfad + " hat keinen Animator.");
+                return null;
+            }
+
+            // Nur fuers Messen: im Spiel laeuft die Figur mit
+            // applyRootMotion = false, sonst schoebe die Animation sie
+            // zusaetzlich zur Steuerung.
+            animator.applyRootMotion = true;
+            return go;
+        }
+
+        static float Tempo(string name, GameObject go)
+        {
+            var clip = Clip(Ordner + name + ".fbx");
+            if (clip == null || clip.length <= 0f) return -1f;
+
+            Vector3 start = Wohin(go, clip, 0f);
+            Vector3 ende = Wohin(go, clip, clip.length);
+
+            var weg = ende - start;
+            weg.y = 0f;
+            return weg.magnitude / clip.length;
+        }
+
+        /// <summary>
+        /// Wo die Wurzel steht, wenn der Clip an dieser Stelle steht.
+        ///
+        /// Die Figur wird vorher zurueckgesetzt, damit zwei Abfragen
+        /// nicht aufeinander aufbauen.
+        /// </summary>
+        static Vector3 Wohin(GameObject go, AnimationClip clip, float zeit)
+        {
+            go.transform.position = Vector3.zero;
+            go.transform.rotation = Quaternion.identity;
+            clip.SampleAnimation(go, zeit);
+            return go.transform.position;
         }
 
         static AnimationClip Clip(string pfad)
