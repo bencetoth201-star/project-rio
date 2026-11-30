@@ -116,8 +116,21 @@ namespace Rio.Figur
             if (munitionZeigen && _schuss != null) Munition();
         }
 
+        /// <summary>
+        /// Ein Strich mit dunklem Rand.
+        ///
+        /// Der Rand ist nicht Zierde. In der Verfolgerkamera steht die
+        /// Figur genau in der Bildmitte, also liegt das Fadenkreuz auf
+        /// ihrem Ruecken - und ein weisses Kreuz auf einem weissen Hemd
+        /// ist nicht zu sehen. Mit Rand liegt es auf allem lesbar:
+        /// heller Himmel, dunkler Asphalt, Hemd.
+        /// </summary>
         void Strich(float x, float y, float b, float h)
         {
+            var vorn = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, vorn.a * 0.55f);
+            GUI.DrawTexture(new Rect(x - 1f, y - 1f, b + 2f, h + 2f), _punkt);
+            GUI.color = vorn;
             GUI.DrawTexture(new Rect(x, y, b, h), _punkt);
         }
 

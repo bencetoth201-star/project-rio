@@ -70,6 +70,12 @@ desktop.ini
 /Assets/Scenes/*.unity
 /Assets/Scenes/*.unity.meta
 
+# Unitys Rettungskopien nach einem Absturz. Beim naechsten Start fragt
+# der Editor, ob er sie behalten soll - die Antwort ist nein, denn es
+# sind Kopien genau der Szene, die aus gutem Grund oben steht. Falls
+# doch einmal jemand auf Ja klickt, landen sie wenigstens nicht im Repo.
+/Assets/_Recovery/
+
 # Pythons Zwischenstand gehoert nicht ins Repo
 __pycache__/
 *.pyc
