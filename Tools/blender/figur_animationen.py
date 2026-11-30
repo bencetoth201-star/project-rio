@@ -711,6 +711,68 @@ def waffe_zielen():
     ]
 
 
+def waffe_schiessen():
+    """Ein Schuss aus dem Anschlag.
+
+    Kurz: knapp vier Zehntel. Ein Rueckstoss, den man ansehen kann, ist
+    schon zu lang - geschossen wird schneller, als man zusieht.
+
+    Der Ablauf ist der echte und nicht umgekehrt: zuerst geht die
+    Muendung hoch und die Waffe kommt zum Koerper (die Arme federn, sie
+    halten nicht dagegen), dann faellt sie in zwei Stufen zurueck. Das
+    Zurueckfallen dauert laenger als das Hochgehen - deshalb liegen die
+    spaeteren Stellungen weiter auseinander.
+
+    Der Kopf geht ein Stueck mit. Ein Kopf, der beim Schuss voellig
+    still steht, sieht aus wie angeschraubt.
+    """
+    def h(hoch, druck):
+        return mit(grund(),
+                   Spine=[(X, 5 - hoch * 0.22), (Z, -3)],
+                   Chest=[(X, -hoch * 0.45), (Z, -6)],
+                   Neck=[(Z, 2)],
+                   Head=[(Z, 1), (X, 3 - hoch * 0.18)],
+                   **_waffenarm(vor=73.9 - druck, ellbogen=45.7 + druck * 0.9,
+                                aussen=20.2, quer=26.2, hand=-30.5,
+                                kippen=40.0, neigen=10.1 + hoch),
+                   **_stuetzarm(vor=54.1 - druck, ellbogen=72.8 + druck * 0.9,
+                                quer=19.3, aussen=1.3))
+
+    return [
+        (1, h(0.0, 0.0)),
+        (2, h(13.0, 3.6)),
+        (4, h(7.5, 2.1)),
+        (6, h(2.8, 0.8)),
+        (9, h(0.0, 0.0)),
+    ]
+
+
+def waffe_schiessen_hueft():
+    """Ein Schuss aus der lockeren Haltung, ohne zu zielen.
+
+    Dieselbe Bewegung, aber staerker: wer die Waffe nicht mit beiden
+    Haenden vor der Mitte hat, bekommt mehr Rueckstoss ab und braucht
+    laenger, bis die Waffe wieder liegt.
+    """
+    def h(hoch, druck):
+        return mit(grund(),
+                   Spine=[(X, 2 - hoch * 0.18), (Z, -3)],
+                   Chest=[(X, -hoch * 0.40), (Z, -5)],
+                   Head=[(Z, 3), (X, -hoch * 0.15)],
+                   **_waffenarm(vor=13.3 - druck, ellbogen=92.3 + druck * 0.9,
+                                aussen=1.7, quer=24.3, hand=-36.9,
+                                kippen=30.0, neigen=1.9 + hoch),
+                   **_stuetzarm(vor=4, ellbogen=26, quer=0))
+
+    return [
+        (1, h(0.0, 0.0)),
+        (2, h(18.0, 4.5)),
+        (5, h(10.0, 2.6)),
+        (8, h(3.5, 0.9)),
+        (12, h(0.0, 0.0)),
+    ]
+
+
 def waffe_nachladen():
     """Magazin wechseln. Laeuft einmal durch, kein Zyklus.
 
@@ -799,6 +861,8 @@ ANIMATIONEN = [
     ("WaffeHalten", waffe_halten, True, True),
     ("WaffeZielen", waffe_zielen, True, True),
     ("WaffeNachladen", waffe_nachladen, False, False),
+    ("WaffeSchiessen", waffe_schiessen, False, True),
+    ("WaffeSchiessenHueft", waffe_schiessen_hueft, False, True),
 ]
 
 

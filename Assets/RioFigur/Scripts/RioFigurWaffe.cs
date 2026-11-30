@@ -17,7 +17,8 @@ namespace Rio.Figur
     /// Waffe gehen und sprinten kann: die Beine kommen weiter aus der
     /// Grundebene, der Oberkoerper aus dieser.
     ///
-    /// Tasten: G ziehen und wegstecken, rechte Maustaste zielen, R laden.
+    /// Tasten: G ziehen und wegstecken, rechte Maustaste zielen.
+    /// Abzug und Nachladen stehen in RioFigurSchuss.
     /// </summary>
     [DisallowMultipleComponent]
     public class RioFigurWaffe : MonoBehaviour
@@ -43,7 +44,6 @@ namespace Rio.Figur
         public bool Zielt { get; private set; }
 
         const string ParamZielen = "Zielen";
-        const string ParamNachladen = "Nachladen";
 
         int _ebene = -1;
         float _gewicht;
@@ -88,9 +88,10 @@ namespace Rio.Figur
             if (ZiehenGedrueckt()) Ziehen(!Gezogen);
 
             Zielt = Gezogen && ZielenGehalten();
-            if (Gezogen && NachladenGedrueckt() && animator != null)
-                animator.SetTrigger(ParamNachladen);
 
+            // Das Nachladen loest RioFigurSchuss aus, nicht dieses
+            // Skript: dort steht, wie viel im Magazin ist, und ein
+            // Nachladen ohne Munitionsstand waere nur eine Animation.
             if (animator != null)
                 animator.SetBool(ParamZielen, Zielt);
 
@@ -171,16 +172,6 @@ namespace Rio.Figur
             return t != null && t.gKey.wasPressedThisFrame;
 #else
             return Input.GetKeyDown(KeyCode.G);
-#endif
-        }
-
-        static bool NachladenGedrueckt()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var t = Keyboard.current;
-            return t != null && t.rKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.R);
 #endif
         }
 

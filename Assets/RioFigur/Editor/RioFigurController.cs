@@ -34,7 +34,8 @@ namespace Rio.Figur.Editor
             var clips = ClipsLesen();
             foreach (var n in new[] { "Stehen", "Gehen", "Sprinten", "Springen",
                                       "Ducken", "DuckenGehen",
-                                      "WaffeHalten", "WaffeZielen", "WaffeNachladen" })
+                                      "WaffeHalten", "WaffeZielen", "WaffeNachladen",
+                                      "WaffeSchiessen", "WaffeSchiessenHueft" })
             {
                 if (clips.ContainsKey(n)) continue;
                 Debug.LogError($"[Rio] Clip '{n}' fehlt in {Modell}. Erst den "
@@ -49,6 +50,7 @@ namespace Rio.Figur.Editor
             ac.AddParameter("Geduckt", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Zielen", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Nachladen", AnimatorControllerParameterType.Trigger);
+            ac.AddParameter("Schiessen", AnimatorControllerParameterType.Trigger);
 
             var sm = ac.layers[0].stateMachine;
 
@@ -172,6 +174,39 @@ namespace Rio.Figur.Editor
             zurueck.exitTime = 0.92f;
             zurueck.duration = 0.18f;
 
+            // Der Rueckstoss gibt es zweimal: aus dem Anschlag und aus
+            // der Huefte. Eine Bewegung fuer beides geht nicht - die
+            // Waffe steht dabei an voellig verschiedenen Stellen, und
+            // ein Schuss, der die Waffe erst in den Anschlag reisst,
+            // sieht aus wie ein Fehler.
+            var schuss = sm.AddState("Schiessen");
+            schuss.motion = clips["WaffeSchiessen"];
+            var hueftschuss = sm.AddState("SchiessenHueft");
+            hueftschuss.motion = clips["WaffeSchiessenHueft"];
+
+            Schussweg(zielen, schuss, true);
+            Schussweg(halten, hueftschuss, false);
+            // Nachschiessen, ohne den Rueckstoss erst auslaufen zu
+            // lassen: sonst haengt die Schussfolge an der Animation
+            // statt am Abzug.
+            Schussweg(schuss, schuss, true);
+            Schussweg(hueftschuss, hueftschuss, false);
+            Schussweg(hueftschuss, schuss, true);
+            Schussweg(schuss, hueftschuss, false);
+
+            Heim(schuss, zielen, "Zielen", true);
+            Heim(schuss, halten, "Zielen", false);
+            Heim(hueftschuss, halten, "Zielen", false);
+            Heim(hueftschuss, zielen, "Zielen", true);
+
+            foreach (var von in new[] { schuss, hueftschuss })
+            {
+                var t = von.AddTransition(laden);
+                t.hasExitTime = false;
+                t.duration = 0.10f;
+                t.AddCondition(AnimatorConditionMode.If, 0f, "Nachladen");
+            }
+
             ac.AddLayer(new AnimatorControllerLayer
             {
                 name = "Waffe",
@@ -226,6 +261,34 @@ namespace Rio.Figur.Editor
             for (int i = 0; i < kinder.Length; i++) kinder[i].threshold = teile[i].schwelle;
             bt.children = kinder;
             return bt;
+        }
+
+        /// <summary>
+        /// Der Weg in einen Rueckstoss hinein: auf den Abzug, sofort.
+        /// </summary>
+        static void Schussweg(AnimatorState von, AnimatorState nach, bool imAnschlag)
+        {
+            var t = von.AddTransition(nach);
+            t.hasExitTime = false;
+            t.duration = 0.04f;
+            t.canTransitionToSelf = true;
+            t.AddCondition(AnimatorConditionMode.If, 0f, "Schiessen");
+            t.AddCondition(imAnschlag ? AnimatorConditionMode.If
+                                      : AnimatorConditionMode.IfNot, 0f, "Zielen");
+        }
+
+        /// <summary>
+        /// Der Weg aus dem Rueckstoss zurueck, wenn er durchgelaufen ist.
+        /// </summary>
+        static void Heim(AnimatorState von, AnimatorState nach, string parameter,
+                         bool wert)
+        {
+            var t = von.AddTransition(nach);
+            t.hasExitTime = true;
+            t.exitTime = 0.85f;
+            t.duration = 0.12f;
+            t.AddCondition(wert ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot,
+                           0f, parameter);
         }
 
         static void Weg(AnimatorState von, AnimatorState nach, string parameter,
