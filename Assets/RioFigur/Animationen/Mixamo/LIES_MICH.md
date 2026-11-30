@@ -68,7 +68,25 @@ Mixamo zu jedem Suchbegriff Dutzende, und die meisten taugen.
 | `WaffeRechts.fbx` | `pistol strafe` | *Strafe Right With An Aimed Pistol* |
 | `WaffeRennen.fbx` | `pistol run` | *Running With Aimed Pistol* |
 
-**Abkuerzung:** die unteren fuenf und noch einiges mehr stecken im
+Damit sind es **18 Dateien**.
+
+### Mit Waffe, aber gesenkt
+
+Im Video haengt die Waffe beim Laufen **gesenkt in einer Hand**, und
+der freie Arm pendelt ganz normal mit. Erst beim Zielen kommen beide
+Haende an die Waffe. Das ist der Grund, warum die Figur dort beim
+Laufen lebendig aussieht und bei uns steif: bei uns greift die
+Waffenebene auf beide Arme, also hoert der linke Arm auf zu pendeln.
+
+Mixamo unterscheidet das in der Beschreibung: *With A Pistol* ist
+gesenkt, *With An Aimed Pistol* ist im Anschlag. Achte darauf.
+
+| Dateiname | Suchen nach | Beschreibung bei Mixamo |
+|---|---|---|
+| `WaffeGehenGesenkt.fbx` | `pistol walk` | eine **ohne** das Wort *Aimed* |
+| `WaffeRennenGesenkt.fbx` | `pistol run` | *Running With A Pistol* |
+
+**Abkuerzung:** die fuenf Laeufe im Anschlag und noch einiges mehr stecken im
 **Pistol/Handgun Locomotion Pack** (20 Animationen) — ein Download
 statt fuenf. Die Dateien darin heissen anders und muessen trotzdem
 umbenannt werden.
