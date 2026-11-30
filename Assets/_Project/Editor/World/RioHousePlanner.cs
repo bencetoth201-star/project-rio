@@ -900,6 +900,61 @@ namespace Rio.WorldGen
             }
         }
 
+        /// <summary>Haeuser, die ohne Strasse in der Naehe im Feld standen und entfernt wurden.</summary>
+        public int Abgelegen { get; private set; }
+
+        /// <summary>
+        /// Wirft Haeuser und Huetten weg, die keine Strasse in Reichweite
+        /// haben. Die entstehen am Stadtrand: Huetten, die das Gang-Viertel
+        /// in den Hang streut, oder Hinterhaeuser in einem Block, dessen
+        /// Randstrasse als Stummel gestrichen wurde. Im Spiel stehen sie
+        /// einzeln im Feld, und man kommt nicht hin.
+        ///
+        /// Gemessen wird von der Hausmitte zur naechsten Strassenkachel.
+        /// 36 m reichen fuer jedes Haus an einer Strasse und fuer die
+        /// Hinterhaeuser in der Blockmitte. Sonderbauten (Banken, Villen,
+        /// Tankstellen) bleiben, die setzt der Planer gezielt.
+        /// </summary>
+        public void AbgelegeneEntfernen(float maxAbstand = 36f)
+        {
+            const float zelle = 48f;
+            var strassen = new Dictionary<long, List<Vector2>>();
+            long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+            foreach (var pl in _placements)
+            {
+                if (pl.model < RioModelCatalog.RoadBase) continue;
+                var m = RioModelCatalog.Mitte(pl.model, pl.position, pl.yaw);
+                var p = new Vector2(m.x, m.z);
+                long k = Key(Mathf.FloorToInt(p.x / zelle), Mathf.FloorToInt(p.y / zelle));
+                if (!strassen.TryGetValue(k, out var l)) strassen[k] = l = new List<Vector2>();
+                l.Add(p);
+            }
+
+            bool Erreichbar(Vector2 p)
+            {
+                int cx = Mathf.FloorToInt(p.x / zelle), cz = Mathf.FloorToInt(p.y / zelle);
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    if (!strassen.TryGetValue(Key(cx + dx, cz + dz), out var l)) continue;
+                    foreach (var s in l)
+                        if ((s - p).sqrMagnitude <= maxAbstand * maxAbstand) return true;
+                }
+                return false;
+            }
+
+            int vorher = _placements.Count;
+            _placements.RemoveAll(pl =>
+            {
+                if (pl.model >= RioModelCatalog.RoadBase) return false;
+                if (pl.model == ModelBank || pl.model == VillaLeblon || pl.model == VillaJoatinga ||
+                    pl.model == ModelTankstelle) return false;
+                return !Erreichbar(new Vector2(pl.position.x, pl.position.z));
+            });
+            Abgelegen = vorher - _placements.Count;
+        }
+
         public static int Hash(int x, int z)
         {
             unchecked
