@@ -105,7 +105,45 @@ Pull Request auf und begleitet ihn.
 
 ---
 
-## Die vier Regeln, die bei Unity wirklich zählen
+## Gleichzeitig arbeiten
+
+Ja, das geht — und bei diesem Projekt sogar besser als bei Unity üblich.
+Der Grund steht unter Regel 2: die Szene liegt nicht im Repo. Damit fällt
+genau die Datei weg, an der sonst jede Zusammenarbeit in Unity scheitert.
+
+Ihr müsst euch also nicht abwechseln. Ihr könnt beide zur selben Zeit im
+Projekt sitzen, beide Claude Code laufen lassen, beide bauen und testen.
+
+**Einmalig bei jedem von euch:**
+
+```powershell
+git config pull.rebase true
+git config rerere.enabled true
+```
+
+Das erste hängt eure Arbeit beim `git pull` hinten an, statt jedes Mal
+einen Merge-Commit zu machen — die Historie bleibt eine Linie und man
+sieht noch, wer was wann gemacht hat. Das zweite merkt sich, wie ihr
+einen Konflikt gelöst habt, und löst ihn beim nächsten Mal von selbst.
+
+**Wenn der Push abgelehnt wird**, hat der andere in der Zwischenzeit
+gepusht. Das ist normal und kein Schaden:
+
+```powershell
+git pull --rebase
+git push
+```
+
+Was du dabei **nie** tun darfst, ist `git push --force`. Damit löschst du
+die Arbeit des anderen. Wenn etwas hakt: `git status` lesen, nicht raten.
+
+**Nach jedem Pull, der am Weltgenerator etwas ändert, die Welt neu
+bauen.** Der Code ist dann neu, deine Szene noch alt — und weil die Szene
+nicht im Repo liegt, merkt Git davon nichts und sagt auch nichts.
+
+---
+
+## Die fünf Regeln, die bei Unity wirklich zählen
 
 **1. Nie beide gleichzeitig an derselben Datei.**
 Das ist die wichtigste. C#-Dateien kann Git zusammenführen, solange ihr
@@ -132,23 +170,38 @@ darüber. GitHub gibt dafür kostenlos 1 GB Speicher und 1 GB Download pro
 Monat. Ihr liegt bei **21 MB**, also weit darunter — aber ladet keine
 Videos oder unkomprimierten Texturen hoch, das ist schnell aufgebraucht.
 
+**5. Binärdateien lassen sich nicht zusammenführen.**
+Das ist die Ausnahme von Regel 1, und sie ist härter. Bei einer
+C#-Datei führt Git zwei Änderungen zusammen, solange ihr verschiedene
+Stellen angefasst habt. Bei `.fbx`, `.glb`, `.png` geht das nicht — dort
+gewinnt einer, und der andere verliert seine Arbeit vollständig, ohne
+Warnung. Das betrifft die Hausmodelle, die Straßenkacheln und
+`figur.fbx`. Wer eins davon anfasst, sagt es vorher.
+
 ---
 
-## Vorschlag zur Arbeitsteilung
+## Wie die Arbeit gerade geteilt ist
 
-Das Projekt ist gerade ein großer Weltgenerator. Wenn ihr beide daran
-arbeitet, stoßt ihr dauernd zusammen. Besser nach Gebieten trennen:
+Nicht mehr nur ein Vorschlag — so läuft es inzwischen:
 
-| Gebiet | Dateien |
-|---|---|
-| **Welt und Straßen** | `RioStrassenplan.cs`, `RioStrassennetz.cs`, `RioWorldTerrain.cs`, `RioDistricts.cs` |
-| **Häuser und Viertel** | `RioHousePlanner.cs`, `RioHouseBaker.cs` |
-| **Spiel** | Steuerung, Fahrzeuge, HUD, Missionen — gibt es noch fast nicht, viel Platz |
-| **Darstellung** | Streamer, LOD, GPU-Instancing, Materialien |
+| Wer | Gebiet | Ordner |
+|---|---|---|
+| **Felix** | Welt, Gelände, Straßen, Viertel, Häuserplaner | `Assets/_Project/Editor/World/` |
+| **Bence** | Spielfigur, Animationen, Waffen | `Assets/RioFigur/`, `Tools/blender/` |
 
-Der naheliegende Schnitt: einer macht die Welt fertig (Schnellstraßen,
-Stützmauern, Favela-Wege — steht alles in `UEBERGABE.md`), der andere fängt
-mit dem Spiel an: Auto fahren, Kamera, HUD. Die beiden berühren sich kaum.
+Diese beiden Ordner berühren sich nicht. Deshalb könnt ihr parallel
+arbeiten, ohne euch abzusprechen.
+
+Was euch beiden gehört und wo es deshalb knallen kann:
+
+- `README.md`, `UEBERGABE.md`, `ZUSAMMENARBEIT.md` — Textdateien, Git
+  bekommt das zusammen, solange ihr nicht dieselbe Zeile ändert
+- `Assets/_Project/Scripts/Player/` — die Steuerung. Die Gehgeschwindigkeit
+  steht dort und gehört zur Figur, der Rest zum Spiel. Kurz abstimmen.
+- `Assets/RioHaeuser/`, `Assets/RioStrassen/` — die Modelle. Binärdateien,
+  siehe Regel 5.
+
+Noch frei und für beide offen: Fahrzeuge, HUD, Missionen, Gegner, Ton.
 
 ---
 
