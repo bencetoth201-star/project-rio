@@ -1620,12 +1620,50 @@ namespace Rio.WorldGen
             }
         }
 
-        bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
-                            List<RioHouseWorld.Placement> ziel)
+        /// <summary>Wie viele Anschluesse der Bruecke Rio-Niteroi (Modell) am Stadtnetz haengen.</summary>
+        public int BrueckeModellAngebunden { get; private set; }
+        public int BrueckeModellAnschluesse { get; private set; }
+
+        /// <summary>
+        /// Schliesst die Anschluesse des Brueckenmodells (Avenida und Ruas an
+        /// beiden Enden) an das naechste Viertel ihrer Insel an - mit
+        /// Avenida-Teilen an der Avenida, mit Rua-Teilen an den Ruas.
+        /// </summary>
+        public void BrueckeModellAnbinden(List<(Vector3 pos, float yaw, bool avenida)> enden,
+                                          List<RioHouseWorld.Placement> ziel)
         {
-            var teile = RuaTeile;
+            var belegt = new HashSet<long>();
+            // Avenidas zuerst: sie sind die Hauptverbindung und brauchen den meisten Platz
+            var sortiert = new List<(Vector3 pos, float yaw, bool avenida)>(enden);
+            sortiert.Sort((a, b) => b.avenida.CompareTo(a.avenida));
+            foreach (var (pos, yaw, avenida) in sortiert)
+            {
+                BrueckeModellAnschluesse++;
+                var p2 = new Vector2(pos.x, pos.z);
+                int insel = -1;
+                float naechste = float.MaxValue;
+                for (int i = 0; i < RioDistricts.All.Length; i++)
+                {
+                    float dd = Vector2.Distance(p2, RioDistricts.All[i].Center);
+                    if (dd < naechste) { naechste = dd; insel = RioDistricts.All[i].Insel; }
+                }
+                var reihenfolge = new List<int>();
+                for (int i = 0; i < RioDistricts.All.Length; i++)
+                    if (RioDistricts.All[i].Insel == insel) reihenfolge.Add(i);
+                reihenfolge.Sort((a, b) =>
+                    Vector2.Distance(p2, RioDistricts.All[a].Center).CompareTo(
+                    Vector2.Distance(p2, RioDistricts.All[b].Center)));
+                for (int v = 0; v < reihenfolge.Count && v < 4; v++)
+                    if (AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida)) { BrueckeModellAngebunden++; break; }
+            }
+        }
+
+        bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
+                            List<RioHouseWorld.Placement> ziel, bool rua = true)
+        {
+            var teile = rua ? RuaTeile : AvenidaTeile;
             var start = new Andockstelle { knoten = -1, richtung = -1, pivot = pos, yaw = yaw, pose = pos, poseYaw = yaw };
-            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, true);
+            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua);
             if (ziele.Count == 0) return false;
 
             var raster = new Dictionary<long, List<int>>(ziele.Count * 2);

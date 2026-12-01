@@ -695,6 +695,27 @@ namespace Rio.WorldGen
         // An den Hausplaner und den Strassenplan
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// Die Bruecke Rio-Niteroi als Wahrzeichen: das Modell liegt in
+        /// Weltkoordinaten (Pivot im Nullpunkt), der Korridor an Land ist
+        /// gesperrt und wird Stueck fuer Stueck auf Strassenhoehe eingeebnet.
+        /// Laeuft nach Planen und vor Belegen.
+        /// </summary>
+        public static void BrueckeEintragen(RioBrueckeBauer.Weltbau wb)
+        {
+            if (_liste == null || wb == null) return;
+            var e = new Eintrag { Name = "Bruecke_Rio_Niteroi", Pos = Vector2.zero, Yaw = 0f, Hoehe = 0f, Stempeln = false };
+            // Keine Teile: das Modell setzt RioBrueckeBauer.InSzene direkt als Meshes
+            foreach (var (mitte, groesse, yaw, hoehe) in wb.Flaechen)
+            {
+                var f = new Flaeche(mitte, groesse, yaw);
+                e.Sperre.Add(f);
+                e.Ebnen.Add((f, hoehe + 0.05f, 30f));      // Stempeln zieht 0,05 m ab
+            }
+            _liste.Add(e);
+            _sperren.AddRange(e.Sperre);
+        }
+
         /// <summary>Sperrflaechen ins Belegungsraster eintragen, damit dort kein Haus hinkommt.</summary>
         public static void Belegen(RioHousePlanner planner)
         {

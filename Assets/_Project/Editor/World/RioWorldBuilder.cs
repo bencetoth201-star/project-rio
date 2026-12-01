@@ -72,6 +72,13 @@ namespace Rio.WorldGen
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen planen...", 0.2f);
             RioWahrzeichen.Planen(terrain);
 
+            // Die Bruecke nach Niteroi: eigenes Modell auf das Hoehenfeld, ihr
+            // Korridor an Land wird wie ein Wahrzeichen gesperrt und eingeebnet.
+            EditorUtility.DisplayProgressBar("Rio", "Bruecke Rio-Niteroi...", 0.25f);
+            var bruecke = RioBrueckeBauer.ImWeltbau(terrain);
+            RioWahrzeichen.BrueckeEintragen(bruecke);
+            Debug.Log("[Rio] Bruecke: " + bruecke.Bericht.Trim().Replace("\n", " | "));
+
             EditorUtility.DisplayProgressBar("Rio", "Stadtflaechen suchen...", 0.3f);
             var planner = new RioHousePlanner(terrain);
             planner.BuildCityMask();
@@ -85,9 +92,10 @@ namespace Rio.WorldGen
             plan.HoehenAusGelaende();
             plan.AvenidasVerbinden(planner.PlacementList);
             plan.Schnellstrassen(planner.PlacementList);
-            // Die Bruecke nach Niteroi kommt spaeter als eigenes Modell.
-            // plan.Bruecke und plan.BrueckeAnbinden bleiben im Code, werden
-            // aber nicht mehr aufgerufen.
+            // Die alte Kachel-Bruecke (plan.Bruecke) ist durch das Modell ersetzt;
+            // seine Anschluesse dockt das Stadtnetz hier an.
+            plan.BrueckeModellAnbinden(bruecke.Enden, planner.PlacementList);
+            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen");
             plan.AufEinNetzReduzieren();
 
             // Erst jetzt die Hoehen festlegen - vorher ist das Netz nicht
@@ -135,6 +143,8 @@ namespace Rio.WorldGen
 
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen setzen...", 0.98f);
             int wahrzeichen = RioWahrzeichen.Setzen(root, terrain);
+            var wzRoot = root != null ? root.transform.Find("Wahrzeichen") : null;
+            if (wzRoot != null) RioBrueckeBauer.InSzene(wzRoot);
             Debug.Log($"[Rio] Wahrzeichen: {RioWahrzeichen.Liste.Count} Orte, {wahrzeichen} Modelle gesetzt.");
             Debug.Log($"[Rio] Teilnetze: {plan.NetzBericht}");
 

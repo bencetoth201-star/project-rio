@@ -166,8 +166,12 @@ namespace Rio.WorldGen
 
         static readonly HashSet<string> Boden = new HashSet<string> { "Grass", "Sand", "Rock", "SeaFloor" };
 
+        /// <summary>Im Weltbau: Hoehen aus dem Hoehenfeld statt aus der fertigen Szene.</summary>
+        static Func<float, float, float> BodenFn;
+
         static float Gelaende(float x, float z)
         {
+            if (BodenFn != null) return BodenFn(x, z);
             var hits = Physics.RaycastAll(new Vector3(x, 900f, z), Vector3.down, 2000f);
             float best = float.NegativeInfinity;
             foreach (var h in hits)
@@ -754,11 +758,60 @@ namespace Rio.WorldGen
 
         struct Anker { public string Name; public Vector3 Pos; public float Yaw; }
 
+        static List<Anker> _letzteAnker = new List<Anker>();
+        static float _letztesAbR, _letztesAbN;
+
+        // ------------------------------------------------------------------
+        // Im Weltbau
+        // ------------------------------------------------------------------
+
+        public const string WeltPfad = "Assets/_Project/Generated/Bruecke/bruecke_rio_niteroi.glb";
+
+        /// <summary>Was der Weltbau von der Bruecke wissen muss.</summary>
+        public sealed class Weltbau
+        {
+            public string Pfad;
+            public string Bericht;
+            /// <summary>Korridor an Land: gesperrt (keine Haeuser, keine Stadtstrassen) und auf Strassenhoehe eingeebnet.</summary>
+            public readonly List<(Vector2 mitte, Vector2 groesse, float yaw, float hoehe)> Flaechen = new List<(Vector2, Vector2, float, float)>();
+            /// <summary>Anschluesse fuer das Stadtnetz: Position, Yaw nach aussen, Avenida oder Rua.</summary>
+            public readonly List<(Vector3 pos, float yaw, bool avenida)> Enden = new List<(Vector3, float, bool)>();
+        }
+
+        /// <summary>
+        /// Baut das Modell auf das Hoehenfeld des Weltbaus (vor dem Einebnen),
+        /// legt es als GLB unter Generated ab und liefert Korridor und Anschluesse.
+        /// </summary>
+        public static Weltbau ImWeltbau(RioWorldTerrain t)
+        {
+            var wb = new Weltbau { Pfad = WeltPfad };
+            string ordner = Path.GetFullPath(Path.Combine(Application.dataPath, "_Project/Generated/Bruecke"));
+            BodenFn = (x, z) => t.SampleHeight(new Vector2(x, z));
+            try { wb.Bericht = Erzeugen(ordner, false, false); }
+            finally { BodenFn = null; }
+
+            void Land(Abb a, float uAb)
+            {
+                for (float u = 0f; u < uAb; u += 12f)
+                {
+                    float u1 = Mathf.Min(u + 12f, uAb), um = (u + u1) * 0.5f;
+                    float halb = um < UZusammen + 20f ? 37f : 19.5f;
+                    var m = Welt(a, um, 0f, 0f, out var vorn, out _);
+                    float yaw = Mathf.Atan2(vorn.x, vorn.z) * Mathf.Rad2Deg;
+                    wb.Flaechen.Add((new Vector2(m.x, m.z), new Vector2(2f * halb, (u1 - u) + 2f), yaw, m.y - 0.15f));
+                }
+            }
+            Land(Abb.R, _letztesAbR);
+            Land(Abb.N, LGes - _letztesAbN);
+            foreach (var a in _letzteAnker) wb.Enden.Add((a.Pos, a.Yaw, a.Name.Contains("Avenida")));
+            return wb;
+        }
+
         // ------------------------------------------------------------------
         // Erzeugen
         // ------------------------------------------------------------------
 
-        public static string Erzeugen(string ordner, bool vorschau)
+        public static string Erzeugen(string ordner, bool vorschau, bool mitUmgebung = true)
         {
             Directory.CreateDirectory(ordner);
             Materialien.Clear();
@@ -931,10 +984,12 @@ namespace Rio.WorldGen
 
             // --- Ausgabe Modell ---
             var gruppen = new List<Gruppe> { gB, gP, gR, gN, gS };
+            _letzteGruppen = gruppen;
             var glb = Glb("Bruecke_Rio_Niteroi", gruppen, anker);
             string pfadModell = Path.Combine(ordner, "bruecke_rio_niteroi.glb");
-            File.WriteAllBytes(pfadModell, glb.bytes);
-            Gz(pfadModell);
+            if (mitUmgebung) File.WriteAllBytes(pfadModell, glb.bytes);
+            if (mitUmgebung) Gz(pfadModell);
+            _letzteAnker = anker; _letztesAbR = sAbR; _letztesAbN = sAbN;
             bericht.AppendLine($"Modell: {glb.dreiecke:N0} Dreiecke, Hitboxen {glb.kollDreiecke:N0}, {glb.bytes.Length / 1048576f:F1} MB, {pfeiler} Pfeiler in {nFeld} Feldern zu {feld:F1} m, hoechster {hoechster:F0} m");
 
             // --- Trasse als JSON (Weltkoordinaten Unity) ---
@@ -969,7 +1024,7 @@ namespace Rio.WorldGen
             File.WriteAllText(Path.Combine(ordner, "trasse.json"), js.ToString());
 
             // --- Umgebung fuer den Viewer ---
-            bericht.AppendLine(Umgebung(ordner, sAbR, sAbN));
+            if (mitUmgebung) bericht.AppendLine(Umgebung(ordner, sAbR, sAbN));
 
             if (vorschau) Vorschau(gruppen);
             return bericht.ToString();
@@ -1286,6 +1341,63 @@ namespace Rio.WorldGen
         // ------------------------------------------------------------------
         // Vorschau in der Szene (zum Anschauen, wird nicht gespeichert)
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Setzt die zuletzt gebaute Bruecke als Meshes in die Szene (Pivot im
+        /// Weltnullpunkt). Die Meshes liegen als Assets unter Generated/Bruecke,
+        /// Hitboxen kommen ueber die __kollision-Knoten wie bei allen Modellen.
+        /// Kein glb-Import: glTFast liefert hier Meshes ohne Bounds, Unity
+        /// blendet sie dann aus.
+        /// </summary>
+        public static GameObject InSzene(Transform parent)
+        {
+            if (_letzteGruppen == null) return null;
+            const string ordner = "Assets/_Project/Generated/Bruecke";
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Generated")) AssetDatabase.CreateFolder("Assets/_Project", "Generated");
+            if (!AssetDatabase.IsValidFolder(ordner)) AssetDatabase.CreateFolder("Assets/_Project/Generated", "Bruecke");
+            AssetDatabase.DeleteAsset(WeltPfad);     // alte glb-Fassung, wird nicht mehr gebraucht
+
+            Material vorlage = null;
+            foreach (var m in Materialien.Values) if (m != null && m.HasProperty("baseColorFactor")) { vorlage = m; break; }
+
+            var wurzel = new GameObject("Bruecke_Rio_Niteroi");
+            wurzel.transform.SetParent(parent, false);
+            foreach (var g in _letzteGruppen)
+            {
+                var go = new GameObject(g.Name);
+                go.transform.SetParent(wurzel.transform, false);
+                foreach (var kv in g.Mats)
+                {
+                    if (kv.Value.I.Count == 0) continue;
+                    bool koll = kv.Key == Koll;
+                    var mesh = new Mesh { name = g.Name + "_" + kv.Key, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                    mesh.SetVertices(kv.Value.P); mesh.SetNormals(kv.Value.N); mesh.SetTriangles(kv.Value.I, 0);
+                    mesh.RecalculateBounds();
+                    string pfad = $"{ordner}/{g.Name}_{kv.Key}.asset";
+                    AssetDatabase.DeleteAsset(pfad);
+                    AssetDatabase.CreateAsset(mesh, pfad);
+
+                    var c = new GameObject(koll ? g.Name + "__kollision" : kv.Key);
+                    c.transform.SetParent(go.transform, false);
+                    c.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    Material mat = null;
+                    if (!koll && !Materialien.TryGetValue(kv.Key, out mat) && Eigenfarben.TryGetValue(kv.Key, out var col) && vorlage != null)
+                    {
+                        string mp = $"{ordner}/{kv.Key}.mat";
+                        mat = AssetDatabase.LoadAssetAtPath<Material>(mp);
+                        if (mat == null) { mat = new Material(vorlage) { name = kv.Key }; AssetDatabase.CreateAsset(mat, mp); }
+                        mat.SetColor("baseColorFactor", col);
+                        EditorUtility.SetDirty(mat);
+                    }
+                    c.AddComponent<MeshRenderer>().sharedMaterial = koll ? vorlage : mat;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            RioKollisionEditor.Einrichten(wurzel, true);
+            return wurzel;
+        }
+
+        static List<Gruppe> _letzteGruppen;
 
         static void Vorschau(List<Gruppe> gruppen)
         {
