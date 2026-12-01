@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -24,9 +25,15 @@ namespace Rio.Figur.Editor
         // Die Schwellen sind die gemessenen Eigengeschwindigkeiten der
         // Zyklen, nicht geraten. Siehe BlockCharacterController: die
         // Steuerung bewegt die Figur mit genau diesen Werten.
-        const float TempoGehen = 2.17f;
-        const float TempoSprint = 5.94f;
-        const float TempoHockengang = 0.81f;
+        //
+        // Gemessen an den Mixamo-Clips mit Tools / Rio / Mixamo-Tempo
+        // messen. Wer eine Animation austauscht, laesst den Punkt laufen
+        // und traegt die Zahlen hier und in BlockCharacterController
+        // nach - an beiden Stellen, sonst blendet der Controller bei
+        // einem Tempo, das die Steuerung nie fahrt.
+        const float TempoGehen = 1.75f;
+        const float TempoSprint = 4.65f;
+        const float TempoHockengang = 1.56f;
 
         [MenuItem("Tools/Rio/Figur-Controller bauen", priority = 41)]
         public static void Bauen()
@@ -274,6 +281,7 @@ namespace Rio.Figur.Editor
         static Dictionary<string, AnimationClip> ClipsLesen()
         {
             var gefunden = new Dictionary<string, AnimationClip>();
+
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(Modell))
             {
                 if (!(o is AnimationClip c)) continue;
@@ -283,7 +291,40 @@ namespace Rio.Figur.Editor
                 string kurz = trenner >= 0 ? c.name.Substring(trenner + 1) : c.name;
                 gefunden[kurz] = c;
             }
+
+            MixamoDazu(gefunden);
             return gefunden;
+        }
+
+        /// <summary>
+        /// Legt die Mixamo-Clips ueber die aus der FBX.
+        ///
+        /// Die Reihenfolge ist Absicht: was aus Mixamo kommt, gewinnt.
+        /// Die Animationen in figur.fbx stammen aus unserem eigenen
+        /// Blender-Generator und waren immer nur ein Platzhalter - sie
+        /// bleiben als Rueckfall stehen, damit der Controller auch dann
+        /// baut, wenn eine Mixamo-Datei fehlt. Genau das ist bei
+        /// WaffeSchiessenHueft der Fall: einen Hueftschuss fuehrt Mixamo
+        /// nicht.
+        ///
+        /// Der Dateiname ist der Clipname, dafuer sorgt
+        /// RioMixamoImport. Ein Clip heisst hier also genauso wie dort.
+        /// </summary>
+        static void MixamoDazu(Dictionary<string, AnimationClip> gefunden)
+        {
+            string ordner = RioMixamoImport.Ordner;
+            if (!Directory.Exists(ordner)) return;
+
+            foreach (var datei in Directory.GetFiles(ordner, "*.fbx"))
+            {
+                string pfad = datei.Replace('\\', '/');
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(pfad))
+                {
+                    if (!(o is AnimationClip c)) continue;
+                    if (c.name.StartsWith("__")) continue;
+                    gefunden[c.name] = c;
+                }
+            }
         }
 
         static BlendTree Baum(AnimatorController ac, string name,

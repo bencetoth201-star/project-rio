@@ -1,10 +1,10 @@
-# Mixamo-Animationen: was hier hinein muss
+# Mixamo-Animationen: was hier liegt
 
-Dieser Ordner ist leer, bis jemand die Animationen herunterlaedt. Das
-muss ein Mensch machen: Mixamo gibt nichts ohne Adobe-Anmeldung heraus,
-und Konten sind nichts, was ein Werkzeug fuer dich bedient.
+Die Dateien liegen inzwischen hier. Heruntergeladen wurden sie am
+30.11.2026 ueber Bences angemeldetes Mixamo-Konto; welche Animation
+hinter welchem Dateinamen steckt, steht unten in der Tabelle.
 
-Sobald die Dateien hier liegen, macht Unity den Rest von selbst —
+Unity macht den Rest von selbst —
 `Assets/RioFigur/Editor/RioMixamoImport.cs` stellt jede Datei in diesem
 Ordner automatisch auf Humanoid, benennt den Clip nach dem Dateinamen
 und entscheidet, ob er sich wiederholt.
@@ -35,61 +35,81 @@ Zu **Without Skin**: wir brauchen nur die Bewegung. Die Figur kommt aus
 unserem eigenen Blender-Generator, der Koerper von Mixamo wuerde nur
 Platz kosten.
 
-## Welche Dateien
+## Welche Dateien liegen hier
 
-**Der Dateiname ist wichtig, der Mixamo-Name nicht.** Benenne jede
-heruntergeladene Datei genau so um, wie es in der ersten Spalte steht.
-Danach ist egal, welche Variante du ausgesucht hast — es gibt bei
-Mixamo zu jedem Suchbegriff Dutzende, und die meisten taugen.
+**Der Dateiname ist wichtig, der Mixamo-Name nicht.** Der Importeur
+benennt den Clip nach der Datei, der Animator sucht nach diesen Namen.
+Wer eine Animation austauscht, behaelt also einfach den Dateinamen.
 
 ### Ohne Waffe
 
-| Dateiname | Suchen nach | Beschreibung bei Mixamo |
+| Dateiname | Mixamo | Anmerkung |
 |---|---|---|
-| `Stehen.fbx` | `idle` | ruhiges Stehen |
-| `Gehen.fbx` | `walking` | normales Gehen |
-| `Sprinten.fbx` | `running` | Rennen |
-| `Springen.fbx` | `jump` | Sprung aus dem Stand |
-| `Ducken.fbx` | `crouch idle` | *Crouch Idle* |
-| `DuckenGehen.fbx` | `crouch walk forward` | *Walking Forward While Crouched* |
+| `Stehen.fbx` | *Breathing Idle* | ruhiges Atmen im Stand |
+| `Gehen.fbx` | *Walking Forwards* | schlichter Gehzyklus |
+| `Sprinten.fbx` | *Running Forward Quickly* | schlichter Laufzyklus |
+| `Springen.fbx` | *Jumping And Landing In Place* | Absprung und Landung in einem |
+| `Ducken.fbx` | *Crouch Idle* | die zweite der beiden gleichnamigen; die erste heisst intern *Crouch Torch Idle* und haelt eine Fackel |
+| `DuckenGehen.fbx` | *Crouched Walk* | |
 
-### Mit Waffe
+### Mit Waffe im Anschlag
 
-| Dateiname | Suchen nach | Beschreibung bei Mixamo |
+Die fuenf Laeufe stammen aus dem **Pistol/Handgun Locomotion Pack** (20
+Animationen, ein Download als ZIP). Dort heissen sie knapp `pistol
+walk`, `pistol run` und so weiter.
+
+| Dateiname | Mixamo | Anmerkung |
 |---|---|---|
-| `WaffeZiehen.fbx` | `grabbing pistol` | *Quickly Grabbing A Pistol On The Floor And Taking Aim* |
-| `WaffeHalten.fbx` | `pistol idle` | *Ready Alert Two Hand Pistol Grip* |
-| `WaffeZielen.fbx` | `pistol idle` | *Idle With Aimed Pistol* |
-| `WaffeNachladen.fbx` | `reloading` | *Gun Reload While Walking* |
-| `WaffeSchiessen.fbx` | `shooting pistol` | *Shooting A Pistol From Behind Cover* |
-| `WaffeGehen.fbx` | `pistol walk` | *Walking With An Aimed Pistol* |
-| `WaffeRueckwaerts.fbx` | `pistol walk backward` | *Walking Backward With An Aimed Pistol* |
-| `WaffeLinks.fbx` | `pistol strafe` | *Strafe Left With An Aimed Pistol* |
-| `WaffeRechts.fbx` | `pistol strafe` | *Strafe Right With An Aimed Pistol* |
-| `WaffeRennen.fbx` | `pistol run` | *Running With Aimed Pistol* |
+| `WaffeHalten.fbx` | *Ready Alert Two Hand Pistol Grip* | Waffe gezogen, noch nicht im Anschlag |
+| `WaffeZielen.fbx` | *Idle With Aimed Pistol* | |
+| `WaffeGehen.fbx` | Paket: `pistol walk` | |
+| `WaffeRueckwaerts.fbx` | Paket: `pistol walk backward` | |
+| `WaffeRennen.fbx` | Paket: `pistol run` | |
+| `WaffeLinks.fbx` | Paket: `pistol strafe` | **welche von beiden links ist, sagt das Paket nicht** |
+| `WaffeRechts.fbx` | Paket: `pistol strafe (2)` | siehe oben |
+| `WaffeNachladen.fbx` | *Gun Reload While Walking* | im Gehen aufgenommen; auf der Waffenebene faellt das nicht auf |
+| `WaffeSchiessen.fbx` | *Shooting Handgun* | schlichter Schuss im Stand |
+| `WaffeZiehen.fbx` | *Quickly Grabbing A Pistol On The Floor And Taking Aim* | **greift vom Boden**, siehe unten |
 
-Damit sind es **18 Dateien**.
+Das sind **17 Dateien**.
 
-### Mit Waffe, aber gesenkt
+### Zu `WaffeLinks` und `WaffeRechts`
 
-Im Video haengt die Waffe beim Laufen **gesenkt in einer Hand**, und
-der freie Arm pendelt ganz normal mit. Erst beim Zielen kommen beide
-Haende an die Waffe. Das ist der Grund, warum die Figur dort beim
-Laufen lebendig aussieht und bei uns steif: bei uns greift die
-Waffenebene auf beide Arme, also hoert der linke Arm auf zu pendeln.
+Im Paket heissen die beiden Seitwaertsschritte `pistol strafe` und
+`pistol strafe (2)`, und nichts daran sagt, welche nach links geht.
+Vergeben sind die Namen vorlaeufig in dieser Reihenfolge. Pruefen laesst
+sich das an der Richtung, in die der Clip reist:
+`Tools / Rio / Mixamo-Tempo messen` liest `averageSpeed` aus, und dessen
+x-Anteil ist bei einem Linksschritt negativ. Stimmt es nicht, tauscht man
+die beiden Dateien.
 
-Mixamo unterscheidet das in der Beschreibung: *With A Pistol* ist
-gesenkt, *With An Aimed Pistol* ist im Anschlag. Achte darauf.
+### Zu `WaffeZiehen`
 
-| Dateiname | Suchen nach | Beschreibung bei Mixamo |
-|---|---|---|
-| `WaffeGehenGesenkt.fbx` | `pistol walk` | eine **ohne** das Wort *Aimed* |
-| `WaffeRennenGesenkt.fbx` | `pistol run` | *Running With A Pistol* |
+Mixamo hat keinen Zug aus dem Holster. Die naechstbeste Animation hebt
+die Pistole vom Boden auf — die Figur bueckt sich also, wo sie nur zum
+Guertel greifen sollte. Zwei Auswege, falls das stoert: entweder im
+Importeur nur die zweite Haelfte des Clips verwenden (das Aufrichten mit
+der Waffe), oder die Animation ganz weglassen und den Zug vom Uebergang
+`Halten` -> `Zielen` erledigen lassen. Der Animator blendet dort ohnehin.
 
-**Abkuerzung:** die fuenf Laeufe im Anschlag und noch einiges mehr stecken im
-**Pistol/Handgun Locomotion Pack** (20 Animationen) — ein Download
-statt fuenf. Die Dateien darin heissen anders und muessen trotzdem
-umbenannt werden.
+### Warum es kein `WaffeGehenGesenkt` gibt
+
+Im Video haengt die Waffe beim Laufen **gesenkt in einer Hand**, und der
+freie Arm pendelt ganz normal mit. Erst beim Zielen kommen beide Haende
+an die Waffe.
+
+Mixamo hat dafuer keinen Clip: gesenkt gibt es nur *Running With A
+Pistol*, kein Gehen. Gebraucht wird er aber auch nicht, denn genau das
+macht die zweite Waffenebene. Der Animator hat `Waffe` (Koerper, Kopf,
+rechter Arm) und `WaffeLinks` (nur linker Arm), und `WaffeLinks` bekommt
+Gewicht erst, wenn der Zustand nicht mehr `Halten` ist. Beim Laufen mit
+gesenkter Waffe laeuft also `Gehen` auf dem Koerper, die rechte Hand
+haelt die Pistole, und der linke Arm pendelt aus `Gehen` weiter — ohne
+eigenen Clip.
+
+`WaffeRennenGesenkt.fbx` (*Running With A Pistol*) liegt trotzdem hier:
+beim Rennen reisst der ganze Oberkoerper mit, und dafuer ist ein eigener
+Clip besser als die Ebenenmischung.
 
 ## Was danach passiert
 
