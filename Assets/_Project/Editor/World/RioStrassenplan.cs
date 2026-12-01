@@ -1653,10 +1653,35 @@ namespace Rio.WorldGen
                 reihenfolge.Sort((a, b) =>
                     Vector2.Distance(p2, RioDistricts.All[a].Center).CompareTo(
                     Vector2.Distance(p2, RioDistricts.All[b].Center)));
-                for (int v = 0; v < reihenfolge.Count && v < 4; v++)
-                    if (AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida)) { BrueckeModellAngebunden++; break; }
+                bool ok = false;
+                for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                    ok = AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida);
+
+                // Avenida-Teile sind steif: findet sich keine Kette, erst auf
+                // eine Rua uebergehen und mit den beweglicheren Rua-Teilen suchen.
+                if (!ok && avenida)
+                {
+                    Vector3 rp = pos; float ry = yaw;
+                    int vorher = ziel.Count;
+                    if (Lege(RioModelCatalog.AvenidaRuaUebergang, "Anschluss_Avenida_S", pos, yaw, ziel, ref rp, ref ry, false))
+                    {
+                        Merken(ziel);
+                        for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                            ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true);
+                        if (!ok) ziel.RemoveRange(vorher, ziel.Count - vorher);
+                    }
+                }
+                if (ok) BrueckeModellAngebunden++;
+                else
+                {
+                    string n = reihenfolge.Count > 0 ? RioDistricts.All[reihenfolge[0]].Name : "-";
+                    int stellen = reihenfolge.Count > 0 ? Andockstellen(reihenfolge[0], p2, belegt, !avenida).Count : 0;
+                    BrueckeModellFehler.Add($"{(avenida ? "Avenida" : "Rua")} bei {pos} (Viertel {n}, {stellen} Andockstellen)");
+                }
             }
         }
+
+        public readonly List<string> BrueckeModellFehler = new List<string>();
 
         bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
                             List<RioHouseWorld.Placement> ziel, bool rua = true)

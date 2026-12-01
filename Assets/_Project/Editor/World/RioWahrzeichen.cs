@@ -155,6 +155,7 @@ namespace Rio.WorldGen
             _liste = null;
             _sperren.Clear();
             _loecher.Clear();
+            _nurHaeuser.Clear();
         }
 
         // ------------------------------------------------------------------
@@ -706,15 +707,19 @@ namespace Rio.WorldGen
             if (_liste == null || wb == null) return;
             var e = new Eintrag { Name = "Bruecke_Rio_Niteroi", Pos = Vector2.zero, Yaw = 0f, Hoehe = 0f, Stempeln = false };
             // Keine Teile: das Modell setzt RioBrueckeBauer.InSzene direkt als Meshes
-            foreach (var (mitte, groesse, yaw, hoehe) in wb.Flaechen)
+            _nurHaeuser.Clear();
+            foreach (var (mitte, groesse, yaw, hoehe, sperren) in wb.Flaechen)
             {
                 var f = new Flaeche(mitte, groesse, yaw);
-                e.Sperre.Add(f);
+                if (sperren) e.Sperre.Add(f); else _nurHaeuser.Add(f);
                 e.Ebnen.Add((f, hoehe + 0.05f, 30f));      // Stempeln zieht 0,05 m ab
             }
             _liste.Add(e);
             _sperren.AddRange(e.Sperre);
         }
+
+        /// <summary>Flaechen, auf die keine Haeuser duerfen, auf denen aber Strassen andocken.</summary>
+        static readonly List<Flaeche> _nurHaeuser = new List<Flaeche>();
 
         /// <summary>Sperrflaechen ins Belegungsraster eintragen, damit dort kein Haus hinkommt.</summary>
         public static void Belegen(RioHousePlanner planner)
@@ -722,6 +727,8 @@ namespace Rio.WorldGen
             if (_liste == null) return;
             foreach (var f in _sperren)
                 planner.Occupy(f.Mitte, f.Groesse + new Vector2(12f, 12f), f.Yaw);
+            foreach (var f in _nurHaeuser)
+                planner.Occupy(f.Mitte, f.Groesse, f.Yaw);
         }
 
         /// <summary>Grundflaechen auf ihre Hoehe einebnen. Laeuft zwischen StempelBeginnen und StempelAnwenden.</summary>

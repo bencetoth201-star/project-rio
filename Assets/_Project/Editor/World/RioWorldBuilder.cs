@@ -95,7 +95,8 @@ namespace Rio.WorldGen
             // Die alte Kachel-Bruecke (plan.Bruecke) ist durch das Modell ersetzt;
             // seine Anschluesse dockt das Stadtnetz hier an.
             plan.BrueckeModellAnbinden(bruecke.Enden, planner.PlacementList);
-            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen");
+            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen"
+                      + (plan.BrueckeModellFehler.Count > 0 ? " - offen: " + string.Join("; ", plan.BrueckeModellFehler) : ""));
             plan.AufEinNetzReduzieren();
 
             // Erst jetzt die Hoehen festlegen - vorher ist das Netz nicht

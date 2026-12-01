@@ -773,7 +773,7 @@ namespace Rio.WorldGen
             public string Pfad;
             public string Bericht;
             /// <summary>Korridor an Land: gesperrt (keine Haeuser, keine Stadtstrassen) und auf Strassenhoehe eingeebnet.</summary>
-            public readonly List<(Vector2 mitte, Vector2 groesse, float yaw, float hoehe)> Flaechen = new List<(Vector2, Vector2, float, float)>();
+            public readonly List<(Vector2 mitte, Vector2 groesse, float yaw, float hoehe, bool sperren)> Flaechen = new List<(Vector2, Vector2, float, float, bool)>();
             /// <summary>Anschluesse fuer das Stadtnetz: Position, Yaw nach aussen, Avenida oder Rua.</summary>
             public readonly List<(Vector3 pos, float yaw, bool avenida)> Enden = new List<(Vector3, float, bool)>();
         }
@@ -798,7 +798,9 @@ namespace Rio.WorldGen
                     float halb = um < UZusammen + 20f ? 37f : 19.5f;
                     var m = Welt(a, um, 0f, 0f, out var vorn, out _);
                     float yaw = Mathf.Atan2(vorn.x, vorn.z) * Mathf.Rad2Deg;
-                    wb.Flaechen.Add((new Vector2(m.x, m.z), new Vector2(2f * halb, (u1 - u) + 2f), yaw, m.y - 0.15f));
+                    // Die Kacheln am Stadtrand nicht fuer Strassen sperren: sonst findet
+                    // das Stadtnetz keinen Weg an die Anschluesse (12 m Sperrabstand).
+                    wb.Flaechen.Add((new Vector2(m.x, m.z), new Vector2(2f * halb, (u1 - u) + 2f), yaw, m.y - 0.15f, u >= UKachel));
                 }
             }
             Land(Abb.R, _letztesAbR);
