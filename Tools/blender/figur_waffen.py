@@ -37,6 +37,43 @@ WAFFEN = os.path.abspath(os.path.join(
 # keine Panzerfaust.
 WAFFE = "pistole.glb"
 
+# ------------------------------------------------- Wohin der Lauf zeigt
+#
+# Eingepasst wird in der RUHELAGE, nicht in einer Zielpose.
+#
+# Vorher stand es andersherum: die Waffe wurde in unsere eigene Zielpose
+# gelegt, und dort zeigte der Lauf nach vorne. Das war richtig gedacht,
+# solange die Animationen auch aus Blender kamen. Seit Mixamo die
+# Haltungen liefert, haelt die Figur das Handgelenk anders - und weil die
+# Waffe starr an der Hand haengt, zeigte sie daneben.
+#
+# Die Regel lautet: in Mixamos Zielhaltung zeigt der Lauf geradeaus und
+# die Waffe steht aufrecht. Also genau das, was die alte Einpassung
+# wollte - nur gemessen in der Haltung, die wirklich gespielt wird.
+#
+# Nicht den Unterarm entlang. Das war ein Zwischenschritt, und er war
+# falsch: beim beidhaendigen Anschlag kreuzt der Unterarm den Koerper,
+# die Hand liegt auf der Mittellinie und der Ellbogen steht aussen.
+# Gemessen zeigt er 61 Grad neben der Blickrichtung. Eine Pistole, die
+# dem Unterarm folgt, zielt dann 61 Grad daneben.
+#
+# Gemessen wurde in Unity an Mixamos Zielhaltung (WaffeZielen),
+# zurueckgerechnet in die Ruhelage und in Blenders Achsen gedreht:
+#
+#   Unity  (x, y, z)  ->  Blender  (-x, -z, y)
+#
+# In der T-Haltung zeigt der Lauf damit am rechten Arm nach aussen (-X)
+# und das Waffenoberteil nach vorn (-Y). Genau das muss dabei
+# herauskommen, und es ist die Probe, ob die Umrechnung stimmt.
+#
+# Neu messen laesst sich das mit dem Skript, das auch die Hauptachse des
+# Gitters bestimmt. Achtung bei deren Vorzeichen: das weiteste Eck vom
+# Schwerpunkt ist beim Pistolengitter der GRIFFBODEN, nicht die
+# Muendung. Die Muendung ist das Ende, das weiter vom Handgelenk weg
+# liegt - 29,8 gegen 7,1 cm.
+LAUF_RUHE = (-0.8812, 0.1312, 0.4542)
+OBEN_RUHE = (-0.1679, -0.9849, -0.0412)
+
 # Wie weit die Hand vom Handgelenk entfernt greift, anteilig an der
 # Handlaenge. Ein Griff liegt an der Fingerwurzel, nicht in der Handmitte.
 GRIFF_IN_DER_HAND = 0.40
@@ -257,13 +294,15 @@ def wohin(teile, arm_obj=None, hand="RightHand"):
     }
 
 
-def bauen(arm_obj, pose_setzen, lauf_ziel=(0, -1, 0), oben_ziel=(0, 0, 1)):
+def bauen(arm_obj, pose_setzen, lauf_ziel=LAUF_RUHE, oben_ziel=OBEN_RUHE):
     """Laedt die Waffe und haengt sie in der gesetzten Pose ein.
 
-    Eingehaengt wird in der Zielpose, nicht in der Haltepose: beim Zielen
-    muss der Lauf genau dorthin zeigen, wo die Figur hinschaut. In der
-    lockeren Haltung darf er irgendwohin nach vorne unten zeigen, da faellt
-    ein Grad mehr oder weniger nicht auf.
+    Eingehaengt wird in der RUHELAGE. Die Richtungen oben im Modul sind
+    darauf gerechnet; wer hier eine andere Pose setzt, muss auch andere
+    Richtungen mitgeben, sonst sitzt die Waffe schief.
+
+    Frueher wurde in unserer eigenen Zielpose eingepasst. Warum das mit
+    Mixamos Animationen nicht mehr geht, steht bei LAUF_RUHE.
     """
     teile = laden()
     pose_setzen()
@@ -273,7 +312,7 @@ def bauen(arm_obj, pose_setzen, lauf_ziel=(0, -1, 0), oben_ziel=(0, 0, 1)):
     dreiecke = sum(len(p.vertices) - 2 for o in teile for p in o.data.polygons)
     lage = wohin(teile, arm_obj)
     print(f"  Waffe {WAFFE}: {len(teile)} Teile, {dreiecke} Dreiecke")
-    print(f"    Griff in der Zielpose  "
+    print(f"    Griff in der Ruhelage  "
           f"y {lage['griff'].y:+.3f}  z {lage['griff'].z:+.3f}")
     print(f"    Muendung               "
           f"y {lage['muendung'].y:+.3f}  z {lage['muendung'].z:+.3f}")

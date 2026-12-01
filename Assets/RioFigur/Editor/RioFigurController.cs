@@ -31,9 +31,20 @@ namespace Rio.Figur.Editor
         // und traegt die Zahlen hier und in BlockCharacterController
         // nach - an beiden Stellen, sonst blendet der Controller bei
         // einem Tempo, das die Steuerung nie fahrt.
-        const float TempoGehen = 1.75f;
-        const float TempoSprint = 4.65f;
-        const float TempoHockengang = 1.56f;
+        // Der Gehzyklus wird schneller abgespielt als aufgenommen.
+        //
+        // "Unarmed Walk Forward" reist mit 1,06 m/s - ein Schlendern.
+        // Fuer ein Spiel ist das zu langsam, und zwar an beidem: die
+        // Figur kriecht, und die Animation wirkt zaeh. Beides haengt
+        // zusammen, also wird beides zusammen geaendert: der Clip laeuft
+        // mit RateGehen schneller, und das Gehtempo ist genau sein
+        // Reisetempo mal dieser Rate. Nur so bleiben die Fuesse am
+        // Boden. Wer hier dreht, dreht auch walkSpeed in
+        // BlockCharacterController mit.
+        public const float RateGehen = 1.60f;
+        const float TempoGehen = 1.06f * RateGehen;   // 1,70 m/s
+        const float TempoSprint = 4.40f;
+        const float TempoHockengang = 1.43f;
 
         [MenuItem("Tools/Rio/Figur-Controller bauen", priority = 41)]
         public static void Bauen()
@@ -63,14 +74,14 @@ namespace Rio.Figur.Editor
 
             var bewegung = sm.AddState("Bewegung");
             bewegung.motion = Baum(ac, "Bewegung",
-                (clips["Stehen"], 0f),
-                (clips["Gehen"], TempoGehen),
-                (clips["Sprinten"], TempoSprint));
+                (clips["Stehen"], 0f, 1f),
+                (clips["Gehen"], TempoGehen, RateGehen),
+                (clips["Sprinten"], TempoSprint, 1f));
 
             var ducken = sm.AddState("Ducken");
             ducken.motion = Baum(ac, "Ducken",
-                (clips["Ducken"], 0f),
-                (clips["DuckenGehen"], TempoHockengang));
+                (clips["Ducken"], 0f, 1f),
+                (clips["DuckenGehen"], TempoHockengang, 1f));
 
             var springen = sm.AddState("Springen");
             springen.motion = clips["Springen"];
@@ -239,10 +250,28 @@ namespace Rio.Figur.Editor
             // Waffe steht dabei an voellig verschiedenen Stellen, und
             // ein Schuss, der die Waffe erst in den Anschlag reisst,
             // sieht aus wie ein Fehler.
+            // Der Schuss haelt die Zielhaltung und bekommt seinen
+            // Rueckstoss aus RioFigurZielneigung, nicht aus einem Clip.
+            //
+            // WaffeSchiessen.fbx taugt nicht dafuer. Nachgemessen ist
+            // die Datei 5,3 Sekunden lang, die Hand bleibt die ganze
+            // Zeit auf 0,88 m - Huefthoehe - und der Lauf zeigt 68 Grad
+            // nach unten. Die Waffe wird darin nie gehoben, geschweige
+            // denn abgefeuert. Im Spiel sah das so aus, als liesse die
+            // Figur beim Abdruecken die Pistole sinken.
+            //
+            // Die Zustaende bleiben trotzdem stehen: an ihnen haengen
+            // der Abzug, die Schussfolge und der Weg ins Nachladen. Nur
+            // ihre Haltung kommt jetzt aus Zielen beziehungsweise
+            // Halten, damit sich beim Schuss nichts verstellt. Den
+            // sichtbaren Ruck macht die Zielneigung - ein kurzer
+            // Schlag nach oben, der in zwei Zehnteln abklingt. Fuer
+            // eine Pistole ist das ohnehin das Richtige; ein Clip
+            // waere dafuer zu traege.
             var schuss = sm.AddState("Schiessen");
-            schuss.motion = clips["WaffeSchiessen"];
+            schuss.motion = clips["WaffeZielen"];
             var hueftschuss = sm.AddState("SchiessenHueft");
-            hueftschuss.motion = clips["WaffeSchiessenHueft"];
+            hueftschuss.motion = clips["WaffeHalten"];
 
             Schussweg(zielen, schuss, true);
             Schussweg(halten, hueftschuss, false);
@@ -328,7 +357,8 @@ namespace Rio.Figur.Editor
         }
 
         static BlendTree Baum(AnimatorController ac, string name,
-                              params (AnimationClip clip, float schwelle)[] teile)
+                              params (AnimationClip clip, float schwelle,
+                                      float rate)[] teile)
         {
             var bt = new BlendTree
             {
@@ -345,7 +375,14 @@ namespace Rio.Figur.Editor
             foreach (var t in teile) bt.AddChild(t.clip, t.schwelle);
 
             var kinder = bt.children;
-            for (int i = 0; i < kinder.Length; i++) kinder[i].threshold = teile[i].schwelle;
+            for (int i = 0; i < kinder.Length; i++)
+            {
+                kinder[i].threshold = teile[i].schwelle;
+                // Die Abspielrate gehoert an das einzelne Kind, nicht an
+                // den Zustand: sonst liefe auch Stehen und Sprinten
+                // schneller, und die sind richtig, wie sie sind.
+                kinder[i].timeScale = teile[i].rate;
+            }
             bt.children = kinder;
             return bt;
         }

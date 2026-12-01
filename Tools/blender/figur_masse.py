@@ -46,17 +46,41 @@ OBERARM_LAENGE  = 0.300   # Schultergelenk bis Ellbogen
 UNTERARM_LAENGE = 0.255   # Ellbogen bis Handgelenk
 HAND_LAENGE     = 0.185   # Handgelenk bis Fingerspitze
 
+# ------------------------------------------------- Beugung in der Ruhelage
+# Die Ruhelage ist der Nullpunkt, auf den Unity den Humanoid-Avatar
+# einmisst. Eine fremde Animation kommt umso genauer an, je naeher unsere
+# Ruhelage an der des Rigs liegt, von dem sie stammt.
+#
+# Mixamos Rig steht in T-Haltung mit vollstaendig gestrecktem Ellbogen und
+# rund 4,5 Grad Beugung im Knie. Mit diesen Werten weicht unsere Figur bei
+# denselben Clips im Mittel 1 Grad am Bein und 5 bis 8 Grad am Arm ab -
+# nachgemessen gegen Mixamos eigenes Skelett im selben Projekt.
+#
+# Ein paar Grad Beugung in den Ellbogen dazuzugeben klingt richtig: eine
+# exakt gestreckte Gliedmasse laesst offen, in welcher Ebene sie sich
+# beugt. Gemessen war es aber schlechter, 6,3 gegen 5,9 Grad im Mittel.
+# Der gemeinsame Nullpunkt wiegt schwerer als die Eindeutigkeit der Ebene.
+# Deshalb steht der Ellbogen hier gerade.
+ELLBOGEN_BEUGUNG = 0.0    # Grad, Ellbogen nach hinten
+KNIE_BEUGUNG     = 5.0    # Grad, Knie nach vorn
+
 # ---------------------------------------------------------------- Breiten
 # Breiter als der anatomische Mittelwert. Eine Spielfigur wird fast immer
 # von schraeg hinten gesehen und aus einiger Entfernung; dabei wirkt eine
 # korrekt gebaute Figur schmaechtig. Die Schultern tragen das am meisten,
 # deshalb liegen sie am weitesten ueber dem Mittelwert.
+# Die sichtbare Statur ist schmaler als frueher: der Spieler ist jetzt ein
+# schlaksiger Siebzehnjaehriger, kein durchtrainierter Mann. Geaendert sind
+# nur die Huellmasse - SCHULTERBREITE und HUEFT_BREITE bleiben, weil an
+# ihnen die Gelenke haengen. Damit bleibt das Skelett Zeichen fuer Zeichen
+# dasselbe, und die auf Mixamo eingemessene Umrechnung gilt unveraendert
+# weiter.
 SCHULTERBREITE = 0.372    # Schultergelenk zu Schultergelenk, nicht Aussenkante
-SCHULTER_AUSSEN = 0.478   # sichtbare Breite ueber die Deltamuskeln
-BRUST_BREITE   = 0.368
-BRUST_TIEFE    = 0.248
-TAILLE_BREITE  = 0.302    # schlank: deutlich schmaler als die Brust
-TAILLE_TIEFE   = 0.195
+SCHULTER_AUSSEN = 0.436   # sichtbare Breite ueber die Deltamuskeln
+BRUST_BREITE   = 0.342
+BRUST_TIEFE    = 0.230
+TAILLE_BREITE  = 0.282    # schlank: deutlich schmaler als die Brust
+TAILLE_TIEFE   = 0.184
 HUEFT_BREITE   = 0.328
 HUEFT_TIEFE    = 0.210
 
@@ -65,12 +89,12 @@ KOPF_BREITE    = 0.150
 KOPF_TIEFE     = 0.205
 KOPF_HOEHE     = KINN_BIS_SCHEITEL = SCHEITEL - KINN
 
-OBERARM_DICKE  = 0.114    # muskuloes, aber schlank
+OBERARM_DICKE  = 0.102    # schlaksig, kaum Masse
 # Unterarm, Handgelenk und Waden sind bewusst etwas kraeftiger als beim
 # echten Menschen. Anatomisch genaue Werte sehen im Low-Poly-Stil spindelig
 # aus: ein Arm, der zum Handgelenk auf zwei Drittel zulaeuft, wird bei acht
 # Seitenflaechen zur Klinge. Die Referenzfigur hat denselben Zuschlag.
-UNTERARM_DICKE = 0.100
+UNTERARM_DICKE = 0.091
 HANDGELENK_DICKE = 0.068
 HAND_BREITE    = 0.100
 HAND_DICKE     = 0.052
@@ -78,20 +102,23 @@ HAND_DICKE     = 0.052
 # Die Beine wurden mit dem Oberkoerper mitverbreitert. Bleiben sie beim
 # anatomischen Mittelwert, waehrend die Schultern aufgehen, wirken sie wie
 # Stelzen unter einem zu grossen Koerper.
-OBERSCHENKEL_DICKE = 0.178
+OBERSCHENKEL_DICKE = 0.164
 KNIE_DICKE         = 0.120
-WADE_DICKE         = 0.142
+WADE_DICKE         = 0.133
 KNOECHEL_DICKE     = 0.092
 FUSS_LAENGE        = 0.265
 FUSS_BREITE        = 0.108
 
 # ---------------------------------------------------------------- Kleidung
-# Die Figur traegt Shorts und ein T-Shirt, wie auf den Referenzbildern aus
-# der Favela. Das sind die Hoehen, an denen das Material wechselt.
-SHIRT_UNTEN    = 0.990    # Saum des T-Shirts
-SHIRT_AERMEL   = 1.290    # Ende des kurzen Aermels am Oberarm
-SHORTS_UNTEN   = 0.620    # Knielange Shorts, wie auf den Bildern
-SCHUH_OBEN     = 0.150    # Oberkante Sneaker
+# Die Anfangskleidung: offenes Hawaiihemd ueber nacktem Oberkoerper,
+# Badeshorts mit hellem Seitenstreifen, Flip-Flops. Das sind die Hoehen,
+# an denen das Material wechselt oder ein Kleidungsstueck anfaengt.
+SHORTS_OBEN    = 1.005    # Bund der Badeshorts, sitzt auf der Huefte
+SHORTS_UNTEN   = 0.566    # Saum, knapp ueber dem Knie
+HEMD_OBEN      = 1.470    # Schulternaht, gleich unter dem Schulterdach
+HEMD_UNTEN     = 0.942    # Saum, haengt lose ueber dem Bund
+HEMD_AERMEL    = 1.300    # Ende des kurzen Aermels am Oberarm
+SOHLE_DICK     = 0.016    # Dicke der Flip-Flop-Sohle
 
 # ---------------------------------------------------------------- Aufloesung
 # Wie viele Seiten die Roehren haben. Der Stil lebt von sichtbaren Facetten;

@@ -30,7 +30,8 @@ namespace Rio.Figur
     {
         [Header("Varianten")]
         [Tooltip("Namen der Frisur-Objekte, in der Reihenfolge zum Durchschalten.")]
-        public string[] frisuren = { "Haar_Kurz", "Haar_Fade", "Haar_Locs" };
+        public string[] frisuren =
+            { "Haar_Wuschel", "Haar_Kurz", "Haar_Fade", "Haar_Locs" };
 
         [Tooltip("Namen der Bart-Objekte. Ein leerer Eintrag heisst: kein Bart.")]
         public string[] baerte = { "", "Bart_Stoppel", "Bart_Voll" };

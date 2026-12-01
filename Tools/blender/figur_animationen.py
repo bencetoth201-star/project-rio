@@ -870,12 +870,14 @@ def main():
     koerper, arm_obj, art = F.bauen()
     haare = H.bauen(arm_obj)
 
-    # Eingehaengt wird in der Zielpose: dort muss der Lauf genau nach
-    # vorne zeigen. Wo er beim lockeren Halten landet, ergibt sich dann
-    # von selbst aus dem Winkel des Handgelenks.
-    waffen = W.bauen(arm_obj,
-                     lambda: haltung_setzen(arm_obj, waffe_bezug()))
+    # Eingehaengt wird in der Ruhelage. Frueher war es unsere eigene
+    # Zielpose - das ging, solange die Animationen auch aus Blender
+    # kamen. Mixamo haelt das Handgelenk anders, und die Waffe stand
+    # dann schief in der Hand. Die Ruhelage ist der eine Nullpunkt, den
+    # beide Seiten teilen; welche Richtung der Lauf dort bekommt, steht
+    # in figur_waffen.LAUF_RUHE.
     haltung_setzen(arm_obj, {})
+    waffen = W.bauen(arm_obj, lambda: haltung_setzen(arm_obj, {}))
 
     bpy.context.scene.render.fps = FPS
 

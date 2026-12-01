@@ -90,6 +90,39 @@ def _schale(name, ringe, von, bis, mat, seiten=8):
 # Frisuren
 # ======================================================================
 
+def haar_wuschel(mat):
+    """Dichtes, welliges Haar: volle Kappe, tief im Nacken, Stirn frei.
+
+    Das ist die Frisur, mit der die Figur anfaengt. Vom Taper Fade
+    unterscheidet sie sich an den Seiten: dort ist nichts ausrasiert,
+    das Haar sitzt bis unter die Schlaefen und faellt hinten bis in den
+    Nacken.
+
+    Der erste Versuch war eine Kappe, die nur auf dem Scheitel sass -
+    im Spiel sah man eine breite nackte Stirn und einen nackten
+    Hinterkopf. Der Grund: der unterste Ring lag auf 1,696 m, also nur
+    zehn Zentimeter unter dem Scheitel. Jetzt liegt er auf 1,675 m und
+    ist staerker geneigt. Dadurch steht er vorne auf 1,740 (Stirn frei)
+    und hinten auf 1,610 (Nacken bedeckt) - dieselbe Kante, 13 cm
+    Unterschied.
+
+    Die Ringhoehen muessen dabei der Reihe nach steigen, auch an der
+    vorderen Spitze. Steht der unterste Ring vorne hoeher als der
+    naechste, stuelpt sich die Kappe um und ueber der Stirn steht ein
+    Kasten vor - genau das ist beim Bauen schon einmal passiert.
+    Vorne: 1,740 unter 1,760 unter 1,782 unter 1,812. Es passt.
+    """
+    k, t = M.KOPF_BREITE, M.KOPF_TIEFE
+    ringe = [
+        _kopfring(HAARANSATZ - 0.055, k * 1.015, t * 1.015, -0.002,
+                  luft=1.085, neigung=0.065),
+        _kopfring(M.SCHEITEL - 0.040, k * 0.96, t * 0.95, 0.012, luft=1.130),
+        _kopfring(M.SCHEITEL - 0.018, k * 0.82, t * 0.80, 0.016, luft=1.140),
+        _kopfring(M.SCHEITEL + 0.012, k * 0.50, t * 0.48, 0.018, luft=1.105),
+    ]
+    return [B.rohr("Haar_Wuschel", ringe, mat, deckel_unten=False)]
+
+
 def haar_kurz(mat):
     """Sehr kurz geschnitten. Liegt eng am Schaedel an."""
     k, t = M.KOPF_BREITE, M.KOPF_TIEFE
@@ -200,6 +233,8 @@ def bart_voll(mat):
 # ======================================================================
 
 VARIANTEN = [
+    # Die erste Frisur ist die, mit der die Figur im Spiel anfaengt.
+    ("Haar_Wuschel", haar_wuschel),
     ("Haar_Kurz", haar_kurz),
     ("Haar_Fade", haar_fade),
     ("Haar_Locs", haar_locs),
@@ -217,7 +252,7 @@ def bauen(arm_obj):
     verformt sich nicht, er folgt nur dem Kopf. Das spart in Unity einen
     SkinnedMeshRenderer je Variante.
     """
-    mat = B.material("slot_haar", HAAR_SCHWARZ)
+    mat = B.material("slot_haar", HAAR_BRAUN)
     gebaut = []
 
     for name, bauer in VARIANTEN:

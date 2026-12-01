@@ -50,8 +50,11 @@ BILDER = [
 
 def main():
     koerper, arm_obj, art = F.bauen()
-    W.bauen(arm_obj, lambda: A.haltung_setzen(arm_obj, A.waffe_bezug()))
+    # Wie im Generator: eingepasst wird in der Ruhelage, nicht in einer
+    # Zielpose. Stuenden hier verschiedene Posen, saesse die Waffe in der
+    # Vorschau anders als im Spiel - und die Vorschau waere wertlos.
     A.haltung_setzen(arm_obj, {})
+    W.bauen(arm_obj, lambda: A.haltung_setzen(arm_obj, {}))
     bpy.context.scene.render.fps = A.FPS
 
     # Erst pruefen, dann rendern.

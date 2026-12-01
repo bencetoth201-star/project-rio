@@ -118,7 +118,8 @@ def rohr(name, ringe, mat, deckel_unten=True, deckel_oben=True):
                      deckel_unten, deckel_oben)
 
 
-def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
+def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True,
+              streifen=None, streifen_spalten=(), streifen_auf=None):
     """Eine Roehre, deren Baender verschiedene Materialien haben koennen.
 
     Das ist kein Komfort, sondern der Grund, warum die Figur ueberhaupt
@@ -134,6 +135,13 @@ def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
 
     materialien hat einen Eintrag je Band, also ein Element weniger als
     ringe.
+
+    streifen faerbt einzelne Spalten um und laeuft damit laengs statt quer
+    - fuer den hellen Streifen aussen am Bein der Badeshorts. Er laeuft
+    nur ueber die Baender aus streifen_auf, sonst zoege er sich ueber
+    das nackte Bein weiter hinunter. streifen_spalten sagt, welche
+    Spalten er trifft; Spalte i ist die Flaeche zwischen Ringpunkt i
+    und i+1.
     """
     if len(materialien) != len(ringe) - 1:
         raise ValueError(f"{name}: {len(ringe)} Ringe brauchen "
@@ -155,6 +163,9 @@ def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
         if m not in schaechte:
             schaechte.append(m)
 
+    if streifen is not None and streifen not in schaechte:
+        schaechte.append(streifen)
+
     for k in range(len(ringe) - 1):
         a = k * n
         b = (k + 1) * n
@@ -162,7 +173,11 @@ def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
         for i in range(n):
             j = (i + 1) % n
             faces.append([a + i, a + j, b + j, b + i])
-            je_flaeche.append(schacht)
+            if (streifen is not None and i in streifen_spalten
+                    and materialien[k] is streifen_auf):
+                je_flaeche.append(schaechte.index(streifen))
+            else:
+                je_flaeche.append(schacht)
 
     if deckel_unten:
         faces.append(list(range(n - 1, -1, -1)))
@@ -173,6 +188,72 @@ def rohr_bunt(name, ringe, materialien, deckel_unten=True, deckel_oben=True):
         je_flaeche.append(schaechte.index(materialien[-1]))
 
     return gitter(name, verts, faces, schaechte, je_flaeche)
+
+
+def schale(name, ringe, von, bis, dicke, mat):
+    """Ein offener Mantel mit Wandstaerke - ein Kleidungsstueck, kein Rohr.
+
+    Gebraucht fuer das offene Hemd. Eine Roehre ginge vorne zu, und eine
+    einzelne Flaeche ohne Staerke waere von innen gar nicht da: Unity
+    verwirft rueckwaertige Flaechen, und man saehe durch den Ruecken des
+    Hemds hindurch. Deshalb bekommt der Mantel eine Innenseite und
+    geschlossene Kanten - ein duenner, aber vollstaendiger Koerper.
+
+    von und bis sind Ringpunkte; gezaehlt wird vorwaerts, mit Umlauf.
+    Alles dazwischen wird bespannt, der Rest bleibt offen.
+    """
+    n = len(ringe[0])
+    spalten = [(von + i) % n for i in range((bis - von) % n + 1)]
+    b = len(spalten)
+
+    aussen, innen = [], []
+    for r in ringe:
+        mitte = Vector((0, 0, 0))
+        for pkt in r:
+            mitte += pkt
+        mitte /= n
+        for i in spalten:
+            p = r[i]
+            nach_innen = (mitte - p)
+            nach_innen.z = 0.0
+            if nach_innen.length > 1e-9:
+                nach_innen.normalize()
+            aussen.append(p)
+            innen.append(p + nach_innen * dicke)
+
+    verts = aussen + innen
+    versatz = len(aussen)
+
+    def a(k, i): return k * b + i
+    def e(k, i): return versatz + k * b + i
+
+    faces = []
+    for k in range(len(ringe) - 1):
+        for i in range(b - 1):
+            faces.append([a(k, i), a(k, i + 1), a(k + 1, i + 1), a(k + 1, i)])
+            faces.append([e(k, i), e(k + 1, i), e(k + 1, i + 1), e(k, i + 1)])
+        # Die beiden senkrechten Kanten, also die offenen Raender vorne
+        faces.append([a(k, 0), a(k + 1, 0), e(k + 1, 0), e(k, 0)])
+        faces.append([a(k, b - 1), e(k, b - 1), e(k + 1, b - 1), a(k + 1, b - 1)])
+
+    o = len(ringe) - 1
+    for i in range(b - 1):
+        faces.append([a(0, i), e(0, i), e(0, i + 1), a(0, i + 1)])        # Saum
+        faces.append([a(o, i), a(o, i + 1), e(o, i + 1), e(o, i)])        # Schulter
+
+    obj = gitter(name, verts, faces, mat)
+
+    # Die Wicklung von Hand richtig hinzuschreiben ist muehsam und faellt
+    # erst in Unity auf, wenn eine Flaeche fehlt. Der Koerper ist
+    # geschlossen, also kann Blender die Normalen selbst ausrichten.
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return obj
 
 
 def quader(name, mitte, groesse, mat):
@@ -213,11 +294,20 @@ def gitter(name, verts, faces, mat, je_flaeche=None):
 # Koerperteile
 # ======================================================================
 
-HAUT    = (0.62, 0.42, 0.28)      # mittlerer Braunton, Latino
-SHIRT   = (0.86, 0.86, 0.84)      # helles T-Shirt
-SHORTS  = (0.22, 0.28, 0.42)      # dunkelblaue Shorts
-SCHUH   = (0.16, 0.16, 0.18)
-HAAR    = (0.09, 0.07, 0.06)
+HAUT     = (0.62, 0.42, 0.28)     # mittlerer Braunton, Latino
+HEMD     = (0.40, 0.12, 0.13)     # dunkelrotes Hawaiihemd, offen getragen
+SHORTS   = (0.27, 0.31, 0.37)     # graublaue Badeshorts
+STREIFEN = (0.78, 0.76, 0.72)     # heller Streifen aussen am Shortsbein
+SANDALE  = (0.13, 0.11, 0.10)     # Flip-Flops
+HAAR     = (0.09, 0.07, 0.06)
+
+# Das Hemd bleibt einfarbig.
+#
+# Auf der Vorlage traegt es ein Hibiskusmuster. Gemalt bekommt man das in
+# diesem Stil nicht: bei acht bis zehn Seitenflaechen je Ring ist eine
+# Bluete groesser als die Flaeche, auf der sie liegen soll, und als
+# Materialwechsel je Flaeche wird daraus ein Schachbrett. Muster gehoeren
+# auf eine Textur, nicht ins Gitter. Die Farbe traegt die Figur auch so.
 
 
 def rumpf():
@@ -245,19 +335,22 @@ def rumpf():
     def r(h, b, t, y=0.0, kante=3.1):
         return ring(Vector((0, y, h)), b, t, s, kante)
 
-    # Unterer Teil steckt in den Shorts. Der unterste Ring ist breit genug,
-    # dass die Oberschenkel darin verschwinden statt darunter hervorzustehen.
+    # Unterer Teil steckt in den Badeshorts. Der unterste Ring ist breit
+    # genug, dass die Oberschenkel darin verschwinden statt darunter
+    # hervorzustehen. Oben steht der Bund als Kante ab - eine Badehose
+    # liegt nicht an, sie sitzt auf.
     unten = [
-        r(M.SCHRITT + 0.015, M.HUEFT_BREITE * 1.06, M.HUEFT_TIEFE * 1.00, 0.010),
-        r(M.HUEFTE - 0.045, M.HUEFT_BREITE * 1.04, M.HUEFT_TIEFE * 1.10, 0.014),
-        r(M.HUEFTE, M.HUEFT_BREITE, M.HUEFT_TIEFE * 1.12, 0.016),
-        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.95, M.HUEFT_TIEFE * 1.02, 0.006),
+        r(M.SCHRITT + 0.015, M.HUEFT_BREITE * 1.08, M.HUEFT_TIEFE * 1.02, 0.010),
+        r(M.HUEFTE - 0.045, M.HUEFT_BREITE * 1.06, M.HUEFT_TIEFE * 1.12, 0.014),
+        r(M.HUEFTE, M.HUEFT_BREITE * 1.02, M.HUEFT_TIEFE * 1.14, 0.016),
+        r(M.SHORTS_OBEN, M.HUEFT_BREITE * 0.97, M.HUEFT_TIEFE * 1.04, 0.006),
     ]
     teile.append(rohr("Becken", unten, material("slot_shorts", SHORTS)))
 
-    # Oberer Teil im Shirt. Taille schmal, Brust tief, Schulter breit.
+    # Oberer Teil: nackte Haut. Das Hemd haengt offen darueber und wird
+    # getrennt gebaut, siehe hemd().
     oben = [
-        r(M.SHIRT_UNTEN, M.HUEFT_BREITE * 0.95, M.HUEFT_TIEFE * 1.02, 0.006),
+        r(M.SHORTS_OBEN, M.HUEFT_BREITE * 0.97, M.HUEFT_TIEFE * 1.04, 0.006),
         r(M.TAILLE, M.TAILLE_BREITE, M.TAILLE_TIEFE * 1.10, 0.004),
         r(M.BRUST - 0.055, M.BRUST_BREITE * 0.98, M.BRUST_TIEFE * 1.16, -0.008),
         r(M.BRUST, M.BRUST_BREITE, M.BRUST_TIEFE * 1.18, -0.012),
@@ -267,8 +360,41 @@ def rumpf():
         r(M.SCHULTER + 0.022, M.SCHULTER_AUSSEN * 0.86, M.BRUST_TIEFE * 0.86, 0.006),
         r(M.SCHULTER_OBEN, M.SCHULTER_AUSSEN * 0.52, M.BRUST_TIEFE * 0.74, 0.010),
     ]
-    teile.append(rohr("Oberkoerper", oben, material("slot_shirt", SHIRT)))
+    teile.append(rohr("Oberkoerper", oben, material("slot_haut", HAUT)))
     return teile
+
+
+def hemd():
+    """Das offene Hawaiihemd: ein Mantel um den Oberkoerper, vorne offen.
+
+    Es ist ein eigenes Stueck und nicht - wie das alte T-Shirt - ein
+    Materialband auf dem Rumpf. Ein Band kann nicht offen stehen, und
+    genau das macht dieses Hemd aus: die Brust bleibt frei, die beiden
+    Haelften haengen daneben.
+
+    Vorne ist -Y. Bei zehn Ringpunkten liegt die Mitte vorne zwischen
+    Punkt 7 und 8; ausgespart werden die beiden Flaechen davor und danach,
+    also gut siebzig Grad offene Front.
+    """
+    s = M.SEITEN_RUMPF
+    luft = 0.022          # wie weit der Stoff vom Koerper absteht
+
+    def r(h, b, t, y=0.0, kante=3.1):
+        return ring(Vector((0, y, h)), b + luft * 2, t + luft * 2, s, kante)
+
+    ringe = [
+        r(M.HEMD_UNTEN, M.HUEFT_BREITE * 1.00, M.HUEFT_TIEFE * 1.08, 0.006),
+        r(M.TAILLE, M.TAILLE_BREITE * 1.06, M.TAILLE_TIEFE * 1.16, 0.004),
+        r(M.BRUST, M.BRUST_BREITE * 1.02, M.BRUST_TIEFE * 1.20, -0.010),
+        r(M.SCHULTER - 0.045, M.SCHULTER_AUSSEN * 0.95, M.BRUST_TIEFE * 1.12, -0.004),
+        r(M.HEMD_OBEN, M.SCHULTER_AUSSEN, M.BRUST_TIEFE * 1.02, 0.002, 3.4),
+        # Kragen: steht ab und faellt nach hinten - ein Resorthemd hat
+        # keinen Steg, es liegt flach auf der Schulter.
+        r(M.SCHULTER_OBEN - 0.004, M.SCHULTER_AUSSEN * 0.60,
+          M.BRUST_TIEFE * 0.88, 0.014, 3.0),
+    ]
+    return [schale("Hemd", ringe, 8, 6, 0.012,
+                   material("slot_hemd", HEMD))]
 
 
 def kopf_und_hals():
@@ -331,7 +457,7 @@ def arm(seite):
     s = M.SEITEN_ARM
     achse = Vector((seite, 0, 0))
     z = M.SCHULTER
-    shirt = material("slot_shirt", SHIRT)
+    hemd_mat = material("slot_hemd", HEMD)
     haut = material("slot_haut", HAUT)
 
     def r(x, d, kante=2.4, dz=0.0):
@@ -361,10 +487,14 @@ def arm(seite):
         return ring_quer(Vector((x, -0.004, z)), achse, dick, breit, s, kante)
 
     ringe = [
-        r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.06, dz=-0.022),
-        r(x0, M.OBERARM_DICKE * 1.16, dz=-0.018),
-        r(x0 + seite * 0.060, M.OBERARM_DICKE * 1.10, dz=-0.008),
-        r(x_aermel, M.OBERARM_DICKE * 1.04),          # Aermelsaum
+        # Der Aermel ist weiter als der Arm darunter: Hemdstoff haengt,
+        # er sitzt nicht an. Am Saum springt er sichtbar zurueck, und
+        # erst diese Kante laesst ihn als Kleidung lesen.
+        r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.16, dz=-0.022),
+        r(x0, M.OBERARM_DICKE * 1.28, dz=-0.018),
+        r(x0 + seite * 0.060, M.OBERARM_DICKE * 1.24, dz=-0.008),
+        r(x_aermel, M.OBERARM_DICKE * 1.18),          # Aermelsaum
+        r(x_aermel - seite * 0.006, M.OBERARM_DICKE * 0.98),
         r(x_ellbogen - seite * 0.035, M.OBERARM_DICKE * 0.96),
         r(x_ellbogen, M.UNTERARM_DICKE * 1.10),       # Ellbogen
         r(x_ellbogen + seite * 0.035, M.UNTERARM_DICKE * 1.04),
@@ -375,8 +505,8 @@ def arm(seite):
         hand_ring(x_handgelenk + seite * 0.150, M.HAND_BREITE * 0.94, 0.042),
         hand_ring(x_hand, M.HAND_BREITE * 0.66, 0.028),
     ]
-    # Vier Baender Shirt, der Rest Haut
-    baender = [shirt] * 3 + [haut] * (len(ringe) - 4)
+    # Vier Baender Hemd, der Rest Haut
+    baender = [hemd_mat] * 4 + [haut] * (len(ringe) - 5)
 
     teile = [rohr_bunt(f"Arm_{seite}", ringe, baender)]
 
@@ -396,45 +526,77 @@ def bein(seite):
     s = M.SEITEN_BEIN
     x = seite * M.HUEFT_BREITE * 0.26
     shorts = material("slot_shorts", SHORTS)
+    streifen_mat = material("slot_streifen", STREIFEN)
     haut = material("slot_haut", HAUT)
-    schuh = material("slot_schuhe", SCHUH)
+    sandale = material("slot_sandale", SANDALE)
 
     def r(h, d, kante=2.2):
         return ring(Vector((x, 0, h)), d, d, s, kante)
 
+    # Badeshorts fallen gerade und weit und enden knapp ueber dem Knie.
+    # Unter dem Saum springt das Bein stark zurueck; an dieser Kante
+    # liest man ueberhaupt erst, dass da eine Hose ist und nicht nur
+    # eine andere Farbe auf dem Bein.
     ringe = [
-        r(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.05),
-        r(M.SHORTS_UNTEN + 0.08, M.OBERSCHENKEL_DICKE * 0.88),
-        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 0.82),      # Saum der Shorts
-        r(M.SHORTS_UNTEN - 0.05, M.OBERSCHENKEL_DICKE * 0.78),
-        r(M.KNIE + 0.045, M.KNIE_DICKE * 1.06),
+        r(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.10),
+        r(0.700, M.OBERSCHENKEL_DICKE * 1.06),
+        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 1.02),      # Saum der Shorts
+        r(M.SHORTS_UNTEN - 0.008, M.OBERSCHENKEL_DICKE * 0.74),
+        r(M.KNIE + 0.040, M.KNIE_DICKE * 1.08),
         r(M.KNIE, M.KNIE_DICKE),                             # Knie
         r(M.KNIE - 0.045, M.WADE_DICKE * 0.98),
         r(M.KNIE - 0.11, M.WADE_DICKE),                      # Wade
-        r(M.SCHUH_OBEN + 0.05, M.KNOECHEL_DICKE * 1.08),
-        r(M.SCHUH_OBEN, M.KNOECHEL_DICKE * 1.14),            # Oberkante Schuh
-        r(0.085, M.KNOECHEL_DICKE * 1.36),
+        r(0.200, M.KNOECHEL_DICKE * 1.10),
+        r(0.150, M.KNOECHEL_DICKE * 1.00),                   # Knoechel
+        r(0.085, M.KNOECHEL_DICKE * 0.96),
     ]
-    baender = [shorts] * 2 + [haut] * 7 + [schuh]
+    baender = [shorts] * 3 + [haut] * 7
+
+    # Der helle Streifen laeuft aussen am Hosenbein herunter. Spalte 0
+    # liegt beim linken Bein aussen; gespiegelt ist das rechts die
+    # Spalte gegenueber.
+    spalte = 0 if seite > 0 else (M.SEITEN_BEIN // 2) - 1
 
     teile = [rohr_bunt(f"Bein_{seite}", ringe, baender, deckel_unten=True,
-                       deckel_oben=False)]
+                       deckel_oben=False, streifen=streifen_mat,
+                       streifen_spalten=(spalte,), streifen_auf=shorts)]
 
-    # Der Schuh ist eine eigene Form, aber er verformt sich nicht: er haengt
-    # starr am Fussknochen (siehe haeuten). Eine Naht am Knoechel
-    # faellt deshalb nicht auf.
+    # Fuss und Flip-Flop sind eigene Formen, verformen sich aber nicht:
+    # sie haengen starr am Fussknochen (siehe haeuten). Eine Naht am
+    # Knoechel faellt deshalb nicht auf.
     laengs = Vector((0, -1, 0))
+    d = M.SOHLE_DICK
 
     def fr(y, hoch, quer, mitte_z):
         return ring_quer(Vector((x, y, mitte_z)), laengs, hoch, quer, 8)
 
+    # Der nackte Fuss steht auf der Sohle, nicht auf dem Boden - sonst
+    # steckt er in ihr.
     teile.append(rohr(f"Fuss_{seite}", [
-        fr(+0.075, 0.090, M.FUSS_BREITE * 0.86, 0.047),      # Ferse
-        fr(+0.015, 0.105, M.FUSS_BREITE * 1.00, 0.053),      # Rist
-        fr(-0.080, 0.078, M.FUSS_BREITE * 0.98, 0.039),
-        fr(-0.150, 0.056, M.FUSS_BREITE * 0.86, 0.028),
-        fr(-0.190, 0.040, M.FUSS_BREITE * 0.62, 0.021),      # Zehe
-    ], schuh))
+        fr(+0.072, 0.082, M.FUSS_BREITE * 0.80, d + 0.041),  # Ferse
+        fr(+0.015, 0.094, M.FUSS_BREITE * 0.94, d + 0.047),  # Rist
+        fr(-0.080, 0.064, M.FUSS_BREITE * 0.96, d + 0.032),
+        fr(-0.150, 0.044, M.FUSS_BREITE * 0.88, d + 0.022),
+        fr(-0.195, 0.030, M.FUSS_BREITE * 0.66, d + 0.015),  # Zehen
+    ], haut))
+
+    # Der Flip-Flop ist eine flache Sohle und ein Riemen, mehr nicht.
+    # Mehr vertraegt der Stil auch nicht: ein runder Zehensteg aus acht
+    # Ecken waere bei dieser Aufloesung ein Klotz zwischen den Zehen.
+    teile.append(rohr(f"Sohle_{seite}", [
+        fr(+0.090, d, M.FUSS_BREITE * 0.78, d * 0.5),
+        fr(+0.015, d, M.FUSS_BREITE * 1.06, d * 0.5),
+        fr(-0.110, d, M.FUSS_BREITE * 1.04, d * 0.5),
+        fr(-0.205, d, M.FUSS_BREITE * 0.74, d * 0.5),
+    ], sandale))
+
+    # Riemen quer ueber den Rist, Steg von dort nach vorne zur Sohle.
+    teile.append(quader(f"Riemen_{seite}",
+                        Vector((x, -0.058, d + 0.046)),
+                        (M.FUSS_BREITE * 1.04, 0.028, 0.012), sandale))
+    teile.append(quader(f"Steg_{seite}",
+                        Vector((x, -0.130, d + 0.019)),
+                        (0.014, 0.120, 0.010), sandale))
     return teile
 
 
@@ -465,6 +627,16 @@ def skelett():
             b.use_connect = verbunden
         return b
 
+    def versatz(grad, oben, unten):
+        """Wie weit ein Gelenk aus der Verbindungslinie ruecken muss.
+
+        Gesucht ist der Abstand d, bei dem die beiden Glieder zusammen den
+        gewuenschten Winkel einschliessen: atan(d/oben) + atan(d/unten).
+        Fuer wenige Grad ist der Arkustangens praktisch sein Argument, und
+        die Umkehrung damit d = Bogenmass / (1/oben + 1/unten).
+        """
+        return math.radians(grad) / (1.0 / oben + 1.0 / unten)
+
     # --- Wirbelsaeule
     knochen("Hips", (0, 0, M.HUEFTE), (0, 0, M.TAILLE))
     knochen("Spine", (0, 0, M.TAILLE), (0, 0, M.BRUST), "Hips", True)
@@ -482,17 +654,29 @@ def skelett():
         knochen(f"{kuerzel}Shoulder",
                 (seite * 0.035, 0, M.SCHULTER_OBEN - 0.025),
                 (x0, 0, M.SCHULTER), "Chest")
-        knochen(f"{kuerzel}UpperArm", (x0, 0, M.SCHULTER), (x1, 0, M.SCHULTER),
+        # Der Ellbogen rueckt nach hinten (+y), damit der Unterarm nach
+        # vorne beugt - wie bei einem Menschen. Schulter und Handgelenk
+        # bleiben auf ihrer Linie, die Armspanne aendert sich also nicht.
+        # Steht ELLBOGEN_BEUGUNG auf null, bleibt der Arm gerade; warum
+        # das hier die bessere Wahl ist, steht in figur_masse.py.
+        ey = versatz(M.ELLBOGEN_BEUGUNG, M.OBERARM_LAENGE, M.UNTERARM_LAENGE)
+
+        knochen(f"{kuerzel}UpperArm", (x0, 0, M.SCHULTER), (x1, ey, M.SCHULTER),
                 f"{kuerzel}Shoulder", True)
-        knochen(f"{kuerzel}LowerArm", (x1, 0, M.SCHULTER), (x2, 0, M.SCHULTER),
+        knochen(f"{kuerzel}LowerArm", (x1, ey, M.SCHULTER), (x2, 0, M.SCHULTER),
                 f"{kuerzel}UpperArm", True)
         knochen(f"{kuerzel}Hand", (x2, 0, M.SCHULTER), (x3, 0, M.SCHULTER),
                 f"{kuerzel}LowerArm", True)
 
         # --- Bein
         bx = seite * M.HUEFT_BREITE * 0.26
-        knochen(f"{kuerzel}UpperLeg", (bx, 0, M.HUEFTE), (bx, 0, M.KNIE), "Hips")
-        knochen(f"{kuerzel}LowerLeg", (bx, 0, M.KNIE), (bx, 0, M.KNOECHEL),
+        # Das Knie rueckt nach vorn (-y), damit der Unterschenkel nach
+        # hinten beugt. Huefte und Knoechel bleiben, wo sie waren - die
+        # Figur steht danach keinen Millimeter tiefer.
+        ky = -versatz(M.KNIE_BEUGUNG, M.HUEFTE - M.KNIE, M.KNIE - M.KNOECHEL)
+
+        knochen(f"{kuerzel}UpperLeg", (bx, 0, M.HUEFTE), (bx, ky, M.KNIE), "Hips")
+        knochen(f"{kuerzel}LowerLeg", (bx, ky, M.KNIE), (bx, 0, M.KNOECHEL),
                 f"{kuerzel}UpperLeg", True)
         # Kein Zehenknochen.
         #
@@ -503,6 +687,28 @@ def skelett():
         # sich ohnehin nicht biegen - er ist ein Stueck.
         knochen(f"{kuerzel}Foot", (bx, 0, M.KNOECHEL),
                 (bx, -M.FUSS_LAENGE * 0.80, 0.030), f"{kuerzel}LowerLeg", True)
+
+    # Selbstpruefung: die Ruhelage muss eine saubere T-Haltung sein.
+    #
+    # Daran misst Unity den Humanoid-Avatar ein, und daran haengt, ob
+    # fremde Animationen richtig ankommen. Geprueft werden die Geraden,
+    # die zaehlen: Schulter zu Handgelenk waagerecht, Huefte zu Knoechel
+    # senkrecht. Die Beugung rueckt nur das Gelenk dazwischen heraus und
+    # darf diese Geraden nicht antasten.
+    schief = []
+    for seite, kuerzel in ((1, "Left"), (-1, "Right")):
+        arm = (arm_dat.edit_bones[f"{kuerzel}Hand"].head
+               - arm_dat.edit_bones[f"{kuerzel}UpperArm"].head)
+        bein = (arm_dat.edit_bones[f"{kuerzel}Foot"].head
+                - arm_dat.edit_bones[f"{kuerzel}UpperLeg"].head)
+        w_arm = math.degrees(arm.angle(Vector((seite, 0, 0))))
+        w_bein = math.degrees(bein.angle(Vector((0, 0, -1))))
+        if w_arm > 1.0:
+            schief.append(f"{kuerzel}-Arm {w_arm:.2f} Grad aus der Waagerechten")
+        if w_bein > 1.0:
+            schief.append(f"{kuerzel}-Bein {w_bein:.2f} Grad aus der Senkrechten")
+    if schief:
+        raise SystemExit("Ruhelage ist keine T-Haltung: " + ", ".join(schief))
 
     bpy.ops.object.mode_set(mode="OBJECT")
     return obj
@@ -517,6 +723,7 @@ def bauen():
 
     teile = []
     teile += rumpf()
+    teile += hemd()
     teile += kopf_und_hals()
     for seite in (1, -1):
         teile += arm(seite)
@@ -567,12 +774,15 @@ def bauen():
 MARKE = "_teil_"
 
 ZUORDNUNG = {
-    "Becken": "rumpf", "Oberkoerper": "rumpf",
+    "Becken": "rumpf", "Oberkoerper": "rumpf", "Hemd": "rumpf",
     "Hals": "kopf", "Kopf": "kopf", "Nase": "kopf",
     "Arm_1": "arm_L", "Arm_-1": "arm_R",
     "Daumen_1": "hand_L", "Daumen_-1": "hand_R",
     "Bein_1": "bein_L", "Bein_-1": "bein_R",
     "Fuss_1": "fuss_L", "Fuss_-1": "fuss_R",
+    "Sohle_1": "fuss_L", "Sohle_-1": "fuss_R",
+    "Riemen_1": "fuss_L", "Riemen_-1": "fuss_R",
+    "Steg_1": "fuss_L", "Steg_-1": "fuss_R",
 }
 
 

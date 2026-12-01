@@ -18,7 +18,7 @@ ModelImporter:
     removeConstantScaleCurves: 0
     motionNodeName: 
     animationImportErrors: 
-    animationImportWarnings: 
+    animationImportWarnings: "\nClip 'Skelett|Ducken' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|Gehen' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|Sprinten' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|Stehen' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|WaffeHalten' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'RightShoulder' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|WaffeSchiessen' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'RightShoulder' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|WaffeSchiessenHueft' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip 'Skelett|WaffeZielen' has import animation warnings that might lower retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'Chest' is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'RightShoulder' is inbetween humanoid transforms and has rotation animation that will be discarded.\n"
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
@@ -379,7 +379,7 @@ ModelImporter:
       maskType: 3
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages: []
     globalScale: 1
@@ -517,54 +517,38 @@ ModelImporter:
         value: {x: 0, y: 0, z: 0}
         length: 0
         modified: 0
-    - boneName: LeftShoulder
-      humanName: LeftShoulder
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: RightShoulder
-      humanName: RightShoulder
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
     - boneName: LeftUpperArm
       humanName: LeftUpperArm
       limit:
-        min: {x: -95, y: -130, z: -130}
-        max: {x: 95, y: 130, z: 130}
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
         value: {x: 0, y: 0, z: 0}
         length: 0
-        modified: 1
+        modified: 0
     - boneName: RightUpperArm
       humanName: RightUpperArm
       limit:
-        min: {x: -95, y: -130, z: -130}
-        max: {x: 95, y: 130, z: 130}
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
         value: {x: 0, y: 0, z: 0}
         length: 0
-        modified: 1
+        modified: 0
     - boneName: LeftLowerArm
       humanName: LeftLowerArm
       limit:
-        min: {x: -95, y: -130, z: -130}
-        max: {x: 95, y: 130, z: 130}
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
         value: {x: 0, y: 0, z: 0}
         length: 0
-        modified: 1
+        modified: 0
     - boneName: RightLowerArm
       humanName: RightLowerArm
       limit:
-        min: {x: -95, y: -130, z: -130}
-        max: {x: 95, y: 130, z: 130}
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
         value: {x: 0, y: 0, z: 0}
         length: 0
-        modified: 1
+        modified: 0
     - boneName: LeftHand
       humanName: LeftHand
       limit:
@@ -575,14 +559,6 @@ ModelImporter:
         modified: 0
     - boneName: RightHand
       humanName: RightHand
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: Chest
-      humanName: Chest
       limit:
         min: {x: 0, y: 0, z: 0}
         max: {x: 0, y: 0, z: 0}
@@ -607,28 +583,28 @@ ModelImporter:
       scale: {x: 1, y: 1, z: 1}
     - name: Hips
       parentName: Skelett
-      position: {x: 0, y: -0.000000059604645, z: 0.9944001}
-      rotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+      position: {x: -0, y: 0, z: 0.95}
+      rotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
     - name: Spine
       parentName: Hips
       position: {x: -0, y: 0.13000005, z: 0}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Chest
       parentName: Spine
-      position: {x: -0, y: 0.25000003, z: 0.000000029802322}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
-      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      position: {x: -0, y: 0.25, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: Neck
       parentName: Chest
-      position: {x: -0, y: 0.16, z: 0.000000014901161}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
+      position: {x: -0, y: 0.15999997, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Head
       parentName: Neck
-      position: {x: -0, y: 0.055000007, z: -0.000000044703484}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
+      position: {x: -0, y: 0.054999948, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Bart_Stoppel
       parentName: Head
@@ -655,76 +631,91 @@ ModelImporter:
       position: {x: -0, y: -1.545, z: 0}
       rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
       scale: {x: 1, y: 1, z: 1}
+    - name: Haar_Wuschel
+      parentName: Head
+      position: {x: -0, y: -1.545, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftShoulder
       parentName: Chest
-      position: {x: -0.035, y: 0.13500006, z: -0.000000059604645}
-      rotation: {x: 0.5178448, y: -0.49968237, z: -0.4996807, w: -0.4821551}
-      scale: {x: 1.0000004, y: 1.0000001, z: 1.0000001}
+      position: {x: -0.035, y: 0.13499999, z: 0}
+      rotation: {x: 0.5165472, y: -0.49972615, z: -0.49972603, w: -0.48345283}
+      scale: {x: 0.9999999, y: 0.9999998, z: 0.99999994}
     - name: LeftUpperArm
       parentName: LeftShoulder
-      position: {x: 0.000000051411917, y: 0.14008926, z: 0.000000077299774}
-      rotation: {x: -0.017843975, y: 0.017845705, z: -0.00031831858, w: -0.99968153}
-      scale: {x: 1, y: 1.0000004, z: 1.0000004}
+      position: {x: 0.0000000031286618, y: 0.15108277, z: 0.000000035390258}
+      rotation: {x: 0.016547201, y: -0.016547184, z: 0.00027388454, w: 0.9997261}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLowerArm
       parentName: LeftUpperArm
-      position: {x: -0.00000002142042, y: 0.30000007, z: 0.0000000661239}
-      rotation: {x: 0.0000000018626447, y: -0, z: -0, w: 1}
-      scale: {x: 1.0000007, y: 1.0000002, z: 1.0000006}
+      position: {x: -0, y: 0.30000013, z: 0.0000000018104915}
+      rotation: {x: 0.0000000018626451, y: -3.2927217e-16, z: -3.6047554e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftHand
       parentName: LeftLowerArm
-      position: {x: -0.000000037252903, y: 0.255, z: 0.000000014901161}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
-      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+      position: {x: -0, y: 0.25500003, z: 0}
+      rotation: {x: -4.440892e-16, y: -2.220446e-16, z: -3.594347e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightShoulder
       parentName: Chest
-      position: {x: 0.035, y: 0.13500006, z: -0.000000059604645}
-      rotation: {x: 0.5178448, y: 0.49968237, z: 0.4996807, w: -0.4821551}
-      scale: {x: 1.0000004, y: 1.0000001, z: 1.0000001}
+      position: {x: 0.035, y: 0.13499999, z: 0}
+      rotation: {x: 0.5165472, y: 0.49972615, z: 0.49972603, w: -0.48345283}
+      scale: {x: 0.9999999, y: 0.9999998, z: 0.99999994}
     - name: RightUpperArm
       parentName: RightShoulder
-      position: {x: -0.000000051411917, y: 0.14008926, z: 0.000000077299774}
-      rotation: {x: -0.017843975, y: -0.017845705, z: 0.00031831858, w: -0.99968153}
-      scale: {x: 1, y: 1.0000004, z: 1.0000004}
+      position: {x: -0.0000000031286618, y: 0.15108277, z: 0.000000035390258}
+      rotation: {x: 0.016547201, y: 0.016547184, z: -0.00027388454, w: 0.9997261}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLowerArm
       parentName: RightUpperArm
-      position: {x: 0.00000002142042, y: 0.30000007, z: 0.0000000661239}
-      rotation: {x: 0.0000000018626447, y: -0, z: -0, w: 1}
-      scale: {x: 1.0000007, y: 1.0000001, z: 1.0000005}
+      position: {x: -0, y: 0.30000013, z: 0.0000000018104915}
+      rotation: {x: 0.0000000018626451, y: 3.2927217e-16, z: 3.6047554e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightHand
       parentName: RightLowerArm
-      position: {x: 0.000000037252903, y: 0.255, z: 0.000000014901161}
-      rotation: {x: -0, y: -0, z: -0, w: 1}
-      scale: {x: 1.0000001, y: 1.0000002, z: 1.0000002}
+      position: {x: -0, y: 0.25500003, z: 0}
+      rotation: {x: -4.440892e-16, y: 2.220446e-16, z: 3.594347e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftUpperLeg
       parentName: Hips
-      position: {x: -0.0806, y: 0, z: 0}
-      rotation: {x: 1, y: 1.7763568e-15, z: 0.000000043711395, w: 0}
-      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+      position: {x: -0.08528, y: 0, z: 0}
+      rotation: {x: 0.9997936, y: -0, z: 0, w: 0.020316524}
+      scale: {x: 1, y: 0.99999994, z: 1.0000007}
     - name: LeftLowerLeg
       parentName: LeftUpperLeg
-      position: {x: 8.601857e-10, y: 0.46999994, z: -0.000000014496857}
-      rotation: {x: -0, y: -0.000000043711395, z: 1.7763568e-15, w: 1}
-      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+      position: {x: -0, y: 0.47038835, z: 0}
+      rotation: {x: 0.043591354, y: -0, z: -0, w: 0.9990495}
+      scale: {x: 1, y: 1, z: 1.0000001}
     - name: LeftFoot
       parentName: LeftLowerLeg
-      position: {x: 0.000000007450582, y: 0.41000003, z: -0.00000000745058}
-      rotation: {x: -0.6381975, y: -0, z: 4.08788e-16, w: 0.76987267}
-      scale: {x: 1, y: 1.0000002, z: 1.0000001}
+      position: {x: 0.000000007450581, y: 0.41044515, z: -0.0000000016298145}
+      rotation: {x: -0.6559511, y: 0, z: -0, w: 0.7548035}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightUpperLeg
       parentName: Hips
-      position: {x: 0.0806, y: 0, z: 0}
-      rotation: {x: 1, y: 1.7763568e-15, z: 0.000000043711395, w: 0}
-      scale: {x: 1, y: 1, z: 1}
+      position: {x: 0.08528, y: 0, z: 0}
+      rotation: {x: 0.9997936, y: -0, z: 0, w: 0.020316524}
+      scale: {x: 1, y: 0.99999994, z: 1.0000007}
     - name: RightLowerLeg
       parentName: RightUpperLeg
-      position: {x: -5.5003113e-11, y: 0.46999997, z: 0.000000007046276}
-      rotation: {x: -0, y: -0.000000043711395, z: 1.7763568e-15, w: 1}
-      scale: {x: 1, y: 1.0000007, z: 1.0000007}
+      position: {x: -0, y: 0.47038835, z: 0}
+      rotation: {x: 0.043591354, y: -0, z: -0, w: 0.9990495}
+      scale: {x: 1, y: 1, z: 1.0000001}
     - name: RightFoot
       parentName: RightLowerLeg
-      position: {x: 1.6237012e-15, y: 0.41000003, z: -0.000000022351742}
-      rotation: {x: -0.6381975, y: -0, z: 4.08788e-16, w: 0.76987267}
-      scale: {x: 1, y: 1.0000002, z: 1.0000001}
+      position: {x: -0.000000007450581, y: 0.41044515, z: -0.0000000016298145}
+      rotation: {x: -0.6559511, y: 0, z: -0, w: 0.7548035}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Waffe_Pistole
+      parentName: figur(Clone)
+      position: {x: 0.8912537, y: 1.4783176, z: 0.07550163}
+      rotation: {x: 0.08261488, y: 0.026507711, z: 0.8486884, w: 0.52172804}
+      scale: {x: 1.0000004, y: 1, z: 1.0000001}
+    - name: Waffe_Pistole_Magazin
+      parentName: figur(Clone)
+      position: {x: 0.8912537, y: 1.4783176, z: 0.07550163}
+      rotation: {x: 0.08261488, y: 0.026507711, z: 0.8486884, w: 0.52172804}
+      scale: {x: 1.0000004, y: 1, z: 1.0000001}
     armTwist: 0.5
     foreArmTwist: 0.5
     upperLegTwist: 0.5

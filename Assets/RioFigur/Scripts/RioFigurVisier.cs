@@ -11,10 +11,10 @@ namespace Rio.Figur
     /// braeuchte eine Leinwand, ein Material, einen Importeur und einen
     /// Platz im Repository - fuer vier Striche.
     ///
-    /// Das Fadenkreuz oeffnet sich, wenn aus der Huefte geschossen wird,
-    /// und zieht sich im Anschlag zusammen. Das ist keine Spielerei: es
-    /// zeigt die Streuung, die RioFigurSchuss tatsaechlich rechnet. Wer
-    /// ein enges Kreuz sieht, trifft auch eng.
+    /// Gezeigt wird es nur im Anschlag. Es oeffnet sich nach jedem
+    /// Schuss und zieht sich wieder zusammen. Das ist keine Spielerei:
+    /// es zeigt die Streuung, die RioFigurSchuss tatsaechlich rechnet.
+    /// Wer ein enges Kreuz sieht, trifft auch eng.
     ///
     /// Fuer Mobile wird das spaeter durch eine richtige Leinwand
     /// ersetzt - OnGUI laeuft in jedem Bild und ist auf dem Telefon zu
@@ -29,9 +29,6 @@ namespace Rio.Figur
 
         [Tooltip("Luecke in der Mitte im Anschlag.")]
         public float luecke = 5f;
-
-        [Tooltip("Luecke in der Mitte aus der Huefte.")]
-        public float lueckeHuefte = 20f;
 
         [Tooltip("Wie weit das Kreuz nach einem Schuss aufgeht.")]
         public float rueckstoss = 9f;
@@ -86,10 +83,25 @@ namespace Rio.Figur
         {
             if (_waffe == null || !_waffe.Gezogen) return;
 
+            // Das Fadenkreuz gehoert zum Zielen, sonst zu nichts.
+            //
+            // Vorher stand es auch da, wenn die Figur die Waffe nur in
+            // der Hand hielt und spazieren ging. Das sagt die Unwahrheit:
+            // aus der Huefte zielt niemand auf die Bildmitte, und der
+            // Schuss ginge auch nicht dorthin. Ein Kreuz, auf das kein
+            // Verlass ist, ist schlimmer als keines.
+            //
+            // Die Munitionsanzeige bleibt: wie viele Schuesse noch im
+            // Magazin sind, will man auch mit gesenkter Waffe wissen.
+            if (!_waffe.Zielt)
+            {
+                if (munitionZeigen && _schuss != null) Munition();
+                return;
+            }
+
             float x = Screen.width * 0.5f;
             float y = Screen.height * 0.5f;
-            bool zielt = _waffe.Zielt;
-            float l = (zielt ? luecke : lueckeHuefte) + _offen;
+            float l = luecke + _offen;
 
             var alt = GUI.color;
             bool getroffen = _schuss != null
@@ -109,7 +121,7 @@ namespace Rio.Figur
                 Strich(x + l, y - dicke * 0.5f, strich, dicke);
                 Strich(x - dicke * 0.5f, y - l - strich, dicke, strich);
                 Strich(x - dicke * 0.5f, y + l, dicke, strich);
-                if (zielt) Strich(x - 1f, y - 1f, 2f, 2f);
+                Strich(x - 1f, y - 1f, 2f, 2f);
             }
             GUI.color = alt;
 

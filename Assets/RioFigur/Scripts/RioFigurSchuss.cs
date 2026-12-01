@@ -61,12 +61,12 @@ namespace Rio.Figur
         RioFigurWaffe _waffe;
         Animator _animator;
         Transform _hand;
+
         Transform _wurzel;
 
-        // Muendung und Laufrichtung im System des Handknochens. Einmal
-        // aus dem Gitter gerechnet, danach gilt beides in jeder Haltung.
+        // Die Muendung im System des Handknochens. Einmal aus dem
+        // Gitter gerechnet, danach gilt sie in jeder Haltung.
         Vector3 _muendungLokal;
-        Vector3 _laufLokal = Vector3.forward;
         bool _gemessen;
 
         float _naechsterSchuss;
@@ -96,12 +96,41 @@ namespace Rio.Figur
             if (_hand == null) return false;
             if (!_gemessen && !Messen()) return false;
             wo = _hand.TransformPoint(_muendungLokal);
-            richtung = _hand.TransformDirection(_laufLokal).normalized;
+
+            // Die Laufrichtung ist die Blickrichtung der Figur, nicht
+            // irgendeine Achse des Gitters.
+            //
+            // Aus dem Gitter laesst sich die Muendung sauber ablesen -
+            // sie ist die weiteste Ecke, ein Punkt, da gibt es nichts zu
+            // deuten. Eine RICHTUNG daraus zu gewinnen geht nicht
+            // zuverlaessig, und zwar aus einem Grund, den man erst beim
+            // Messen sieht:
+            //
+            //   alle Ecken        Hauptachse 22 Grad verdreht
+            //   Mitte -> Muendung       gut 30 Grad zu hoch
+            //   vordere 60 %             7,7 Grad daneben
+            //   vordere 45 %             0,5 Grad  (sieht gut aus...)
+            //   vordere 35 %             9,4 Grad daneben
+            //   vordere 25 %           107,1 Grad  (!)
+            //
+            // Unter einem Viertel bleibt nur noch die Muendungsflaeche
+            // uebrig, und deren Hauptachse steht QUER zum Lauf. Der
+            // Schaetzer kippt also um neunzig Grad, wenn man die
+            // Schwelle ein wenig verschiebt. Die 0,5 Grad bei 45 Prozent
+            // waeren auf dieses eine Gitter eingepasst, nicht gerechnet.
+            //
+            // Gebraucht wird die Richtung ohnehin nur, wenn keine
+            // Hauptkamera da ist - sonst schiesst Feuern() den Strahl
+            // die Kamera entlang. Und dann ist die Blickrichtung der
+            // Figur die richtige Antwort: genau darauf ist die Waffe in
+            // Blender eingepasst (figur_waffen.LAUF_RUHE), also zeigt
+            // der Lauf in der Zielhaltung dorthin.
+            richtung = _wurzel != null ? _wurzel.forward : _hand.forward;
             return true;
         }
 
         /// <summary>
-        /// Sucht Muendung und Laufrichtung im Gitter der Waffe.
+        /// Sucht die Muendung im Gitter der Waffe.
         ///
         /// Keine eingetragenen Zahlen. Die Waffe haengt mit Gewicht eins
         /// an einem Knochen, also laesst sich aus der Bindelage und den
@@ -109,9 +138,14 @@ namespace Rio.Figur
         /// Wer die Waffe austauscht, bekommt die neue Muendung umsonst.
         ///
         /// Die Muendung ist die Ecke, die am weitesten vom Handgelenk
-        /// weg liegt; die Laufrichtung zeigt von der Mitte der Waffe
-        /// dorthin. In Blender gemessen sind es 28,9 cm - die Meldung
-        /// unten sagt, ob hier dasselbe herauskommt.
+        /// weg liegt. In Blender gemessen sind es 28,9 cm - die Meldung
+        /// unten sagt, ob hier dasselbe herauskommt. Steht dort 0,0 cm,
+        /// ist das Gitter nicht lesbar: dann fehlt der Haken in
+        /// RioFigurImport.OnPreprocessModel.
+        ///
+        /// Gesucht wird nur die Muendung. Eine Laufrichtung laesst
+        /// sich aus dem Gitter nicht zuverlaessig gewinnen - warum
+        /// nicht, steht oben bei Muendung().
         /// </summary>
         bool Messen()
         {
@@ -131,22 +165,21 @@ namespace Rio.Figur
             if (k < 0 || k >= gitter.bindposes.Length) return false;
 
             var hin = gitter.bindposes[k];
-            var ecken = gitter.vertices;
-            var mitte = Vector3.zero;
+            var roh = gitter.vertices;
+            if (roh.Length < 8) return false;
+
+            var ecken = new Vector3[roh.Length];
             var weiteste = Vector3.zero;
             float weit = -1f;
-
-            for (int i = 0; i < ecken.Length; i++)
+            for (int i = 0; i < roh.Length; i++)
             {
-                var v = hin.MultiplyPoint3x4(ecken[i]);
-                mitte += v;
+                var v = hin.MultiplyPoint3x4(roh[i]);
+                ecken[i] = v;
                 float d = v.sqrMagnitude;
                 if (d > weit) { weit = d; weiteste = v; }
             }
-            mitte /= ecken.Length;
-
             _muendungLokal = weiteste;
-            _laufLokal = (weiteste - mitte).normalized;
+
             _gemessen = true;
 
             Debug.Log("[Rio] Muendung gefunden: "

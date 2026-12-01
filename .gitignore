@@ -79,3 +79,10 @@ desktop.ini
 # Pythons Zwischenstand gehoert nicht ins Repo
 __pycache__/
 *.pyc
+
+# Zwischenstand aus figur_bauen.py. Die Datei ist ein Rohkoerper ohne
+# Skelett, aus dem nur in Blender weitergearbeitet wird; ins Spiel geht
+# figur.fbx. Unity scheitert ausserdem beim Einlesen (GLTFast), und ein
+# kaputtes Importergebnis im Repo hilft niemandem.
+/Assets/RioFigur/Modelle/figur_basis.glb
+/Assets/RioFigur/Modelle/figur_basis.glb.meta

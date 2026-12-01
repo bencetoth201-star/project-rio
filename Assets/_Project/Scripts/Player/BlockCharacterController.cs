@@ -32,9 +32,18 @@ namespace Rio.Player
         // weit sie dabei kommt; er traegt die Werte in die Szene ein,
         // nicht hierher. Wer eine Animation austauscht, laesst ihn
         // laufen und schreibt die Zahlen hier nach.
-        public float walkSpeed = 1.75f;     // Gehen,       1,13 s Zyklus
-        public float sprintSpeed = 4.65f;   // Sprinten,    0,70 s Zyklus
-        public float crouchSpeed = 1.56f;   // Hockengang,  1,03 s Zyklus
+        // Gemessen am 01.12.2026, nachdem Gehen.fbx ausgetauscht wurde:
+        // drin lag nicht der Gehzyklus, sondern "Walking While Texting".
+        //
+        // Der neue Clip ("Unarmed Walk Forward") reist mit 1,06 m/s und
+        // ist damit ein Schlendern. Deshalb laeuft er im Controller mit
+        // RateGehen = 1,60 schneller ab, und das Gehtempo ist genau sein
+        // Reisetempo mal dieser Rate. Die beiden Zahlen gehoeren
+        // zusammen: wer eine aendert, ohne die andere nachzuziehen,
+        // laesst die Fuesse ueber den Boden rutschen.
+        public float walkSpeed = 1.70f;     // Gehen,       1,06 m/s x 1,60
+        public float sprintSpeed = 4.40f;   // Sprinten,    0,70 s Zyklus
+        public float crouchSpeed = 1.43f;   // Hockengang,  1,03 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
 

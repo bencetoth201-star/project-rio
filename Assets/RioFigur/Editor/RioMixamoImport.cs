@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -31,6 +32,33 @@ namespace Rio.Figur.Editor
     public class RioMixamoImport : AssetPostprocessor
     {
         public const string Ordner = "Assets/RioFigur/Animationen/Mixamo/";
+
+        /// <summary>
+        /// Mixamos eigenes Skelett in T-Haltung, als Bezug fuer alle
+        /// anderen Dateien.
+        ///
+        /// Warum das noetig ist: eine Mixamo-Datei ohne Haut hat keine
+        /// Bindelage. Als Ruhelage steht in ihr das erste Bild der
+        /// eigenen Animation - bei "Gehen" also ein Schritt mitten im
+        /// Gang, bei "WaffeZielen" ein Anschlag. Unity eicht den
+        /// Humanoid-Avatar auf die Ruhelage und haelt sie fuer die
+        /// Nullhaltung. Jede Pose kam danach um die Differenz zur
+        /// wirklichen T-Haltung verdreht heraus: die Arme spreizten weit
+        /// vom Koerper ab, die Pistole zeigte quer statt nach vorne.
+        /// Gemessen waren es bis zu 103 Grad Abweichung am Oberarm.
+        ///
+        /// Diese eine Datei ist Mixamos "Standard T-Pose". Ihr erstes
+        /// Bild ist die T-Haltung, ihr Avatar stimmt also. Alle anderen
+        /// Dateien uebernehmen ihn, statt sich einen eigenen zu bauen.
+        /// Das darf man: das Skelett ist in allen Dateien dasselbe, die
+        /// Ansatzstellen der Knochen stimmen auf den Millimeter ueberein
+        /// - nur die Drehungen unterscheiden sich, und genau die sind
+        /// die Animation.
+        ///
+        /// Sie liegt im Unterordner, damit die Suche nach Clips sie
+        /// nicht aufliest: sie ist keine Animation, sie ist das Mass.
+        /// </summary>
+        public const string RigPfad = Ordner + "Rig/MixamoRig.fbx";
 
         /// <summary>
         /// Die Figur, auf der gemessen wird. Es muss dieselbe sein, die
@@ -67,7 +95,35 @@ namespace Rio.Figur.Editor
         static void ModellRegeln(ModelImporter imp)
         {
             imp.animationType = ModelImporterAnimationType.Human;
-            imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+
+            string pfad = imp.assetPath.Replace(Path.DirectorySeparatorChar, '/');
+            if (pfad == RigPfad)
+            {
+                // Das Rig selbst steht in T-Haltung und ist damit sein
+                // eigener Bezug.
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            }
+            else
+            {
+                var rig = AssetDatabase.LoadAllAssetsAtPath(RigPfad)
+                    .OfType<Avatar>().FirstOrDefault();
+                if (rig != null)
+                {
+                    imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                    imp.sourceAvatar = rig;
+                }
+                else
+                {
+                    // Nur beim allerersten Import, bevor das Rig selbst
+                    // eingelesen ist. Danach holt es "Mixamo neu
+                    // einstellen" nach - ohne Warnung faende man den
+                    // Fehler erst wieder an verdrehten Armen im Spiel.
+                    imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    Debug.LogWarning("[Rio] " + RigPfad + " fehlt noch, "
+                        + pfad + " baut sich einen eigenen Avatar. "
+                        + "Danach \"Tools / Rio / Mixamo neu einstellen\".");
+                }
+            }
 
             // Mixamo liefert "Without Skin", also kein Gitter und keine
             // Materialien. Trotzdem ausschalten: sonst legt Unity fuer
@@ -172,6 +228,20 @@ namespace Rio.Figur.Editor
                 return;
             }
 
+            // Das Rig zuerst, und ausserhalb der Sammelbearbeitung.
+            // Innerhalb haelt Unity jeden Import zurueck; der Avatar des
+            // Rigs waere dann noch nicht da, wenn die uebrigen Dateien
+            // ihn sich holen wollen.
+            var rigImp = AssetImporter.GetAtPath(RigPfad) as ModelImporter;
+            if (rigImp == null)
+            {
+                Debug.LogError("[Rio] " + RigPfad + " fehlt. Ohne das "
+                    + "Referenz-Rig stehen alle Mixamo-Posen schief.");
+                return;
+            }
+            ModellRegeln(rigImp);
+            rigImp.SaveAndReimport();
+
             int getan = 0;
             AssetDatabase.StartAssetEditing();
             try
@@ -207,7 +277,14 @@ namespace Rio.Figur.Editor
             float gehen, sprinten, ducken;
             try
             {
-                gehen = Tempo("Gehen", go);
+                // Der Gehzyklus laeuft im Controller schneller ab,
+                // als er aufgenommen wurde. Gemessen wird das rohe
+                // Reisetempo des Clips; was die Steuerung schieben
+                // muss, ist dieses Tempo mal der Rate. Ohne das
+                // traegt dieser Punkt bei jedem Lauf wieder die
+                // langsame Zahl ein, und die Fuesse rutschen.
+                gehen = Tempo("Gehen", go)
+                      * RioFigurController.RateGehen;
                 sprinten = Tempo("Sprinten", go);
                 ducken = Tempo("DuckenGehen", go);
             }
@@ -217,7 +294,8 @@ namespace Rio.Figur.Editor
             }
 
             var zeilen = new List<string>();
-            zeilen.Add(Zeile("Gehen", gehen));
+            zeilen.Add(Zeile("Gehen", gehen) + "  (Clip x "
+                     + RioFigurController.RateGehen.ToString("F2") + ")");
             zeilen.Add(Zeile("Sprinten", sprinten));
             zeilen.Add(Zeile("DuckenGehen", ducken));
 

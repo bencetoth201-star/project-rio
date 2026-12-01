@@ -46,7 +46,7 @@ Wer eine Animation austauscht, behaelt also einfach den Dateinamen.
 | Dateiname | Mixamo | Anmerkung |
 |---|---|---|
 | `Stehen.fbx` | *Breathing Idle* | ruhiges Atmen im Stand |
-| `Gehen.fbx` | *Walking Forwards* | schlichter Gehzyklus |
+| `Gehen.fbx` | *Unarmed Walk Forward* | schlichter Gehzyklus, 1,06 m/s. **Am 01.12.2026 ausgetauscht**, siehe unten |
 | `Sprinten.fbx` | *Running Forward Quickly* | schlichter Laufzyklus |
 | `Springen.fbx` | *Jumping And Landing In Place* | Absprung und Landung in einem |
 | `Ducken.fbx` | *Crouch Idle* | die zweite der beiden gleichnamigen; die erste heisst intern *Crouch Torch Idle* und haelt eine Fackel |
@@ -72,6 +72,42 @@ walk`, `pistol run` und so weiter.
 | `WaffeZiehen.fbx` | *Quickly Grabbing A Pistol On The Floor And Taking Aim* | **greift vom Boden**, siehe unten |
 
 Das sind **17 Dateien**.
+
+### Zu `Gehen.fbx`: einmal falsch heruntergeladen
+
+Bis zum 01.12.2026 lag hier die falsche Animation. Im Spiel hing der
+rechte Arm waagrecht in der Luft und bewegte sich nicht mit. Gemessen
+auf **Mixamos eigenem Skelett** - also ohne unsere Figur im Spiel -
+stand der rechte Oberarm ueber den ganzen Zyklus bei 72 bis 80 Grad
+gegen die Senkrechte:
+
+| t | links | rechts |
+|---|---|---|
+| 0,00 | 43,0 | **74,7** |
+| 0,23 | 42,4 | **79,5** |
+| 0,45 | 44,9 | **71,9** |
+| 0,68 | 40,4 | **79,4** |
+
+Damit war klar: das Retargeting war in Ordnung, die Datei war es nicht.
+Was drin lag, war aller Wahrscheinlichkeit nach *Walking While Texting*
+(Mixamo-Beschreibung: *Male Walking While Texting On A Smartphone*) -
+die Figur haelt ein Handy vor sich, und genau so sah es auch aus.
+
+Ersetzt durch *Unarmed Walk Forward* (Beschreibung: *Walking Forward*),
+41 Bilder. Danach pendelt der Oberarm zwischen 18 und 37 Grad, also ein
+echter Gehzyklus.
+
+**Daraus die Lehre:** nach jedem Austausch einer Animation nachmessen,
+nicht nur hinsehen. Das Skript dafuer vergleicht denselben Clip auf
+Mixamos Rig und auf unserer Figur in Weltkoordinaten; liegen beide
+beieinander und sieht es trotzdem falsch aus, ist die Datei schuld.
+Das Mixamo-Rig dafuer liegt in `Rig/MixamoRig.fbx`.
+
+Mit dem neuen Clip ist das Gehtempo von 1,75 auf **1,06 m/s**
+gefallen - der neue Schritt ist gemuetlicher. Eingetragen ist das in
+`BlockCharacterController.cs`. Wer zuegiger gehen will, nimmt einen
+anderen Clip; den Wert einfach hochzudrehen laesst die Fuesse
+rutschen.
 
 ### Zu `WaffeLinks` und `WaffeRechts`
 
@@ -120,9 +156,18 @@ Clip besser als die Ebenenmischung.
    2,17 und 5,94 m/s stammen aus den Blender-Animationen und gelten
    dann nicht mehr.
 3. `Tools / Rio / Figur-Controller bauen` baut den Animator neu.
-4. Die Pistole muss neu in die Hand eingepasst werden: sie ist auf
-   unsere eigene Zielhaltung kalibriert und sitzt bei einer fremden
-   Handhaltung erst einmal schief.
+4. Die Pistole ist seit dem 01.12.2026 neu eingepasst. Sie wird
+   jetzt in der RUHELAGE in die Hand gelegt, mit Richtungen, die an
+   Mixamos Zielhaltung gemessen sind: dort zeigt der Lauf geradeaus
+   und die Waffe steht aufrecht. Die Zahlen stehen in
+   `Tools/blender/figur_waffen.py` bei `LAUF_RUHE`.
+
+   Wer sie neu messen will, passe auf die Laufachse auf. Die
+   Hauptachse der Ecken ist beim Pistolengitter **22 Grad** gegen den
+   Lauf verdreht, weil der Griff schwer nach unten haengt, und die
+   weiteste Ecke vom Schwerpunkt ist der Griffboden, nicht die
+   Muendung. Richtig ist die laengste Achse des Huellquaders im
+   eigenen System der Waffe - das rechnet `figur_waffen.masse()`.
 
 ## Rechtliches
 

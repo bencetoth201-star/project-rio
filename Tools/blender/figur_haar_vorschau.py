@@ -22,6 +22,7 @@ ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..", "Screenshots"))
 
 # Welche Kombinationen zeigen
 PROBEN = [
+    ("wuschel", ["Haar_Wuschel"]),
     ("kurz", ["Haar_Kurz"]),
     ("fade", ["Haar_Fade", "Bart_Stoppel"]),
     ("locs", ["Haar_Locs", "Bart_Voll"]),
