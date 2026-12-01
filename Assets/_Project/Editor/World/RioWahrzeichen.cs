@@ -109,6 +109,8 @@ namespace Rio.WorldGen
             public float Hoehe;
             public float Rand = 24f;
             public bool Stempeln = true;
+            /// <summary>Wie stark die Ebnen-Flaechen gegen Strassenkacheln daneben zaehlen (Bruecke: hoch, sonst liegt Gelaende auf der Fahrbahn).</summary>
+            public float EbnenGewicht = 1f;
             public readonly List<Teil> Teile = new List<Teil>();
             /// <summary>Gesperrte Flaechen: keine Strassen, keine Haeuser.</summary>
             public readonly List<Flaeche> Sperre = new List<Flaeche>();
@@ -139,6 +141,18 @@ namespace Rio.WorldGen
         {
             if (_liste == null) return false;
             foreach (var f in _sperren) if (f.Enthaelt(p, rand)) return true;
+            return false;
+        }
+
+        /// <summary>Wie <see cref="Belegt"/>, aber ohne die Flaechen eines Eintrags (die Bruecke prueft gegen alles ausser sich selbst).</summary>
+        public static bool BelegtAusser(Vector2 p, float rand, string ausser)
+        {
+            if (_liste == null) return false;
+            foreach (var e in _liste)
+            {
+                if (e.Name == ausser) continue;
+                foreach (var f in e.Sperre) if (f.Enthaelt(p, rand)) return true;
+            }
             return false;
         }
 
@@ -705,14 +719,14 @@ namespace Rio.WorldGen
         public static void BrueckeEintragen(RioBrueckeBauer.Weltbau wb)
         {
             if (_liste == null || wb == null) return;
-            var e = new Eintrag { Name = "Bruecke_Rio_Niteroi", Pos = Vector2.zero, Yaw = 0f, Hoehe = 0f, Stempeln = false };
+            var e = new Eintrag { Name = RioBrueckeBauer.EintragName, Pos = Vector2.zero, Yaw = 0f, Hoehe = 0f, Stempeln = false, EbnenGewicht = 6f };
             // Keine Teile: das Modell setzt RioBrueckeBauer.InSzene direkt als Meshes
             _nurHaeuser.Clear();
             foreach (var (mitte, groesse, yaw, hoehe, sperren) in wb.Flaechen)
             {
                 var f = new Flaeche(mitte, groesse, yaw);
                 if (sperren) e.Sperre.Add(f); else _nurHaeuser.Add(f);
-                e.Ebnen.Add((f, hoehe + 0.05f, 30f));      // Stempeln zieht 0,05 m ab
+                e.Ebnen.Add((f, hoehe + 0.05f, 12f));      // Stempeln zieht 0,05 m ab; schmaler Rand, sonst hebt das Nachbarstueck das Gelaende ueber die Fahrbahn
             }
             _liste.Add(e);
             _sperren.AddRange(e.Sperre);
@@ -741,7 +755,7 @@ namespace Rio.WorldGen
                     foreach (var f in e.Sperre)
                         t.Stempeln(f.Mitte, f.Groesse, f.Yaw, e.Hoehe - 0.05f, e.Rand);
                 foreach (var (f, h, rand) in e.Ebnen)
-                    t.Stempeln(f.Mitte, f.Groesse, f.Yaw, h - 0.05f, rand);
+                    t.Stempeln(f.Mitte, f.Groesse, f.Yaw, h - 0.05f, rand, e.EbnenGewicht);
             }
         }
 

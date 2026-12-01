@@ -417,7 +417,12 @@ namespace Rio.WorldGen
         /// dagegen fast immer eines genau, und dann passen die Anker ohne
         /// Luecke.
         /// </summary>
-        List<Andockstelle> Andockstellen(int di, Vector2 herkunft, HashSet<long> belegt, bool rua)
+        /// <param name="nah">
+        /// Fuer Anschluesse mitten im Viertel (Stadtautobahn): jede freie Seite
+        /// im Umkreis von <see cref="NahRadius"/> zaehlt, auch wenn sie nicht
+        /// vom Viertel weg zeigt - sonst landet die Suche am fernen Viertelrand.
+        /// </param>
+        List<Andockstelle> Andockstellen(int di, Vector2 herkunft, HashSet<long> belegt, bool rua, bool nah = false)
         {
             var liste = new List<Andockstelle>();
             if (!_gitter.TryGetValue(di, out var gitter)) return liste;
@@ -430,6 +435,7 @@ namespace Rio.WorldGen
                 var kn = _k[k];
                 if (kn.viertel == -2) continue;
                 if (Grad(k) == 0 || Grad(k) >= 4) continue;
+                if (nah && (kn.p - herkunft).sqrMagnitude > NahRadius * NahRadius) continue;
 
                 for (int r = 0; r < 4; r++)
                 {
@@ -438,7 +444,7 @@ namespace Rio.WorldGen
 
                     var dir = LokalZuWelt(kn.yaw, r);
                     // Nach draussen heisst: weg von der Viertelmitte
-                    if (Vector2.Dot(dir, (kn.p - mitte).normalized) < 0.25f) continue;
+                    if (!nah && Vector2.Dot(dir, (kn.p - mitte).normalized) < 0.25f) continue;
                     // und grob in Richtung der Herkunft
                     if (Vector2.Dot(dir, (herkunft - kn.p).normalized) < 0f) continue;
 
@@ -1653,9 +1659,12 @@ namespace Rio.WorldGen
                 reihenfolge.Sort((a, b) =>
                     Vector2.Distance(p2, RioDistricts.All[a].Center).CompareTo(
                     Vector2.Distance(p2, RioDistricts.All[b].Center)));
+                // Erst kurze Wege zu freien Strassenenden in der Naehe (Anschluesse
+                // mitten in der Stadt), dann wie zwischen Vierteln ueber den Rand.
                 bool ok = false;
-                for (int v = 0; v < reihenfolge.Count && !ok; v++)
-                    ok = AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida);
+                for (int modus = 0; modus < 2 && !ok; modus++)
+                    for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                        ok = AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida, modus == 0);
 
                 // Avenida-Teile sind steif: findet sich keine Kette, erst auf
                 // eine Rua uebergehen und mit den beweglicheren Rua-Teilen suchen.
@@ -1666,10 +1675,26 @@ namespace Rio.WorldGen
                     if (Lege(RioModelCatalog.AvenidaRuaUebergang, "Anschluss_Avenida_S", pos, yaw, ziel, ref rp, ref ry, false))
                     {
                         Merken(ziel);
-                        for (int v = 0; v < reihenfolge.Count && !ok; v++)
-                            ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true);
+                        for (int modus = 0; modus < 2 && !ok; modus++)
+                            for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                                ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true, modus == 0);
                         if (!ok) ziel.RemoveRange(vorher, ziel.Count - vorher);
                     }
+                }
+                // Rua ohne Treffer: ein bis drei gerade Stuecke nach aussen vorlegen und neu suchen
+                if (!ok && !avenida)
+                {
+                    int vorher = ziel.Count;
+                    Vector3 rp = pos; float ry = yaw;
+                    for (int n = 0; n < 3 && !ok; n++)
+                    {
+                        if (!Lege(RioModelCatalog.RoadStraight, "Anschluss_Rua_S", rp, ry, ziel, ref rp, ref ry, false)) break;
+                        Merken(ziel);
+                        for (int modus = 0; modus < 2 && !ok; modus++)
+                            for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                                ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true, modus == 0);
+                    }
+                    if (!ok) ziel.RemoveRange(vorher, ziel.Count - vorher);
                 }
                 if (ok) BrueckeModellAngebunden++;
                 else
@@ -1683,12 +1708,15 @@ namespace Rio.WorldGen
 
         public readonly List<string> BrueckeModellFehler = new List<string>();
 
+        /// <summary>Suchradius fuer Anschluesse mitten im Viertel.</summary>
+        public const float NahRadius = 160f;
+
         bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
-                            List<RioHouseWorld.Placement> ziel, bool rua = true)
+                            List<RioHouseWorld.Placement> ziel, bool rua = true, bool nah = false)
         {
             var teile = rua ? RuaTeile : AvenidaTeile;
             var start = new Andockstelle { knoten = -1, richtung = -1, pivot = pos, yaw = yaw, pose = pos, poseYaw = yaw };
-            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua);
+            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua, nah);
             if (ziele.Count == 0) return false;
 
             var raster = new Dictionary<long, List<int>>(ziele.Count * 2);

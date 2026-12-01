@@ -248,7 +248,7 @@ namespace Rio.WorldGen
         /// soll. <paramref name="rand"/> ist der Streifen aussen herum, in dem
         /// das Gelaende weich in seine eigene Hoehe zurueckgeht.
         /// </summary>
-        public void Stempeln(Vector2 mitte, Vector2 groesse, float yaw, float h, float rand)
+        public void Stempeln(Vector2 mitte, Vector2 groesse, float yaw, float h, float rand, float gewicht = 1f)
         {
             if (_soll == null) return;
 
@@ -283,8 +283,8 @@ namespace Rio.WorldGen
                 if (w <= 0f) continue;
 
                 int i = ix * CountZ + iz;
-                _soll[i] += h * w;
-                _sollGewicht[i] += w;
+                _soll[i] += h * w * gewicht;
+                _sollGewicht[i] += w * gewicht;
             }
         }
 
