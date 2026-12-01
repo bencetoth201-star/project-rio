@@ -113,11 +113,32 @@ rutschen.
 
 Im Paket heissen die beiden Seitwaertsschritte `pistol strafe` und
 `pistol strafe (2)`, und nichts daran sagt, welche nach links geht.
-Vergeben sind die Namen vorlaeufig in dieser Reihenfolge. Pruefen laesst
-sich das an der Richtung, in die der Clip reist:
-`Tools / Rio / Mixamo-Tempo messen` liest `averageSpeed` aus, und dessen
-x-Anteil ist bei einem Linksschritt negativ. Stimmt es nicht, tauscht man
-die beiden Dateien.
+Vergeben waren die Namen vorlaeufig in dieser Reihenfolge.
+
+**Am 01.12.2026 nachgemessen: sie stimmen.** Gemessen wurde nicht
+`averageSpeed`, sondern die Strecke, die die Wurzel im Clip
+tatsaechlich zuruecklegt (die Figur steht dabei auf +Z blickend im
+Ursprung):
+
+| Clip | Richtung | Tempo | Zyklus |
+|---|---|---|---|
+| `WaffeGehen` | (0, +1) vorwaerts | 2,69 m/s | 0,80 s |
+| `WaffeRueckwaerts` | (0, -1) rueckwaerts | 1,48 m/s | 1,03 s |
+| `WaffeLinks` | (-1, 0) nach links | 2,27 m/s | 0,57 s |
+| `WaffeRechts` | (+1, 0) nach rechts | 2,55 m/s | 0,60 s |
+
+Die vier haengen seit demselben Tag im Zustand `Zielen` der
+Waffenebene, als Mischbaum ueber `Seitwaerts` und `Vorwaerts`. Ihr
+Reisetempo spielt dabei keine Rolle - die Ebene nimmt nur den
+Oberkoerper, die Beine kommen aus der Grundebene. Ihre **Zykluslaenge**
+spielt eine: jeder Clip laeuft so schnell, dass sein Zyklus genauso
+lange dauert wie der Gehzyklus unten. Der Animator rechnet das aus den
+Cliplaengen selbst aus, es steht keine Zahl im Code.
+
+Eine Unschoenheit bleibt: in `WaffeLinks` haelt Mixamo die Waffenhand
+13 cm tiefer als in den anderen dreien (1,33 m gegen 1,45 bis 1,48 m
+im Mittel). Beim Seitwaertslaufen nach links sinkt die Waffe also
+etwas ab. Die Richtung stimmt trotzdem, dafuer sorgt die Zielneigung.
 
 ### Zu `WaffeZiehen`
 

@@ -53,7 +53,9 @@ namespace Rio.Figur.Editor
             foreach (var n in new[] { "Stehen", "Gehen", "Sprinten", "Springen",
                                       "Ducken", "DuckenGehen",
                                       "WaffeHalten", "WaffeZielen", "WaffeNachladen",
-                                      "WaffeSchiessen", "WaffeSchiessenHueft" })
+                                      "WaffeSchiessen", "WaffeSchiessenHueft",
+                                      "WaffeGehen", "WaffeRueckwaerts",
+                                      "WaffeLinks", "WaffeRechts" })
             {
                 if (clips.ContainsKey(n)) continue;
                 Debug.LogError($"[Rio] Clip '{n}' fehlt in {Modell}. Erst den "
@@ -67,6 +69,13 @@ namespace Rio.Figur.Editor
             ac.AddParameter("Boden", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Geduckt", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Zielen", AnimatorControllerParameterType.Bool);
+            // Die Laufrichtung im Bezug der Figur, auf das Gehtempo
+            // bezogen: 1 ist volle Fahrt voraus, -1 rueckwaerts, und
+            // Seitwaerts entsprechend nach rechts und links. Nur im
+            // Anschlag gebraucht - dort laeuft die Figur seit- und
+            // rueckwaerts, waehrend sie nach vorne schaut.
+            ac.AddParameter("Vorwaerts", AnimatorControllerParameterType.Float);
+            ac.AddParameter("Seitwaerts", AnimatorControllerParameterType.Float);
             ac.AddParameter("Nachladen", AnimatorControllerParameterType.Trigger);
             ac.AddParameter("Schiessen", AnimatorControllerParameterType.Trigger);
 
@@ -119,7 +128,7 @@ namespace Rio.Figur.Editor
             Debug.Log("[Rio] Figur-Controller gebaut: 3 Zustaende, Schwellen "
                     + $"{TempoGehen} und {TempoSprint} m/s. "
                     + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks mit Halten, Zielen "
-                    + "und Nachladen.");
+                    + "und Nachladen. Das Zielen mischt jetzt ueber vier Richtungen.");
         }
 
         /// <summary>
@@ -219,10 +228,12 @@ namespace Rio.Figur.Editor
             };
             AssetDatabase.AddObjectToAsset(sm, ac);
 
+            var zielbaum = Zielbaum(ac, clips, name + "Zielen");
+
             var halten = sm.AddState("Halten");
             halten.motion = clips["WaffeHalten"];
             var zielen = sm.AddState("Zielen");
-            zielen.motion = clips["WaffeZielen"];
+            zielen.motion = zielbaum;
             var laden = sm.AddState("Nachladen");
             laden.motion = clips["WaffeNachladen"];
             sm.defaultState = halten;
@@ -268,8 +279,13 @@ namespace Rio.Figur.Editor
             // Schlag nach oben, der in zwei Zehnteln abklingt. Fuer
             // eine Pistole ist das ohnehin das Richtige; ein Clip
             // waere dafuer zu traege.
+            //
+            // Der Schuss aus dem Anschlag nimmt denselben Mischbaum wie
+            // das Zielen. Mit dem einzelnen Standclip sprang die Figur
+            // beim Abdruecken in den Stand zurueck, auch wenn sie gerade
+            // seitwaerts lief.
             var schuss = sm.AddState("Schiessen");
-            schuss.motion = clips["WaffeZielen"];
+            schuss.motion = zielbaum;
             var hueftschuss = sm.AddState("SchiessenHueft");
             hueftschuss.motion = clips["WaffeHalten"];
 
@@ -297,6 +313,83 @@ namespace Rio.Figur.Editor
             }
 
             return sm;
+        }
+
+        /// <summary>
+        /// Der Oberkoerper im Anschlag, nach Laufrichtung gemischt.
+        ///
+        /// Vorher stand hier ein einziger Clip: die Figur zielte immer
+        /// so, als stuende sie still. Lief sie seitwaerts, schoben die
+        /// Beine sie zur Seite, waehrend der Oberkoerper in der
+        /// Standhaltung verharrte - von aussen sah es aus, als gleite
+        /// eine Statue ueber die Strasse.
+        ///
+        /// Fuenf Clips, vier Richtungen und die Mitte. Gemischt wird
+        /// ueber Vorwaerts und Seitwaerts, beide auf das Gehtempo
+        /// bezogen. Bei Tempo null steht beides auf 0, und uebrig bleibt
+        /// genau der alte Standclip.
+        ///
+        /// FreeformDirectional2D und nicht Simple: Simple verlangt
+        /// hoechstens einen Clip je Richtung und verteilt alles
+        /// gleichmaessig im Kreis. Freeform nimmt die Mitte als eigenen
+        /// Punkt, und genau die brauchen wir - zwischen Stehen und
+        /// Gehen soll weich geblendet werden, nicht umgeschaltet.
+        ///
+        /// Die Abspielraten sind gerechnet, nicht gewaehlt: jeder Clip
+        /// laeuft so, dass sein Zyklus genauso lange dauert wie der
+        /// Gehzyklus der Grundebene bei Gehtempo. Das muss sein, weil
+        /// die Beine aus der Grundebene kommen und der Oberkoerper von
+        /// hier. Dauern die Zyklen verschieden lang, wandert der
+        /// Oberkoerper gegen die Schritte - die Figur wippt gegen ihre
+        /// eigenen Beine. Wer einen Clip austauscht, braucht nichts
+        /// nachzutragen; die Rate faellt aus seiner Laenge.
+        ///
+        /// Was dabei nicht stimmt und auch nicht zu beheben ist, solange
+        /// die Beine aus einer Ebene kommen, die von der Richtung nichts
+        /// weiss: die Beine laufen immer vorwaerts. Wer seitwaerts
+        /// zielt, bewegt den Oberkoerper seitwaerts und die Beine
+        /// geradeaus. Dafuer braeuchte auch die Grundebene einen
+        /// Richtungsbaum - das ist ein eigener Umbau.
+        /// </summary>
+        static BlendTree Zielbaum(AnimatorController ac,
+                                  Dictionary<string, AnimationClip> clips,
+                                  string name)
+        {
+            var bt = new BlendTree
+            {
+                name = name,
+                blendType = BlendTreeType.FreeformDirectional2D,
+                blendParameter = "Seitwaerts",
+                blendParameterY = "Vorwaerts",
+            };
+            AssetDatabase.AddObjectToAsset(bt, ac);
+
+            // So lange dauert ein Gehzyklus der Grundebene, wenn die
+            // Figur im Anschlag laeuft.
+            float zyklus = clips["Gehen"].length / RateGehen;
+
+            var teile = new (string clip, Vector2 wo)[]
+            {
+                ("WaffeZielen",      new Vector2( 0f,  0f)),
+                ("WaffeGehen",       new Vector2( 0f,  1f)),
+                ("WaffeRueckwaerts", new Vector2( 0f, -1f)),
+                ("WaffeRechts",      new Vector2( 1f,  0f)),
+                ("WaffeLinks",       new Vector2(-1f,  0f)),
+            };
+            foreach (var t in teile) bt.AddChild(clips[t.clip], t.wo);
+
+            var kinder = bt.children;
+            for (int i = 0; i < kinder.Length; i++)
+            {
+                kinder[i].position = teile[i].wo;
+                // Der Standclip behaelt sein Tempo: er hat keinen
+                // Schritt, den man treffen koennte.
+                kinder[i].timeScale = teile[i].wo == Vector2.zero
+                    ? 1f
+                    : clips[teile[i].clip].length / zyklus;
+            }
+            bt.children = kinder;
+            return bt;
         }
 
         /// <summary>

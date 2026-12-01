@@ -45,10 +45,14 @@ namespace Rio.Figur
         float _absenkung;
         float _absenkAenderung;
         bool _geduckt;
+        Vector2 _richtung;
+        Vector2 _richtungAenderung;
 
         static readonly int ParamTempo = Animator.StringToHash("Tempo");
         static readonly int ParamBoden = Animator.StringToHash("Boden");
         static readonly int ParamGeduckt = Animator.StringToHash("Geduckt");
+        static readonly int ParamVorwaerts = Animator.StringToHash("Vorwaerts");
+        static readonly int ParamSeitwaerts = Animator.StringToHash("Seitwaerts");
 
         void Awake()
         {
@@ -80,11 +84,43 @@ namespace Rio.Figur
             // Steuerung nichts davon wusste.
             if (_steuerung != null) _geduckt = _steuerung.Geduckt;
 
+            Richtung(waagerecht);
+
             animator.SetFloat(ParamTempo, _tempo);
             animator.SetBool(ParamBoden, _cc.isGrounded);
             animator.SetBool(ParamGeduckt, _geduckt);
+            animator.SetFloat(ParamSeitwaerts, _richtung.x);
+            animator.SetFloat(ParamVorwaerts, _richtung.y);
 
             Absenken();
+        }
+
+        /// <summary>
+        /// In welche Richtung die Figur laeuft, aus ihrer eigenen Sicht.
+        ///
+        /// Gebraucht wird das nur im Anschlag. Dort schaut die Figur
+        /// dorthin, wo die Kamera schaut, und laeuft seitwaerts und
+        /// rueckwaerts dazu - der Oberkoerper muss also wissen, wohin es
+        /// geht, nicht nur wie schnell. Ohne das zielte sie beim
+        /// Seitwaertslaufen in der Standhaltung weiter.
+        ///
+        /// Bezugsgroesse ist das Gehtempo, nicht das Sprinttempo: im
+        /// Anschlag wird nicht gesprintet, also ist Gehtempo hier volle
+        /// Fahrt und der Wert erreicht seine 1.
+        ///
+        /// Geglaettet wird aus demselben Grund wie beim Tempo: die rohe
+        /// Geschwindigkeit des CharacterControllers springt, und ein
+        /// springender Mischwert laesst den Oberkoerper zucken.
+        /// </summary>
+        void Richtung(Vector3 waagerecht)
+        {
+            float bezug = _steuerung != null ? _steuerung.walkSpeed : 1.7f;
+            Vector3 eigen = transform.InverseTransformDirection(waagerecht)
+                          / Mathf.Max(bezug, 0.01f);
+            var ziel = new Vector2(Mathf.Clamp(eigen.x, -1f, 1f),
+                                   Mathf.Clamp(eigen.z, -1f, 1f));
+            _richtung = Vector2.SmoothDamp(_richtung, ziel,
+                                           ref _richtungAenderung, glaettung);
         }
 
         /// <summary>
