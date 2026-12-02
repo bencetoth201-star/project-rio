@@ -134,15 +134,16 @@ namespace Rio.WorldGen
         //
         // Im Norden endet Rio an der Linie y = 452: dort ist auf der Skizze
         // eine Bucht, in der Welt freies Land. Nur der Hafenbereich (Porto)
-        // ragt darueber hinaus. Im Westen gehoert Zona Oeste bis zur Kueste dazu.
+        // ragt darueber hinaus. Im Westen endet die Stadt bei x = 470 - der
+        // Streifen zwischen den beiden Huegeln an der Westkueste bleibt frei.
         // ------------------------------------------------------------------
 
         public static readonly float[,] StadtRioPx =
         {
             {440,400},{545,395},{555,452},{630,452},{700,452},{760,455},
             {805,520},{800,600},{790,650},{770,695},{735,722},{690,730},{640,705},
-            {600,690},{570,650},{520,645},{495,660},{450,700},{400,690},{385,600},
-            {395,520},{425,470}
+            {600,690},{570,650},{520,645},{500,662},{483,652},{473,625},{468,585},
+            {466,545},{461,505},{446,468}
         };
 
         public static readonly float[,] StadtNiteroiPx =
@@ -153,13 +154,32 @@ namespace Rio.WorldGen
 
         static Vector2[][] _stadt;
 
-        /// <summary>Liegt der Punkt in einem der beiden Stadtgebiete?</summary>
+        /// <summary>
+        /// Liegt der Punkt in einem der beiden Stadtgebiete?
+        ///
+        /// Der Umriss wird vorher verwirbelt: der Punkt wird um bis zu rund
+        /// 90 m verschoben, gross- und kleinwellig. So laeuft der Stadtrand
+        /// nicht als gerade Linie mit Ecken ins Feld, sondern franst aus wie
+        /// eine echte Stadtgrenze - mal eine Bucht, mal ein Auslaeufer.
+        /// </summary>
         public static bool InStadt(Vector2 p)
         {
             if (_stadt == null) _stadt = new[] { ToWorld(StadtRioPx), ToWorld(StadtNiteroiPx) };
+            var q = p + Wirbel(p);
             foreach (var poly in _stadt)
-                if (InPolygon(p, poly)) return true;
+                if (InPolygon(q, poly)) return true;
             return false;
+        }
+
+        public static Vector2 Wirbel(Vector2 p)
+        {
+            float gx = Mathf.PerlinNoise(p.x * 0.0035f + 3.1f, p.y * 0.0035f + 7.7f) - 0.5f;
+            float gz = Mathf.PerlinNoise(p.x * 0.0035f + 11.3f, p.y * 0.0035f + 1.9f) - 0.5f;
+            float fx = Mathf.PerlinNoise(p.x * 0.014f + 5.5f, p.y * 0.014f + 2.2f) - 0.5f;
+            float fz = Mathf.PerlinNoise(p.x * 0.014f + 8.8f, p.y * 0.014f + 4.4f) - 0.5f;
+            // Perlin liegt fast immer zwischen 0,3 und 0,7 - die Faktoren sind
+            // deshalb gross: das gibt im Mittel rund +-100 m und +-30 m
+            return new Vector2(gx, gz) * 500f + new Vector2(fx, fz) * 160f;
         }
 
         public static bool InPolygon(Vector2 p, Vector2[] poly)

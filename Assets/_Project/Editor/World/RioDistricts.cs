@@ -115,7 +115,7 @@ namespace Rio.WorldGen
             D("Ipanema",         Kind.Orla,      705, 712, 50, 30, -14f),   // 6
             D("Lagoa",           Kind.Nobre,     640, 672, 55, 40,   4f),   // 7
             D("Zona Oeste",      Kind.Bairro,    445, 600, 60, 100, -10f),  // 8
-            D("Jacarezinho",     Kind.Favela,    497, 565, 48, 85,  -8f),   // 9  Gang-Viertel
+            D("Jacarezinho",     Kind.Favela,    510, 565, 40, 85,  -8f),   // 9  Gang-Viertel, Westkante bei x 470
 
             // ---------------- Niteroi ----------------
             D("Centro Niteroi",  Kind.Centro,   1040, 460, 70, 58, -22f),   // 10
@@ -268,8 +268,11 @@ namespace Rio.WorldGen
         /// <summary>Liegt der Punkt in einem Gang-Viertel?</summary>
         public static bool InFavela(Vector2 p)
         {
+            // Mit demselben Wirbel wie der Stadtumriss, sonst bleibt die
+            // lange Seite der Ellipse als gerade Kante im Feld stehen
+            var q = p + RioWorldLayout.Wirbel(p);
             for (int i = 0; i < All.Length; i++)
-                if (All[i].Type == Kind.Favela && Norm(All[i], p) <= 1f) return true;
+                if (All[i].Type == Kind.Favela && Norm(All[i], q) <= 1f) return true;
             return false;
         }
 

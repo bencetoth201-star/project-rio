@@ -72,6 +72,13 @@ namespace Rio.WorldGen
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen planen...", 0.2f);
             RioWahrzeichen.Planen(terrain);
 
+            // Die Bruecke nach Niteroi: eigenes Modell auf das Hoehenfeld, ihr
+            // Korridor an Land wird wie ein Wahrzeichen gesperrt und eingeebnet.
+            EditorUtility.DisplayProgressBar("Rio", "Bruecke Rio-Niteroi...", 0.25f);
+            var bruecke = RioBrueckeBauer.ImWeltbau(terrain);
+            RioWahrzeichen.BrueckeEintragen(bruecke);
+            Debug.Log("[Rio] Bruecke: " + bruecke.Bericht.Trim().Replace("\n", " | "));
+
             EditorUtility.DisplayProgressBar("Rio", "Stadtflaechen suchen...", 0.3f);
             var planner = new RioHousePlanner(terrain);
             planner.BuildCityMask();
@@ -85,9 +92,11 @@ namespace Rio.WorldGen
             plan.HoehenAusGelaende();
             plan.AvenidasVerbinden(planner.PlacementList);
             plan.Schnellstrassen(planner.PlacementList);
-            // Die Bruecke nach Niteroi kommt spaeter als eigenes Modell.
-            // plan.Bruecke und plan.BrueckeAnbinden bleiben im Code, werden
-            // aber nicht mehr aufgerufen.
+            // Die alte Kachel-Bruecke (plan.Bruecke) ist durch das Modell ersetzt;
+            // seine Anschluesse dockt das Stadtnetz hier an.
+            plan.BrueckeModellAnbinden(bruecke.Enden, planner.PlacementList);
+            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen ({plan.DirektAngedockt} direkt am Strassenende, {plan.KettenUeberStrasse} Kettenstuecke ueber Stadtstrassen)"
+                      + (plan.BrueckeModellFehler.Count > 0 ? " - offen: " + string.Join("; ", plan.BrueckeModellFehler) : ""));
             plan.AufEinNetzReduzieren();
 
             // Erst jetzt die Hoehen festlegen - vorher ist das Netz nicht
@@ -101,6 +110,11 @@ namespace Rio.WorldGen
             // Was jetzt noch nirgends anschliesst, ist ein Stummel im Feld
             int splitter = RioStrassennetz.SplitterEntfernen(planner.PlacementList, 6);
 
+            // Gelaende sauber unter jede Kachel: kein Gras auf der Fahrbahn,
+            // keine schwebende Kachel. Vor den Haeusern - die stehen danach
+            // auf dem fertigen Gelaende.
+            string unterbauStrassen = RioUnterbau.StrassenUnterfangen(terrain, planner.PlacementList);
+
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen und Villen...", 0.5f);
             planner.PlaceVillas(rng);
             planner.PlaceSpecials(rng);
@@ -110,6 +124,11 @@ namespace Rio.WorldGen
 
             EditorUtility.DisplayProgressBar("Rio", "Favelas...", 0.7f);
             planner.PlaceFavelas(rng);
+            planner.AbgelegeneEntfernen();
+
+            // Jedes Haus auf den hoechsten Punkt seiner Grundflaeche, darunter
+            // ein Betonsockel: nichts steckt im Boden, nichts schwebt.
+            string unterbauHaeuser = RioUnterbau.HaeuserSockeln(terrain, planner.PlacementList);
 
             EditorUtility.DisplayProgressBar("Rio", "Gelaende vernetzen...", 0.78f);
             BuildTerrainMesh(terrain, b);
@@ -131,9 +150,13 @@ namespace Rio.WorldGen
             var houseWorld = RioHouseBaker.Bake(planner, root, MinX, MaxX, MinZ, MaxZ,
                                                 wallMats, roofMat, asphaltMat, out int lodObjects);
             SetupStreamer(root, houseWorld);
+            int sockelDreiecke = RioUnterbau.SockelInSzene(root, GetOrCreateMaterial(b.Sockel));
+            Debug.Log($"[Rio] Unterbau: {unterbauStrassen} | {unterbauHaeuser} | Sockel {sockelDreiecke:N0} Dreiecke");
 
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen setzen...", 0.98f);
             int wahrzeichen = RioWahrzeichen.Setzen(root, terrain);
+            var wzRoot = root != null ? root.transform.Find("Wahrzeichen") : null;
+            if (wzRoot != null) RioBrueckeBauer.InSzene(wzRoot);
             Debug.Log($"[Rio] Wahrzeichen: {RioWahrzeichen.Liste.Count} Orte, {wahrzeichen} Modelle gesetzt.");
             Debug.Log($"[Rio] Teilnetze: {plan.NetzBericht}");
 
@@ -147,7 +170,7 @@ namespace Rio.WorldGen
                       $"Gelaende {tris:N0} Dreiecke. " +
                       $"{plan} | {planner.Blocks:N0} Blocks mit " +
                       $"{planner.Houses:N0} Haeusern, {planner.Freiflaechen:N0} Plaetzen/Parks, " +
-                      $"{planner.Shacks:N0} Favela-Huetten. " +
+                      $"{planner.Shacks:N0} Favela-Huetten, {planner.Abgelegen:N0} abgelegene entfernt. " +
                       $"Viertel: Centro {planner.KindCount[0]}, Orla {planner.KindCount[1]}, " +
                       $"Bairro {planner.KindCount[2]}, Nobre {planner.KindCount[3]}, " +
                       $"Industrie {planner.KindCount[4]}, Favela {planner.KindCount[5]} Blocks. " +
@@ -734,6 +757,8 @@ namespace Rio.WorldGen
             public readonly MeshBucket Danger = new MeshBucket("Danger", Hex("#B5402F"));
             public readonly MeshBucket Pitch = new MeshBucket("Pitch", Hex("#3F7A3A"));
             public readonly MeshBucket Roof = new MeshBucket("Roof", Hex("#6B6259"));
+            // Betonsockel unter den Haeusern (RioUnterbau), nicht in All: eigene Chunk-Objekte
+            public readonly MeshBucket Sockel = new MeshBucket("Sockel", Hex("#9A968D"));
 
             public readonly MeshBucket[] Walls =
             {
