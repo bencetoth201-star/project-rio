@@ -51,7 +51,8 @@ namespace Rio.WorldGen
         static readonly Vector2[] RioRoute =
         {
             new Vector2(-1880f, 560f), new Vector2(-1960f, -290f), new Vector2(-2080f, -690f),
-            new Vector2(-1930f, -1040f), new Vector2(-1690f, -1390f), new Vector2(-1490f, -1510f),
+            // ostwaerts um den See (Ufer bei r = 432 um (-2312,-1280)), Mitte mindestens 470 m vom Seemittelpunkt
+            new Vector2(-1890f, -1000f), new Vector2(-1690f, -1390f), new Vector2(-1490f, -1510f),
         };
         static readonly Vector2[] NiteroiRoute =
         {
@@ -200,30 +201,38 @@ namespace Rio.WorldGen
             foreach (var z in ziele)
             {
                 t.Ende(out var p, out float psi);
+                float Rv = R;
                 float Fehler(float w)
                 {
                     Vector2 e = p; float he = psi + w;
                     if (Mathf.Abs(w) > 1e-4f)
                     {
                         float sg = Mathf.Sign(w);
-                        var c = p - Trasse.Links(psi) * (R * sg);
-                        e = c + Trasse.Links(psi + w) * (R * sg);
+                        var c = p - Trasse.Links(psi) * (Rv * sg);
+                        e = c + Trasse.Links(psi + w) * (Rv * sg);
                     }
                     var d = z - e;
                     return Mathf.DeltaAngle(he, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
                 }
                 float f0 = Fehler(0f);
-                if (Mathf.Abs(f0) > 0.2f)
+                // Liegt der naechste Punkt im Wendekreis, zeigt die Strecke mit Radius R
+                // nie auf ihn - dann mit kleinerem Radius versuchen, sonst liefe sie
+                // geradeaus weiter (so lag die Rio-Autobahn im See).
+                bool gebogen = Mathf.Abs(f0) <= 0.2f;
+                for (int versuch = 0; versuch < 6 && !gebogen; versuch++, Rv *= 0.85f)
                 {
                     float sgn = Mathf.Sign(f0), lo = 0f, hi = 0f; bool gefunden = false;
                     for (float w = 1f; w <= 150f; w += 1f)
                         if (Mathf.Sign(Fehler(sgn * w)) != sgn) { lo = sgn * (w - 1f); hi = sgn * w; gefunden = true; break; }
-                    if (gefunden)
-                    {
-                        for (int i = 0; i < 40; i++) { float m = (lo + hi) * 0.5f; if (Mathf.Sign(Fehler(m)) == sgn) lo = m; else hi = m; }
-                        t.Bogen(R, (lo + hi) * 0.5f);
-                    }
+                    if (!gefunden) continue;
+                    for (int i = 0; i < 40; i++) { float m = (lo + hi) * 0.5f; if (Mathf.Sign(Fehler(m)) == sgn) lo = m; else hi = m; }
+                    float wEnde = (lo + hi) * 0.5f;
+                    if (Mathf.Abs(Fehler(wEnde)) > 2f) continue;     // Vorzeichenwechsel hinter dem Ziel, kein Treffer
+                    t.Bogen(Rv, wEnde);
+                    if (Rv < R - 1f) _bericht.Append($"Bogen bei ({p.x:F0},{p.y:F0}) mit Radius {Rv:F0} m statt {R:F0} m. ");
+                    gebogen = true;
                 }
+                if (!gebogen) _bericht.Append($"Kein Bogen zu ({z.x:F0},{z.y:F0}) - Wegpunkt zu nah. ");
                 t.Ende(out p, out psi);
                 t.Gerade(Vector2.Distance(p, z));
             }
@@ -863,6 +872,17 @@ namespace Rio.WorldGen
         {
             var b = new Bein { Ort = ort, Name = ort + "_Stadtautobahn", T = Strecke(start, psi0, route, RStadt) };
             b.L = b.T.Laenge;
+            // Die Autobahn darf nicht in den See: naechste Stelle zum Ufer melden
+            {
+                float minSee = float.MaxValue; Vector2 wo = default;
+                for (float s = 0f; s <= b.L; s += 5f)
+                {
+                    b.T.Punkt(s, out var p, out _);
+                    float dd = Vector2.Distance(p, RioWorldLayout.LakeCenter) - RioWorldLayout.LakeRadius;
+                    if (dd < minSee) { minSee = dd; wo = p; }
+                }
+                if (minSee < 40f) _bericht.Append($"{ort}: Autobahn nur {minSee:F0} m vom Seeufer bei ({wo.x:F0},{wo.y:F0})! ");
+            }
             const float ds = 4f;
             int n = Mathf.CeilToInt(b.L / ds) + 1;
             var g = new float[n];
@@ -914,6 +934,7 @@ namespace Rio.WorldGen
                     var w = Welt(a, u, q, 0f);
                     if (RioWahrzeichen.BelegtAusser(new Vector2(w.x, w.z), 6f, EintragName)) { _grund = $"Wahrzeichen bei ({w.x:F0},{w.z:F0})"; return false; }
                     if (Gelaende(w.x, w.z) < 0.6f) { _grund = $"Wasser bei ({w.x:F0},{w.z:F0})"; return false; }
+                    if (Vector2.Distance(new Vector2(w.x, w.z), RioWorldLayout.LakeCenter) < RioWorldLayout.LakeRadius + 15f) { _grund = $"See bei ({w.x:F0},{w.z:F0})"; return false; }
                 }
             return true;
         }

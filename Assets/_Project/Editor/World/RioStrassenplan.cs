@@ -885,7 +885,7 @@ namespace Rio.WorldGen
                             continue;
 
                         var mitte = new Vector2(pivot.x, pivot.z);
-                        if (!_t.IsLand(mitte)) continue;
+                        if (!_t.IsLand(mitte) || _t.IsInLake(mitte)) continue;   // nicht in den See
                         if (_t.DistanceToCoast(mitte) < kuestenabstand) continue;
                         if (RioWahrzeichen.Belegt(mitte, Cell)) continue;
 
@@ -1701,7 +1701,17 @@ namespace Rio.WorldGen
                 {
                     string n = reihenfolge.Count > 0 ? RioDistricts.All[reihenfolge[0]].Name : "-";
                     int stellen = reihenfolge.Count > 0 ? Andockstellen(reihenfolge[0], p2, belegt, !avenida).Count : 0;
-                    BrueckeModellFehler.Add($"{(avenida ? "Avenida" : "Rua")} bei {pos} (Viertel {n}, {stellen} Andockstellen)");
+                    // naechste Andockstellen mit Abstand - zeigt, warum keine Kette passt
+                    string naechsteStellen = "";
+                    if (reihenfolge.Count > 0)
+                    {
+                        var alle = Andockstellen(reihenfolge[0], p2, belegt, !avenida, true);
+                        alle.Sort((a, b) => Vector2.Distance(p2, new Vector2(a.pose.x, a.pose.z)).CompareTo(
+                                            Vector2.Distance(p2, new Vector2(b.pose.x, b.pose.z))));
+                        for (int k = 0; k < alle.Count && k < 3; k++)
+                            naechsteStellen += $" [{alle[k].pose.x:F0},{alle[k].pose.z:F0} yaw {alle[k].poseYaw:F0} d {Vector2.Distance(p2, new Vector2(alle[k].pose.x, alle[k].pose.z)):F0}]";
+                    }
+                    BrueckeModellFehler.Add($"{(avenida ? "Avenida" : "Rua")} bei {pos} yaw {yaw:F0} (Viertel {n}, {stellen} Andockstellen, nah:{naechsteStellen})");
                 }
             }
         }
@@ -1719,24 +1729,34 @@ namespace Rio.WorldGen
             var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua, nah);
             if (ziele.Count == 0) return false;
 
-            var raster = new Dictionary<long, List<int>>(ziele.Count * 2);
-            for (int i = 0; i < ziele.Count; i++)
+            // Trifft die Suche ein Ziel nur so grob, dass die Gelenke den Rest
+            // nicht aufnehmen, dieses Ziel streichen und weitersuchen - sonst
+            // blieb ein Anschluss offen, obwohl andere Ziele erreichbar waren.
+            List<int> kette = null; List<Zustand> alle = null; Andockstelle ende = default; float[] gelenk = null;
+            bool gefunden = false;
+            for (int versuch = 0; versuch < 8 && ziele.Count > 0 && !gefunden; versuch++)
             {
-                long key = Raster2(ziele[i].pose);
-                if (!raster.TryGetValue(key, out var l)) raster[key] = l = new List<int>(2);
-                l.Add(i);
+                var raster = new Dictionary<long, List<int>>(ziele.Count * 2);
+                for (int i = 0; i < ziele.Count; i++)
+                {
+                    long key = Raster2(ziele[i].pose);
+                    if (!raster.TryGetValue(key, out var l)) raster[key] = l = new List<int>(2);
+                    l.Add(i);
+                }
+
+                // Kuestenabstand nur 4 m: die Bruecke beginnt direkt am Ufer
+                if (!Suche(start, ziele, raster, teile, Fangweite, FangWinkel, 220, 4f, Strahl,
+                           out kette, out alle, out int treffer))
+                    return false;
+
+                ende = ziele[treffer];
+                gelenk = new float[kette.Count];
+                float genau = Nachjustieren(alle, kette, start.pose, start.poseYaw, gelenk,
+                                            ende.pose, Mathf.Repeat(ende.poseYaw + 180f, 360f), teile);
+                if (genau + MaxBetrag(gelenk) * 0.5f > 0.25f + MaxKnick * 0.5f) { ziele.RemoveAt(treffer); continue; }
+                gefunden = true;
             }
-
-            // Kuestenabstand nur 4 m: die Bruecke beginnt direkt am Ufer
-            if (!Suche(start, ziele, raster, teile, Fangweite, FangWinkel, 220, 4f, Strahl,
-                       out List<int> kette, out List<Zustand> alle, out int treffer))
-                return false;
-
-            var ende = ziele[treffer];
-            var gelenk = new float[kette.Count];
-            float genau = Nachjustieren(alle, kette, start.pose, start.poseYaw, gelenk,
-                                        ende.pose, Mathf.Repeat(ende.poseYaw + 180f, 360f), teile);
-            if (genau + MaxBetrag(gelenk) * 0.5f > 0.25f + MaxKnick * 0.5f) return false;
+            if (!gefunden) return false;
 
             Stummel(ende.knoten, ende.richtung);
             Vector3 pp = start.pose;
