@@ -1717,6 +1717,71 @@ namespace Rio.WorldGen
         }
 
         public readonly List<string> BrueckeModellFehler = new List<string>();
+        /// <summary>Anschluesse, die ohne Kette direkt an ein Strassenende passten.</summary>
+        public int DirektAngedockt { get; private set; }
+        /// <summary>
+        /// Kettenstuecke der Brueckenanschluesse, die ueber einer Stadtstrasse
+        /// liegen. Die Aeste der Bruecke enden oft 4-9 m vor einem Strassenende
+        /// der Stadt, mit 12-m-Kacheln kommt die Kette dann nur quer durch.
+        /// Abhilfe: die Aeste auf das Stadtraster ausrichten (offen).
+        /// </summary>
+        public int KettenUeberStrasse { get; private set; }
+
+        // Stadtknoten im 12-m-Hash: ihre Kacheln stehen beim Andocken noch nicht im
+        // Belegungsraster (das fuellt erst Kacheln()), liegen aber schon fest.
+        Dictionary<long, List<int>> _knotenHash;
+        static long KHash(Vector2 p) => ((long)Mathf.FloorToInt(p.x / Cell) << 32) ^ (uint)Mathf.FloorToInt(p.y / Cell);
+
+        bool AufKnoten(Vector2 p)
+        {
+            if (_knotenHash == null)
+            {
+                _knotenHash = new Dictionary<long, List<int>>();
+                for (int i = 0; i < _k.Count; i++)
+                {
+                    if (_k[i].viertel == -2) continue;
+                    long key = KHash(_k[i].p);
+                    if (!_knotenHash.TryGetValue(key, out var l)) _knotenHash[key] = l = new List<int>(2);
+                    l.Add(i);
+                }
+            }
+            int cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.y / Cell);
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if (!_knotenHash.TryGetValue(((long)(cx + dx) << 32) ^ (uint)(cz + dz), out var l)) continue;
+                foreach (int i in l)
+                {
+                    var kn = _k[i];
+                    float rad = kn.yaw * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad);
+                    float wx = p.x - kn.p.x, wz = p.y - kn.p.y;
+                    float lx = wx * cs - wz * sn, lz = wx * sn + wz * cs;
+                    if (Mathf.Abs(lx) < Cell * 0.5f - 0.5f && Mathf.Abs(lz) < Cell * 0.5f - 0.5f) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Liegt ein Kettenstueck (Sehne a-b) frei - nicht quer ueber eine
+        /// Stadtstrasse, eine Avenida oder eine andere Kette? Geprueft an drei
+        /// Stellen der Sehne, je mittig und 3 m seitlich; die Enden bleiben
+        /// frei, dort darf das Stueck an eine Kachel stossen.
+        /// </summary>
+        bool StueckFrei(Vector2 a, Vector2 b, bool mitRaster = true)
+        {
+            var sehne = b - a;
+            if (sehne.sqrMagnitude < 0.01f) return true;
+            float yawS = Mathf.Atan2(sehne.x, sehne.y) * Mathf.Rad2Deg;
+            var quer = new Vector2(sehne.y, -sehne.x).normalized;
+            foreach (float f in new[] { 0.2f, 0.5f, 0.8f })
+            {
+                var m = Vector2.Lerp(a, b, f);
+                if (mitRaster && !_planner.Free(m, new Vector2(9f, 6f), yawS)) return false;
+                if (AufKnoten(m) || AufKnoten(m + quer * 3f) || AufKnoten(m - quer * 3f)) return false;
+            }
+            return true;
+        }
 
         /// <summary>Suchradius fuer Anschluesse mitten im Viertel.</summary>
         public const float NahRadius = 160f;
@@ -1728,6 +1793,29 @@ namespace Rio.WorldGen
             var start = new Andockstelle { knoten = -1, richtung = -1, pivot = pos, yaw = yaw, pose = pos, poseYaw = yaw };
             var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua, nah);
             if (ziele.Count == 0) return false;
+
+            // Liegt ein freies Strassenende schon fast genau am Anschluss (die Stadt
+            // ist um den Korridor herum geplant), direkt anschliessen: der Knoten
+            // oeffnet sich zum Anschluss hin. Eine Kette dazwischen liefe sonst
+            // zwangslaeufig quer ueber die Stadtstrassen.
+            if (rua)
+            {
+                int bester = -1; float bestD = 2.5f;
+                for (int i = 0; i < ziele.Count; i++)
+                {
+                    float dd = Vector2.Distance(new Vector2(ziele[i].pose.x, ziele[i].pose.z), new Vector2(pos.x, pos.z));
+                    float dw = Mathf.Abs(Mathf.DeltaAngle(yaw + 180f, ziele[i].poseYaw));
+                    if (dd <= bestD && dw <= 15f) { bestD = dd; bester = i; }
+                }
+                if (bester >= 0)
+                {
+                    var z = ziele[bester];
+                    Stummel(z.knoten, z.richtung);
+                    belegt.Add(((long)z.knoten << 3) | (uint)z.richtung);
+                    DirektAngedockt++;
+                    return true;
+                }
+            }
 
             // Trifft die Suche ein Ziel nur so grob, dass die Gelenke den Rest
             // nicht aufnehmen, dieses Ziel streichen und weitersuchen - sonst
@@ -1764,10 +1852,13 @@ namespace Rio.WorldGen
             for (int i = 0; i < kette.Count; i++)
             {
                 var z = alle[kette[i]];
+                var vorher = new Vector2(pp.x, pp.z);
                 if (Lege(teile[z.teil].model, teile[z.teil].anker, pp, yy + gelenk[i], ziel, ref pp, ref yy))
                 {
                     BrueckenZufahrt++;
                     Merken(ziel);
+                    // nur gegen die Stadtknoten: im Raster steht das Stueck jetzt selbst
+                    if (!StueckFrei(vorher, new Vector2(pp.x, pp.z), false)) KettenUeberStrasse++;
                 }
             }
             GroessterKnick = Mathf.Max(GroessterKnick, MaxBetrag(gelenk));

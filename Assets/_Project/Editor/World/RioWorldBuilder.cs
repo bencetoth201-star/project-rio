@@ -95,7 +95,7 @@ namespace Rio.WorldGen
             // Die alte Kachel-Bruecke (plan.Bruecke) ist durch das Modell ersetzt;
             // seine Anschluesse dockt das Stadtnetz hier an.
             plan.BrueckeModellAnbinden(bruecke.Enden, planner.PlacementList);
-            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen"
+            Debug.Log($"[Rio] Bruecke angebunden: {plan.BrueckeModellAngebunden} von {plan.BrueckeModellAnschluesse} Anschluessen ({plan.DirektAngedockt} direkt am Strassenende, {plan.KettenUeberStrasse} Kettenstuecke ueber Stadtstrassen)"
                       + (plan.BrueckeModellFehler.Count > 0 ? " - offen: " + string.Join("; ", plan.BrueckeModellFehler) : ""));
             plan.AufEinNetzReduzieren();
 
@@ -110,6 +110,11 @@ namespace Rio.WorldGen
             // Was jetzt noch nirgends anschliesst, ist ein Stummel im Feld
             int splitter = RioStrassennetz.SplitterEntfernen(planner.PlacementList, 6);
 
+            // Gelaende sauber unter jede Kachel: kein Gras auf der Fahrbahn,
+            // keine schwebende Kachel. Vor den Haeusern - die stehen danach
+            // auf dem fertigen Gelaende.
+            string unterbauStrassen = RioUnterbau.StrassenUnterfangen(terrain, planner.PlacementList);
+
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen und Villen...", 0.5f);
             planner.PlaceVillas(rng);
             planner.PlaceSpecials(rng);
@@ -120,6 +125,10 @@ namespace Rio.WorldGen
             EditorUtility.DisplayProgressBar("Rio", "Favelas...", 0.7f);
             planner.PlaceFavelas(rng);
             planner.AbgelegeneEntfernen();
+
+            // Jedes Haus auf den hoechsten Punkt seiner Grundflaeche, darunter
+            // ein Betonsockel: nichts steckt im Boden, nichts schwebt.
+            string unterbauHaeuser = RioUnterbau.HaeuserSockeln(terrain, planner.PlacementList);
 
             EditorUtility.DisplayProgressBar("Rio", "Gelaende vernetzen...", 0.78f);
             BuildTerrainMesh(terrain, b);
@@ -141,6 +150,8 @@ namespace Rio.WorldGen
             var houseWorld = RioHouseBaker.Bake(planner, root, MinX, MaxX, MinZ, MaxZ,
                                                 wallMats, roofMat, asphaltMat, out int lodObjects);
             SetupStreamer(root, houseWorld);
+            int sockelDreiecke = RioUnterbau.SockelInSzene(root, GetOrCreateMaterial(b.Sockel));
+            Debug.Log($"[Rio] Unterbau: {unterbauStrassen} | {unterbauHaeuser} | Sockel {sockelDreiecke:N0} Dreiecke");
 
             EditorUtility.DisplayProgressBar("Rio", "Wahrzeichen setzen...", 0.98f);
             int wahrzeichen = RioWahrzeichen.Setzen(root, terrain);
@@ -746,6 +757,8 @@ namespace Rio.WorldGen
             public readonly MeshBucket Danger = new MeshBucket("Danger", Hex("#B5402F"));
             public readonly MeshBucket Pitch = new MeshBucket("Pitch", Hex("#3F7A3A"));
             public readonly MeshBucket Roof = new MeshBucket("Roof", Hex("#6B6259"));
+            // Betonsockel unter den Haeusern (RioUnterbau), nicht in All: eigene Chunk-Objekte
+            public readonly MeshBucket Sockel = new MeshBucket("Sockel", Hex("#9A968D"));
 
             public readonly MeshBucket[] Walls =
             {
