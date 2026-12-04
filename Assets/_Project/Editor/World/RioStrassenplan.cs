@@ -417,7 +417,12 @@ namespace Rio.WorldGen
         /// dagegen fast immer eines genau, und dann passen die Anker ohne
         /// Luecke.
         /// </summary>
-        List<Andockstelle> Andockstellen(int di, Vector2 herkunft, HashSet<long> belegt, bool rua)
+        /// <param name="nah">
+        /// Fuer Anschluesse mitten im Viertel (Stadtautobahn): jede freie Seite
+        /// im Umkreis von <see cref="NahRadius"/> zaehlt, auch wenn sie nicht
+        /// vom Viertel weg zeigt - sonst landet die Suche am fernen Viertelrand.
+        /// </param>
+        List<Andockstelle> Andockstellen(int di, Vector2 herkunft, HashSet<long> belegt, bool rua, bool nah = false)
         {
             var liste = new List<Andockstelle>();
             if (!_gitter.TryGetValue(di, out var gitter)) return liste;
@@ -430,6 +435,7 @@ namespace Rio.WorldGen
                 var kn = _k[k];
                 if (kn.viertel == -2) continue;
                 if (Grad(k) == 0 || Grad(k) >= 4) continue;
+                if (nah && (kn.p - herkunft).sqrMagnitude > NahRadius * NahRadius) continue;
 
                 for (int r = 0; r < 4; r++)
                 {
@@ -438,7 +444,7 @@ namespace Rio.WorldGen
 
                     var dir = LokalZuWelt(kn.yaw, r);
                     // Nach draussen heisst: weg von der Viertelmitte
-                    if (Vector2.Dot(dir, (kn.p - mitte).normalized) < 0.25f) continue;
+                    if (!nah && Vector2.Dot(dir, (kn.p - mitte).normalized) < 0.25f) continue;
                     // und grob in Richtung der Herkunft
                     if (Vector2.Dot(dir, (herkunft - kn.p).normalized) < 0f) continue;
 
@@ -879,7 +885,7 @@ namespace Rio.WorldGen
                             continue;
 
                         var mitte = new Vector2(pivot.x, pivot.z);
-                        if (!_t.IsLand(mitte)) continue;
+                        if (!_t.IsLand(mitte) || _t.IsInLake(mitte)) continue;   // nicht in den See
                         if (_t.DistanceToCoast(mitte) < kuestenabstand) continue;
                         if (RioWahrzeichen.Belegt(mitte, Cell)) continue;
 
@@ -1620,32 +1626,225 @@ namespace Rio.WorldGen
             }
         }
 
-        bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
-                            List<RioHouseWorld.Placement> ziel)
+        /// <summary>Wie viele Anschluesse der Bruecke Rio-Niteroi (Modell) am Stadtnetz haengen.</summary>
+        public int BrueckeModellAngebunden { get; private set; }
+        public int BrueckeModellAnschluesse { get; private set; }
+
+        /// <summary>
+        /// Schliesst die Anschluesse des Brueckenmodells (Avenida und Ruas an
+        /// beiden Enden) an das naechste Viertel ihrer Insel an - mit
+        /// Avenida-Teilen an der Avenida, mit Rua-Teilen an den Ruas.
+        /// </summary>
+        public void BrueckeModellAnbinden(List<(Vector3 pos, float yaw, bool avenida)> enden,
+                                          List<RioHouseWorld.Placement> ziel)
         {
-            var teile = RuaTeile;
+            var belegt = new HashSet<long>();
+            // Avenidas zuerst: sie sind die Hauptverbindung und brauchen den meisten Platz
+            var sortiert = new List<(Vector3 pos, float yaw, bool avenida)>(enden);
+            sortiert.Sort((a, b) => b.avenida.CompareTo(a.avenida));
+            foreach (var (pos, yaw, avenida) in sortiert)
+            {
+                BrueckeModellAnschluesse++;
+                var p2 = new Vector2(pos.x, pos.z);
+                int insel = -1;
+                float naechste = float.MaxValue;
+                for (int i = 0; i < RioDistricts.All.Length; i++)
+                {
+                    float dd = Vector2.Distance(p2, RioDistricts.All[i].Center);
+                    if (dd < naechste) { naechste = dd; insel = RioDistricts.All[i].Insel; }
+                }
+                var reihenfolge = new List<int>();
+                for (int i = 0; i < RioDistricts.All.Length; i++)
+                    if (RioDistricts.All[i].Insel == insel) reihenfolge.Add(i);
+                reihenfolge.Sort((a, b) =>
+                    Vector2.Distance(p2, RioDistricts.All[a].Center).CompareTo(
+                    Vector2.Distance(p2, RioDistricts.All[b].Center)));
+                // Erst kurze Wege zu freien Strassenenden in der Naehe (Anschluesse
+                // mitten in der Stadt), dann wie zwischen Vierteln ueber den Rand.
+                bool ok = false;
+                for (int modus = 0; modus < 2 && !ok; modus++)
+                    for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                        ok = AnPoseAnbinden(pos, yaw, reihenfolge[v], belegt, ziel, !avenida, modus == 0);
+
+                // Avenida-Teile sind steif: findet sich keine Kette, erst auf
+                // eine Rua uebergehen und mit den beweglicheren Rua-Teilen suchen.
+                if (!ok && avenida)
+                {
+                    Vector3 rp = pos; float ry = yaw;
+                    int vorher = ziel.Count;
+                    if (Lege(RioModelCatalog.AvenidaRuaUebergang, "Anschluss_Avenida_S", pos, yaw, ziel, ref rp, ref ry, false))
+                    {
+                        Merken(ziel);
+                        for (int modus = 0; modus < 2 && !ok; modus++)
+                            for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                                ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true, modus == 0);
+                        if (!ok) ziel.RemoveRange(vorher, ziel.Count - vorher);
+                    }
+                }
+                // Rua ohne Treffer: ein bis drei gerade Stuecke nach aussen vorlegen und neu suchen
+                if (!ok && !avenida)
+                {
+                    int vorher = ziel.Count;
+                    Vector3 rp = pos; float ry = yaw;
+                    for (int n = 0; n < 3 && !ok; n++)
+                    {
+                        if (!Lege(RioModelCatalog.RoadStraight, "Anschluss_Rua_S", rp, ry, ziel, ref rp, ref ry, false)) break;
+                        Merken(ziel);
+                        for (int modus = 0; modus < 2 && !ok; modus++)
+                            for (int v = 0; v < reihenfolge.Count && !ok; v++)
+                                ok = AnPoseAnbinden(rp, ry, reihenfolge[v], belegt, ziel, true, modus == 0);
+                    }
+                    if (!ok) ziel.RemoveRange(vorher, ziel.Count - vorher);
+                }
+                if (ok) BrueckeModellAngebunden++;
+                else
+                {
+                    string n = reihenfolge.Count > 0 ? RioDistricts.All[reihenfolge[0]].Name : "-";
+                    int stellen = reihenfolge.Count > 0 ? Andockstellen(reihenfolge[0], p2, belegt, !avenida).Count : 0;
+                    // naechste Andockstellen mit Abstand - zeigt, warum keine Kette passt
+                    string naechsteStellen = "";
+                    if (reihenfolge.Count > 0)
+                    {
+                        var alle = Andockstellen(reihenfolge[0], p2, belegt, !avenida, true);
+                        alle.Sort((a, b) => Vector2.Distance(p2, new Vector2(a.pose.x, a.pose.z)).CompareTo(
+                                            Vector2.Distance(p2, new Vector2(b.pose.x, b.pose.z))));
+                        for (int k = 0; k < alle.Count && k < 3; k++)
+                            naechsteStellen += $" [{alle[k].pose.x:F0},{alle[k].pose.z:F0} yaw {alle[k].poseYaw:F0} d {Vector2.Distance(p2, new Vector2(alle[k].pose.x, alle[k].pose.z)):F0}]";
+                    }
+                    BrueckeModellFehler.Add($"{(avenida ? "Avenida" : "Rua")} bei {pos} yaw {yaw:F0} (Viertel {n}, {stellen} Andockstellen, nah:{naechsteStellen})");
+                }
+            }
+        }
+
+        public readonly List<string> BrueckeModellFehler = new List<string>();
+        /// <summary>Anschluesse, die ohne Kette direkt an ein Strassenende passten.</summary>
+        public int DirektAngedockt { get; private set; }
+        /// <summary>
+        /// Kettenstuecke der Brueckenanschluesse, die ueber einer Stadtstrasse
+        /// liegen. Die Aeste der Bruecke enden oft 4-9 m vor einem Strassenende
+        /// der Stadt, mit 12-m-Kacheln kommt die Kette dann nur quer durch.
+        /// Abhilfe: die Aeste auf das Stadtraster ausrichten (offen).
+        /// </summary>
+        public int KettenUeberStrasse { get; private set; }
+
+        // Stadtknoten im 12-m-Hash: ihre Kacheln stehen beim Andocken noch nicht im
+        // Belegungsraster (das fuellt erst Kacheln()), liegen aber schon fest.
+        Dictionary<long, List<int>> _knotenHash;
+        static long KHash(Vector2 p) => ((long)Mathf.FloorToInt(p.x / Cell) << 32) ^ (uint)Mathf.FloorToInt(p.y / Cell);
+
+        bool AufKnoten(Vector2 p)
+        {
+            if (_knotenHash == null)
+            {
+                _knotenHash = new Dictionary<long, List<int>>();
+                for (int i = 0; i < _k.Count; i++)
+                {
+                    if (_k[i].viertel == -2) continue;
+                    long key = KHash(_k[i].p);
+                    if (!_knotenHash.TryGetValue(key, out var l)) _knotenHash[key] = l = new List<int>(2);
+                    l.Add(i);
+                }
+            }
+            int cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.y / Cell);
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if (!_knotenHash.TryGetValue(((long)(cx + dx) << 32) ^ (uint)(cz + dz), out var l)) continue;
+                foreach (int i in l)
+                {
+                    var kn = _k[i];
+                    float rad = kn.yaw * Mathf.Deg2Rad, cs = Mathf.Cos(rad), sn = Mathf.Sin(rad);
+                    float wx = p.x - kn.p.x, wz = p.y - kn.p.y;
+                    float lx = wx * cs - wz * sn, lz = wx * sn + wz * cs;
+                    if (Mathf.Abs(lx) < Cell * 0.5f - 0.5f && Mathf.Abs(lz) < Cell * 0.5f - 0.5f) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Liegt ein Kettenstueck (Sehne a-b) frei - nicht quer ueber eine
+        /// Stadtstrasse, eine Avenida oder eine andere Kette? Geprueft an drei
+        /// Stellen der Sehne, je mittig und 3 m seitlich; die Enden bleiben
+        /// frei, dort darf das Stueck an eine Kachel stossen.
+        /// </summary>
+        bool StueckFrei(Vector2 a, Vector2 b, bool mitRaster = true)
+        {
+            var sehne = b - a;
+            if (sehne.sqrMagnitude < 0.01f) return true;
+            float yawS = Mathf.Atan2(sehne.x, sehne.y) * Mathf.Rad2Deg;
+            var quer = new Vector2(sehne.y, -sehne.x).normalized;
+            foreach (float f in new[] { 0.2f, 0.5f, 0.8f })
+            {
+                var m = Vector2.Lerp(a, b, f);
+                if (mitRaster && !_planner.Free(m, new Vector2(9f, 6f), yawS)) return false;
+                if (AufKnoten(m) || AufKnoten(m + quer * 3f) || AufKnoten(m - quer * 3f)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Suchradius fuer Anschluesse mitten im Viertel.</summary>
+        public const float NahRadius = 160f;
+
+        bool AnPoseAnbinden(Vector3 pos, float yaw, int ib, HashSet<long> belegt,
+                            List<RioHouseWorld.Placement> ziel, bool rua = true, bool nah = false)
+        {
+            var teile = rua ? RuaTeile : AvenidaTeile;
             var start = new Andockstelle { knoten = -1, richtung = -1, pivot = pos, yaw = yaw, pose = pos, poseYaw = yaw };
-            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, true);
+            var ziele = Andockstellen(ib, new Vector2(pos.x, pos.z), belegt, rua, nah);
             if (ziele.Count == 0) return false;
 
-            var raster = new Dictionary<long, List<int>>(ziele.Count * 2);
-            for (int i = 0; i < ziele.Count; i++)
+            // Liegt ein freies Strassenende schon fast genau am Anschluss (die Stadt
+            // ist um den Korridor herum geplant), direkt anschliessen: der Knoten
+            // oeffnet sich zum Anschluss hin. Eine Kette dazwischen liefe sonst
+            // zwangslaeufig quer ueber die Stadtstrassen.
+            if (rua)
             {
-                long key = Raster2(ziele[i].pose);
-                if (!raster.TryGetValue(key, out var l)) raster[key] = l = new List<int>(2);
-                l.Add(i);
+                int bester = -1; float bestD = 2.5f;
+                for (int i = 0; i < ziele.Count; i++)
+                {
+                    float dd = Vector2.Distance(new Vector2(ziele[i].pose.x, ziele[i].pose.z), new Vector2(pos.x, pos.z));
+                    float dw = Mathf.Abs(Mathf.DeltaAngle(yaw + 180f, ziele[i].poseYaw));
+                    if (dd <= bestD && dw <= 15f) { bestD = dd; bester = i; }
+                }
+                if (bester >= 0)
+                {
+                    var z = ziele[bester];
+                    Stummel(z.knoten, z.richtung);
+                    belegt.Add(((long)z.knoten << 3) | (uint)z.richtung);
+                    DirektAngedockt++;
+                    return true;
+                }
             }
 
-            // Kuestenabstand nur 4 m: die Bruecke beginnt direkt am Ufer
-            if (!Suche(start, ziele, raster, teile, Fangweite, FangWinkel, 220, 4f, Strahl,
-                       out List<int> kette, out List<Zustand> alle, out int treffer))
-                return false;
+            // Trifft die Suche ein Ziel nur so grob, dass die Gelenke den Rest
+            // nicht aufnehmen, dieses Ziel streichen und weitersuchen - sonst
+            // blieb ein Anschluss offen, obwohl andere Ziele erreichbar waren.
+            List<int> kette = null; List<Zustand> alle = null; Andockstelle ende = default; float[] gelenk = null;
+            bool gefunden = false;
+            for (int versuch = 0; versuch < 8 && ziele.Count > 0 && !gefunden; versuch++)
+            {
+                var raster = new Dictionary<long, List<int>>(ziele.Count * 2);
+                for (int i = 0; i < ziele.Count; i++)
+                {
+                    long key = Raster2(ziele[i].pose);
+                    if (!raster.TryGetValue(key, out var l)) raster[key] = l = new List<int>(2);
+                    l.Add(i);
+                }
 
-            var ende = ziele[treffer];
-            var gelenk = new float[kette.Count];
-            float genau = Nachjustieren(alle, kette, start.pose, start.poseYaw, gelenk,
-                                        ende.pose, Mathf.Repeat(ende.poseYaw + 180f, 360f), teile);
-            if (genau + MaxBetrag(gelenk) * 0.5f > 0.25f + MaxKnick * 0.5f) return false;
+                // Kuestenabstand nur 4 m: die Bruecke beginnt direkt am Ufer
+                if (!Suche(start, ziele, raster, teile, Fangweite, FangWinkel, 220, 4f, Strahl,
+                           out kette, out alle, out int treffer))
+                    return false;
+
+                ende = ziele[treffer];
+                gelenk = new float[kette.Count];
+                float genau = Nachjustieren(alle, kette, start.pose, start.poseYaw, gelenk,
+                                            ende.pose, Mathf.Repeat(ende.poseYaw + 180f, 360f), teile);
+                if (genau + MaxBetrag(gelenk) * 0.5f > 0.25f + MaxKnick * 0.5f) { ziele.RemoveAt(treffer); continue; }
+                gefunden = true;
+            }
+            if (!gefunden) return false;
 
             Stummel(ende.knoten, ende.richtung);
             Vector3 pp = start.pose;
@@ -1653,10 +1852,13 @@ namespace Rio.WorldGen
             for (int i = 0; i < kette.Count; i++)
             {
                 var z = alle[kette[i]];
+                var vorher = new Vector2(pp.x, pp.z);
                 if (Lege(teile[z.teil].model, teile[z.teil].anker, pp, yy + gelenk[i], ziel, ref pp, ref yy))
                 {
                     BrueckenZufahrt++;
                     Merken(ziel);
+                    // nur gegen die Stadtknoten: im Raster steht das Stueck jetzt selbst
+                    if (!StueckFrei(vorher, new Vector2(pp.x, pp.z), false)) KettenUeberStrasse++;
                 }
             }
             GroessterKnick = Mathf.Max(GroessterKnick, MaxBetrag(gelenk));

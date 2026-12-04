@@ -71,6 +71,7 @@ namespace Rio.WorldGen
             planner.PlaceSpecials(rng);
             planner.PlaceCity(rng);
             planner.PlaceFavelas(rng);
+            planner.AbgelegeneEntfernen();
 
             EditorUtility.DisplayProgressBar("Rio", "Netz pruefen...", 0.8f);
             Debug.Log($"[Rio] Strassenplan: {plan}, {splitter:N0} Splitter weggeraeumt, "

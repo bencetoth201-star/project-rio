@@ -109,6 +109,8 @@ namespace Rio.WorldGen
             public float Hoehe;
             public float Rand = 24f;
             public bool Stempeln = true;
+            /// <summary>Wie stark die Ebnen-Flaechen gegen Strassenkacheln daneben zaehlen (Bruecke: hoch, sonst liegt Gelaende auf der Fahrbahn).</summary>
+            public float EbnenGewicht = 1f;
             public readonly List<Teil> Teile = new List<Teil>();
             /// <summary>Gesperrte Flaechen: keine Strassen, keine Haeuser.</summary>
             public readonly List<Flaeche> Sperre = new List<Flaeche>();
@@ -142,6 +144,18 @@ namespace Rio.WorldGen
             return false;
         }
 
+        /// <summary>Wie <see cref="Belegt"/>, aber ohne die Flaechen eines Eintrags (die Bruecke prueft gegen alles ausser sich selbst).</summary>
+        public static bool BelegtAusser(Vector2 p, float rand, string ausser)
+        {
+            if (_liste == null) return false;
+            foreach (var e in _liste)
+            {
+                if (e.Name == ausser) continue;
+                foreach (var f in e.Sperre) if (f.Enthaelt(p, rand)) return true;
+            }
+            return false;
+        }
+
         /// <summary>Soll das Gelaende hier ausgespart werden?</summary>
         public static bool ImLoch(Vector2 p)
         {
@@ -155,6 +169,7 @@ namespace Rio.WorldGen
             _liste = null;
             _sperren.Clear();
             _loecher.Clear();
+            _nurHaeuser.Clear();
         }
 
         // ------------------------------------------------------------------
@@ -239,7 +254,7 @@ namespace Rio.WorldGen
             }
 
             // Das Drughouse steht im Gang-Viertel Jacarezinho
-            var drug = Einzeln(t, "Drughouse", Drughouse, RioWorldLayout.ToWorld(497, 560), 300f, 30f);
+            var drug = Einzeln(t, "Drughouse", Drughouse, RioWorldLayout.ToWorld(510, 560), 300f, 30f);
             if (drug != null)
                 drug.Teile.Add(new Teil { Pfad = WaffenVan, Lokal = new Vector3(14f, 0f, 4f), Yaw = 0f, Farben = false });
 
@@ -695,12 +710,39 @@ namespace Rio.WorldGen
         // An den Hausplaner und den Strassenplan
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// Die Bruecke Rio-Niteroi als Wahrzeichen: das Modell liegt in
+        /// Weltkoordinaten (Pivot im Nullpunkt), der Korridor an Land ist
+        /// gesperrt und wird Stueck fuer Stueck auf Strassenhoehe eingeebnet.
+        /// Laeuft nach Planen und vor Belegen.
+        /// </summary>
+        public static void BrueckeEintragen(RioBrueckeBauer.Weltbau wb)
+        {
+            if (_liste == null || wb == null) return;
+            var e = new Eintrag { Name = RioBrueckeBauer.EintragName, Pos = Vector2.zero, Yaw = 0f, Hoehe = 0f, Stempeln = false, EbnenGewicht = 6f };
+            // Keine Teile: das Modell setzt RioBrueckeBauer.InSzene direkt als Meshes
+            _nurHaeuser.Clear();
+            foreach (var (mitte, groesse, yaw, hoehe, sperren) in wb.Flaechen)
+            {
+                var f = new Flaeche(mitte, groesse, yaw);
+                if (sperren) e.Sperre.Add(f); else _nurHaeuser.Add(f);
+                e.Ebnen.Add((f, hoehe + 0.05f, 12f));      // Stempeln zieht 0,05 m ab; schmaler Rand, sonst hebt das Nachbarstueck das Gelaende ueber die Fahrbahn
+            }
+            _liste.Add(e);
+            _sperren.AddRange(e.Sperre);
+        }
+
+        /// <summary>Flaechen, auf die keine Haeuser duerfen, auf denen aber Strassen andocken.</summary>
+        static readonly List<Flaeche> _nurHaeuser = new List<Flaeche>();
+
         /// <summary>Sperrflaechen ins Belegungsraster eintragen, damit dort kein Haus hinkommt.</summary>
         public static void Belegen(RioHousePlanner planner)
         {
             if (_liste == null) return;
             foreach (var f in _sperren)
                 planner.Occupy(f.Mitte, f.Groesse + new Vector2(12f, 12f), f.Yaw);
+            foreach (var f in _nurHaeuser)
+                planner.Occupy(f.Mitte, f.Groesse, f.Yaw);
         }
 
         /// <summary>Grundflaechen auf ihre Hoehe einebnen. Laeuft zwischen StempelBeginnen und StempelAnwenden.</summary>
@@ -713,7 +755,7 @@ namespace Rio.WorldGen
                     foreach (var f in e.Sperre)
                         t.Stempeln(f.Mitte, f.Groesse, f.Yaw, e.Hoehe - 0.05f, e.Rand);
                 foreach (var (f, h, rand) in e.Ebnen)
-                    t.Stempeln(f.Mitte, f.Groesse, f.Yaw, h - 0.05f, rand);
+                    t.Stempeln(f.Mitte, f.Groesse, f.Yaw, h - 0.05f, rand, e.EbnenGewicht);
             }
         }
 

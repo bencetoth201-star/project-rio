@@ -72,6 +72,41 @@ namespace Rio.WorldGen
             return Mathf.Lerp(Mathf.Lerp(h00, h10, tx), Mathf.Lerp(h01, h11, tx), tz);
         }
 
+        /// <summary>
+        /// Das Dreieck des Gelaendenetzes unter p: seine drei Ecken (flacher
+        /// Index ins Hoehenfeld) und ihre Gewichte. Genau so geteilt wie in
+        /// RioWorldBuilder.BuildTerrainMesh (AddQuad(v01, v11, v10, v00),
+        /// Diagonale v01-v10) - SampleHeight rechnet bilinear und weicht davon
+        /// innerhalb einer 12-m-Zelle ab.
+        /// </summary>
+        public bool Dreieck(Vector2 p, out int i0, out int i1, out int i2,
+                            out float w0, out float w1, out float w2)
+        {
+            i0 = i1 = i2 = 0; w0 = w1 = w2 = 0f;
+            float fx = (p.x - MinX) / Cell, fz = (p.y - MinZ) / Cell;
+            if (fx < 0f || fz < 0f || fx >= CountX - 1 || fz >= CountZ - 1) return false;
+            int ix = (int)fx, iz = (int)fz;
+            float tx = fx - ix, tz = fz - iz;
+            int i00 = ix * CountZ + iz, i10 = (ix + 1) * CountZ + iz;
+            int i01 = ix * CountZ + iz + 1, i11 = (ix + 1) * CountZ + iz + 1;
+            if (tx + tz >= 1f) { i0 = i01; w0 = 1f - tx; i1 = i10; w1 = 1f - tz; i2 = i11; w2 = tx + tz - 1f; }
+            else { i0 = i00; w0 = 1f - tx - tz; i1 = i10; w1 = tx; i2 = i01; w2 = tz; }
+            return true;
+        }
+
+        /// <summary>Hoehe genau so, wie das Gelaendenetz sie zeigt.</summary>
+        public float NetzHoehe(Vector2 p)
+        {
+            if (!Dreieck(p, out int i0, out int i1, out int i2, out float w0, out float w1, out float w2))
+                return SampleHeight(p);
+            return w0 * _height[i0] + w1 * _height[i1] + w2 * _height[i2];
+        }
+
+        /// <summary>Rasterpunkt ueber den flachen Index lesen und setzen (fuer den Unterbau).</summary>
+        public float Hoehe(int i) => _height[i];
+        public void HoeheSetzen(int i, float h) => _height[i] = h;
+        public int Punkte => _height.Length;
+
         /// <summary>Groesster Hoehenunterschied zu den Nachbarn, geteilt durch die Zellweite.</summary>
         public float SlopeAt(Vector2 p)
         {
@@ -248,7 +283,7 @@ namespace Rio.WorldGen
         /// soll. <paramref name="rand"/> ist der Streifen aussen herum, in dem
         /// das Gelaende weich in seine eigene Hoehe zurueckgeht.
         /// </summary>
-        public void Stempeln(Vector2 mitte, Vector2 groesse, float yaw, float h, float rand)
+        public void Stempeln(Vector2 mitte, Vector2 groesse, float yaw, float h, float rand, float gewicht = 1f)
         {
             if (_soll == null) return;
 
@@ -283,8 +318,8 @@ namespace Rio.WorldGen
                 if (w <= 0f) continue;
 
                 int i = ix * CountZ + iz;
-                _soll[i] += h * w;
-                _sollGewicht[i] += w;
+                _soll[i] += h * w * gewicht;
+                _sollGewicht[i] += w * gewicht;
             }
         }
 
