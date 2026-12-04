@@ -565,6 +565,22 @@ ModelImporter:
         value: {x: 0, y: 0, z: 0}
         length: 0
         modified: 0
+    - boneName: LeftToes
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightToes
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
     skeleton:
     - name: figur(Clone)
       parentName: 
@@ -690,7 +706,12 @@ ModelImporter:
       parentName: LeftLowerLeg
       position: {x: 0.000000007450581, y: 0.41044515, z: -0.0000000016298145}
       rotation: {x: -0.6559511, y: 0, z: -0, w: 0.7548035}
-      scale: {x: 1, y: 1, z: 1}
+      scale: {x: 1, y: 1, z: 0.99999994}
+    - name: LeftToes
+      parentName: LeftFoot
+      position: {x: -0, y: 0.1373819, z: -0.0000000055879354}
+      rotation: {x: 0.043990005, y: -0, z: -0, w: 0.99903196}
+      scale: {x: 1, y: 0.9999999, z: 0.99999994}
     - name: RightUpperLeg
       parentName: Hips
       position: {x: 0.08528, y: 0, z: 0}
@@ -705,7 +726,12 @@ ModelImporter:
       parentName: RightLowerLeg
       position: {x: -0.000000007450581, y: 0.41044515, z: -0.0000000016298145}
       rotation: {x: -0.6559511, y: 0, z: -0, w: 0.7548035}
-      scale: {x: 1, y: 1, z: 1}
+      scale: {x: 1, y: 1, z: 0.99999994}
+    - name: RightToes
+      parentName: RightFoot
+      position: {x: -0, y: 0.1373819, z: -0.0000000055879354}
+      rotation: {x: 0.043990005, y: -0, z: -0, w: 0.99903196}
+      scale: {x: 1, y: 0.9999999, z: 0.99999994}
     - name: Waffe_Pistole
       parentName: figur(Clone)
       position: {x: 0.8912537, y: 1.4783176, z: 0.07550163}

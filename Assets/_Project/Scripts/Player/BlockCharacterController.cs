@@ -86,6 +86,14 @@ namespace Rio.Player
 
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Flugmodus zum Testen (Taste F). Er wird hier angehaengt statt
+            // in der Szene, damit niemand die Szene dafuer anfassen muss;
+            // in einem Release-Build gibt es ihn nicht.
+            if (GetComponent<RioFlugmodus>() == null)
+                gameObject.AddComponent<RioFlugmodus>();
+#endif
         }
 
         void Update()

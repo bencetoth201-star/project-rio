@@ -97,6 +97,20 @@ namespace Rio.Figur.Editor
 
             sm.defaultState = bewegung;
 
+            // Foot IK: die Fuesse dorthin, wo sie im Clip stehen.
+            //
+            // Die Clips kommen von Mixamos Testfigur, und Unity rechnet sie
+            // ueber die Muskelwinkel auf unsere Figur um. Winkel stimmen
+            // danach, Fusspositionen nicht: andere Bein- und Fusslaengen,
+            // und vor allem keine Zehenknochen. Beim Abrollen kippte
+            // deshalb der ganze Fuss samt Flip-Flop um den Knoechel, und
+            // die Sohlenspitze stak bis zu 9 cm im Boden; beim Sprinten
+            // 11 cm. Foot IK setzt das Fussgelenk auf das Ziel, das der
+            // Clip fuer Mixamos Fuss mitbringt, und biegt das Knie passend.
+            bewegung.iKOnFeet = true;
+            ducken.iKOnFeet = true;
+            springen.iKOnFeet = true;
+
             Weg(bewegung, springen, "Boden", false, 0.08f);
             Weg(springen, bewegung, "Boden", true, 0.12f);
             Weg(bewegung, ducken, "Geduckt", true, 0.18f);

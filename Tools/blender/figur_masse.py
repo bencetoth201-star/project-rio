@@ -78,9 +78,14 @@ KNIE_BEUGUNG     = 5.0    # Grad, Knie nach vorn
 SCHULTERBREITE = 0.372    # Schultergelenk zu Schultergelenk, nicht Aussenkante
 SCHULTER_AUSSEN = 0.424   # sichtbare Breite ueber die Deltamuskeln
 BRUST_BREITE   = 0.330
-BRUST_TIEFE    = 0.216
+# Flacher als vorher (0,216): mit den Aufschlaegen im Rumpf war der
+# Brustkorb 26 cm tief - tiefer als Mixamos Testfigur, fuer die alle
+# Animationen gemacht sind. Arme, die dort vor der Brust kreuzen, liefen
+# bei uns durch Brust und Hemd. Der Junge auf dem Charakterblatt ist
+# ohnehin duenn.
+BRUST_TIEFE    = 0.196
 TAILLE_BREITE  = 0.268    # schlank: deutlich schmaler als die Brust
-TAILLE_TIEFE   = 0.184
+TAILLE_TIEFE   = 0.172
 HUEFT_BREITE   = 0.328
 HUEFT_TIEFE    = 0.210
 

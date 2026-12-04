@@ -491,7 +491,7 @@ def hemd():
     steht im Atlas (figur_textur) und wird ueber die UVs aufgelegt.
     """
     s = 14
-    luft = 0.024          # wie weit der Stoff vom Koerper absteht
+    luft = 0.020          # wie weit der Stoff vom Koerper absteht
 
     def r(h, b, t, y=0.0, kante=3.1):
         return ring(Vector((0, y, h)), b + luft * 2, t + luft * 2, s, kante)
@@ -1219,15 +1219,30 @@ def skelett():
         knochen(f"{kuerzel}UpperLeg", (bx, 0, M.HUEFTE), (bx, ky, M.KNIE), "Hips")
         knochen(f"{kuerzel}LowerLeg", (bx, ky, M.KNIE), (bx, 0, M.KNOECHEL),
                 f"{kuerzel}UpperLeg", True)
-        # Kein Zehenknochen.
+        # Fuss und Zehe, geteilt am Ballen.
         #
-        # Unity braucht ihn nicht, und mit ihm wurde der Sneaker beim Gehen
-        # zu einer Spitze verzerrt: die automatische Gewichtung verteilte
-        # die Schuhspitze zwischen Fuss und Zehe, und beim Abrollen zogen
-        # beide in verschiedene Richtungen. Ein klobiger Low-Poly-Schuh soll
-        # sich ohnehin nicht biegen - er ist ein Stueck.
-        knochen(f"{kuerzel}Foot", (bx, 0, M.KNOECHEL),
-                (bx, -M.FUSS_LAENGE * 0.80, 0.030), f"{kuerzel}LowerLeg", True)
+        # Lange gab es hier keinen Zehenknochen. Mit dem Sneaker der alten
+        # Figur war das richtig: die automatische Gewichtung verteilte die
+        # Schuhspitze zwischen Fuss und Zehe, beim Abrollen zogen beide in
+        # verschiedene Richtungen, und der Schuh wurde zu einer Spitze.
+        #
+        # Mit Flip-Flops und nackten Zehen ist es umgekehrt. Mixamo hebt
+        # beim Abrollen und in der Hocke die Ferse und knickt die Zehen
+        # nach oben; ohne Zehenknochen kippte der ganze Fuss starr um den
+        # Knoechel, und die Sohlenspitze stak beim Ducken in jedem Bild
+        # 4,7 cm im Boden, beim Sprinten bis zu 7 cm. Die Gewichte setzt
+        # haeuten() jetzt selbst und scharf am Ballen, nicht automatisch -
+        # damit gibt es die Spitze von damals nicht.
+        #
+        # Der Fussknochen behaelt seine Richtung und endet nur frueher, am
+        # Ballen. Seine Lage im Avatar bleibt damit dieselbe.
+        fuss_kopf = Vector((bx, 0, M.KNOECHEL))
+        fuss_ende = Vector((bx, -M.FUSS_LAENGE * 0.80, 0.030))
+        ballen = fuss_kopf.lerp(fuss_ende, (-BALLEN_Y) / (M.FUSS_LAENGE * 0.80))
+        knochen(f"{kuerzel}Foot", tuple(fuss_kopf), tuple(ballen),
+                f"{kuerzel}LowerLeg", True)
+        knochen(f"{kuerzel}Toes", tuple(ballen), (bx, -0.215, 0.022),
+                f"{kuerzel}Foot", True)
 
     # Selbstpruefung: die Ruhelage muss eine saubere T-Haltung sein.
     #
@@ -1366,6 +1381,13 @@ def markieren(teile):
         g.add(range(len(t.data.vertices)), 1.0, "REPLACE")
 
 
+# Wo der Fuss in Fuss und Zehe geteilt wird: der Ballen, 13,5 cm vor dem
+# Knoechel. Dazu die halbe Breite des Uebergangs - schmal, weil eine
+# Sohle am Ballen knickt und nicht ueber die ganze Laenge.
+BALLEN_Y = -0.135
+BALLEN_UEBERGANG = 0.012
+
+
 def _band(t, a, b):
     """Weicher Uebergang: 0 bei t<=a, 1 bei t>=b, dazwischen glatt.
 
@@ -1495,10 +1517,12 @@ def haeuten(koerper, arm_obj):
             # Daumen: starr an der Hand
             w = {("Left" if teil.endswith("L") else "Right") + "Hand": 1.0}
         elif teil.startswith("fuss_"):
-            # Schuh: starr am Fuss. Ein klobiger Low-Poly-Sneaker soll sich
-            # nicht biegen; geteilt zwischen Unterschenkel und Fuss wurde er
-            # beim Abrollen zu einer Spitze gezogen.
-            w = {("Left" if teil.endswith("L") else "Right") + "Foot": 1.0}
+            # Fuss, Zehen und Flip-Flop: hinter dem Ballen am Fuss, davor an
+            # der Zehe, dazwischen ein kurzer weicher Uebergang. Vorne ist -y.
+            k = "Left" if teil.endswith("L") else "Right"
+            zehe = _band(-v.co.y, -BALLEN_Y - BALLEN_UEBERGANG,
+                         -BALLEN_Y + BALLEN_UEBERGANG)
+            w = {k + "Foot": 1.0 - zehe, k + "Toes": zehe}
         else:
             raise KeyError(teil)
 

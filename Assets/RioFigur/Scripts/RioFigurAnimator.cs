@@ -24,26 +24,20 @@ namespace Rio.Figur
                + "zuckt der Mischbaum bei jeder Richtungsaenderung.")]
         public float glaettung = 0.12f;
 
-        [Header("Ducken")]
-        [Tooltip("Um wie viel die Figur beim Ducken zusaetzlich absinkt.")]
-        // Gemessen, nicht geschaetzt: in der Duck-Animation sinkt die
-        // Huefte korrekt auf 0,62 m, aber die Fuesse bleiben 8,4 cm ueber
-        // dem Boden - die Figur schwebte mit angezogenen Beinen. Genau
-        // dieser Rest wird hier ausgeglichen. Ein erster Versuch mit 33 cm
-        // (dem vollen Huefthub) drueckte sie 18 cm in die Strasse.
-        public float duckTiefe = 0.085f;
-
-        [Tooltip("Sekunden fuer das Absenken. Sollte zur Uebergangszeit im "
-               + "Animator passen.")]
-        public float duckDauer = 0.18f;
+        // Beim Ducken wurde die Figur hier frueher um 8,5 cm abgesenkt.
+        // Das war fuer die Duck-Animation aus Blender gemessen, bei der die
+        // Fuesse sonst ueber dem Boden hingen. Seit Ducken von Mixamo kommt
+        // und die Fuesse ueber Foot IK auf ihr Ziel gesetzt werden, steht
+        // die Figur von selbst richtig - mit der Absenkung stak sie im
+        // Spiel 13 cm tief in der Strasse. Gemessen am 04.12.2026 auf der
+        // echten Figur mit dem echten Controller: ohne Absenkung im Mittel
+        // 0,5 cm unter dem Boden, also auf der Sohle.
 
         CharacterController _cc;
         BlockCharacterController _steuerung;
-        Transform _figur;
+        RioFlugmodus _flug;
         float _tempo;
         float _tempoAenderung;
-        float _absenkung;
-        float _absenkAenderung;
         bool _geduckt;
         Vector2 _richtung;
         Vector2 _richtungAenderung;
@@ -61,18 +55,30 @@ namespace Rio.Figur
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null)
                 Debug.LogWarning("[Rio] Kein Animator an der Figur gefunden.", this);
-            else
-                _figur = animator.transform;
+        }
+
+        void Start()
+        {
+            // In Start, nicht in Awake: der Flugmodus haengt sich erst im
+            // Awake der Laufsteuerung an, und welches Awake zuerst laeuft,
+            // ist nicht festgelegt.
+            _flug = GetComponent<RioFlugmodus>();
         }
 
         void Update()
         {
             if (animator == null) return;
 
+            // Im Flug steht die Figur still in der Luft. Der
+            // CharacterController ist dann aus und meldet weder Tempo noch
+            // Bodenkontakt - ohne diese Ausnahme spielte sie den Sprung und
+            // fiel in der Luft endlos.
+            bool fliegt = _flug != null && _flug.Aktiv;
+
             // Nur die waagerechte Geschwindigkeit zaehlt. Die senkrechte
             // gehoert zum Fallen, nicht zum Laufen - sonst wechselt die
             // Figur im Sprung in den Sprint.
-            var waagerecht = _cc.velocity;
+            var waagerecht = fliegt ? Vector3.zero : _cc.velocity;
             waagerecht.y = 0f;
 
             _tempo = Mathf.SmoothDamp(_tempo, waagerecht.magnitude,
@@ -87,12 +93,10 @@ namespace Rio.Figur
             Richtung(waagerecht);
 
             animator.SetFloat(ParamTempo, _tempo);
-            animator.SetBool(ParamBoden, _cc.isGrounded);
+            animator.SetBool(ParamBoden, fliegt || _cc.isGrounded);
             animator.SetBool(ParamGeduckt, _geduckt);
             animator.SetFloat(ParamSeitwaerts, _richtung.x);
             animator.SetFloat(ParamVorwaerts, _richtung.y);
-
-            Absenken();
         }
 
         /// <summary>
@@ -121,32 +125,6 @@ namespace Rio.Figur
                                    Mathf.Clamp(eigen.z, -1f, 1f));
             _richtung = Vector2.SmoothDamp(_richtung, ziel,
                                            ref _richtungAenderung, glaettung);
-        }
-
-        /// <summary>
-        /// Senkt die Figur beim Ducken sichtbar ab.
-        ///
-        /// Das muss hier passieren und nicht in der Animation. Unity
-        /// behandelt die Hoehe der Hueften als Wurzelbewegung; bei
-        /// applyRootMotion = false wird sie verworfen. Die Duck-Animation
-        /// beugt also die Beine, der Koerper blieb aber oben - die Figur
-        /// schwebte mit angezogenen Beinen ueber der Strasse.
-        ///
-        /// Die Beinwinkel der Animation sind so gebaut, dass die Fuesse um
-        /// duckTiefe ueber dem Boden haengen. Senkt man die Figur um
-        /// denselben Betrag, stehen sie wieder darauf.
-        /// </summary>
-        void Absenken()
-        {
-            if (_figur == null) return;
-
-            float ziel = _geduckt ? -duckTiefe : 0f;
-            _absenkung = Mathf.SmoothDamp(_absenkung, ziel, ref _absenkAenderung,
-                                          duckDauer);
-
-            var p = _figur.localPosition;
-            if (!Mathf.Approximately(p.y, _absenkung))
-                _figur.localPosition = new Vector3(p.x, _absenkung, p.z);
         }
 
         public bool Geduckt => _geduckt;
