@@ -33,6 +33,7 @@ namespace Rio.Figur.Editor
         {
             "Stehen", "Gehen", "Sprinten", "Ducken", "DuckenGehen",
             "WaffeHalten", "WaffeZielen",
+            "WaffeGehen", "WaffeRueckwaerts", "WaffeLinks", "WaffeRechts",
         };
 
         /// <summary>
@@ -87,12 +88,11 @@ namespace Rio.Figur.Editor
             var imp = (ModelImporter)assetImporter;
             imp.animationType = ModelImporterAnimationType.Human;
 
-            // Was an einem Clip schon eingestellt ist, bleibt stehen.
-            //
-            // Das ist wichtig: die Wurzelbewegung der Hocke sitzt genau
-            // dort, und sie einmal falsch zu setzen hat die Figur schon
-            // einen Meter in den Boden gezogen. Ergaenzt wird nur, was in
-            // der gemerkten Liste fehlt.
+            // Was an einem Clip sonst im Inspektor eingestellt wurde, bleibt
+            // stehen. Schleife und Wurzelbewegung dagegen setzt dieser Import
+            // jedes Mal selbst: beides ergibt sich aus dem Generator, und eine
+            // einmal falsch gesetzte Wurzelbewegung hat die Figur schon einen
+            // Meter in den Boden gezogen.
             var bekannt = new Dictionary<string, ModelImporterClipAnimation>();
             foreach (var c in imp.clipAnimations) bekannt[c.name] = c;
 
@@ -107,11 +107,25 @@ namespace Rio.Figur.Editor
                     alt.lastFrame = aus_datei[i].lastFrame;
                     aus_datei[i] = alt;
                 }
-                else
-                {
-                    aus_datei[i].loopTime = Zyklen.Contains(
-                        KurzerName(aus_datei[i].name));
-                }
+                aus_datei[i].loopTime = Zyklen.Contains(
+                    KurzerName(aus_datei[i].name));
+
+                // Die ganze Bewegung bleibt in der Pose.
+                //
+                // Die Animationen entstehen in figur_bewegung.py an Ort und
+                // Stelle: das Becken hebt und senkt sich, schwingt zur Seite
+                // und dreht sich, waehrend die Fuesse fest am Boden stehen.
+                // Unity zieht all das sonst als Wurzelbewegung heraus, und
+                // weil die Figur mit applyRootMotion = false laeuft, waere es
+                // verloren: das Becken stuende starr, und die Fuesse, die
+                // genau dazu passend gerechnet sind, rutschten oder staken
+                // im Boden. Die Hocke hatte genau dieses Problem schon einmal.
+                aus_datei[i].lockRootRotation = true;
+                aus_datei[i].keepOriginalOrientation = true;
+                aus_datei[i].lockRootHeightY = true;
+                aus_datei[i].keepOriginalPositionY = true;
+                aus_datei[i].lockRootPositionXZ = true;
+                aus_datei[i].keepOriginalPositionXZ = true;
             }
             imp.clipAnimations = aus_datei;
         }

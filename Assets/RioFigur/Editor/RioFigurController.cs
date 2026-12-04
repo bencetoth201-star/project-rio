@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -22,27 +21,19 @@ namespace Rio.Figur.Editor
         const string Modell = "Assets/RioFigur/Modelle/figur.fbx";
         const string Ziel = "Assets/RioFigur/RioFigur.controller";
 
-        // Die Schwellen sind die gemessenen Eigengeschwindigkeiten der
-        // Zyklen, nicht geraten. Siehe BlockCharacterController: die
-        // Steuerung bewegt die Figur mit genau diesen Werten.
+        // Die Schwellen sind die Geschwindigkeiten, fuer die die Zyklen
+        // gerechnet sind - in Tools/blender/figur_bewegung.py steht bei
+        // jedem Gang sein Tempo, und genau damit zieht dort der Boden unter
+        // den Fuessen nach hinten. Die Steuerung (BlockCharacterController)
+        // bewegt die Figur mit denselben Werten. Wer eines davon aendert,
+        // aendert alle drei Stellen, sonst rutschen die Fuesse.
         //
-        // Gemessen an den Mixamo-Clips mit Tools / Rio / Mixamo-Tempo
-        // messen. Wer eine Animation austauscht, laesst den Punkt laufen
-        // und traegt die Zahlen hier und in BlockCharacterController
-        // nach - an beiden Stellen, sonst blendet der Controller bei
-        // einem Tempo, das die Steuerung nie fahrt.
-        // Der Gehzyklus wird schneller abgespielt als aufgenommen.
-        //
-        // "Unarmed Walk Forward" reist mit 1,06 m/s - ein Schlendern.
-        // Fuer ein Spiel ist das zu langsam, und zwar an beidem: die
-        // Figur kriecht, und die Animation wirkt zaeh. Beides haengt
-        // zusammen, also wird beides zusammen geaendert: der Clip laeuft
-        // mit RateGehen schneller, und das Gehtempo ist genau sein
-        // Reisetempo mal dieser Rate. Nur so bleiben die Fuesse am
-        // Boden. Wer hier dreht, dreht auch walkSpeed in
-        // BlockCharacterController mit.
-        public const float RateGehen = 1.60f;
-        const float TempoGehen = 1.06f * RateGehen;   // 1,70 m/s
+        // RateGehen ist 1: der Gehzyklus laeuft so schnell, wie er
+        // gerechnet ist. Mit Mixamos "Unarmed Walk Forward" (1,06 m/s)
+        // musste er noch 1,6-mal schneller laufen, damit die Figur nicht
+        // schlendert.
+        public const float RateGehen = 1.00f;
+        const float TempoGehen = 1.70f;
         const float TempoSprint = 4.40f;
         const float TempoHockengang = 1.43f;
 
@@ -428,40 +419,14 @@ namespace Rio.Figur.Editor
                 gefunden[kurz] = c;
             }
 
-            MixamoDazu(gefunden);
             return gefunden;
         }
 
-        /// <summary>
-        /// Legt die Mixamo-Clips ueber die aus der FBX.
-        ///
-        /// Die Reihenfolge ist Absicht: was aus Mixamo kommt, gewinnt.
-        /// Die Animationen in figur.fbx stammen aus unserem eigenen
-        /// Blender-Generator und waren immer nur ein Platzhalter - sie
-        /// bleiben als Rueckfall stehen, damit der Controller auch dann
-        /// baut, wenn eine Mixamo-Datei fehlt. Genau das ist bei
-        /// WaffeSchiessenHueft der Fall: einen Hueftschuss fuehrt Mixamo
-        /// nicht.
-        ///
-        /// Der Dateiname ist der Clipname, dafuer sorgt
-        /// RioMixamoImport. Ein Clip heisst hier also genauso wie dort.
-        /// </summary>
-        static void MixamoDazu(Dictionary<string, AnimationClip> gefunden)
-        {
-            string ordner = RioMixamoImport.Ordner;
-            if (!Directory.Exists(ordner)) return;
-
-            foreach (var datei in Directory.GetFiles(ordner, "*.fbx"))
-            {
-                string pfad = datei.Replace('\\', '/');
-                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(pfad))
-                {
-                    if (!(o is AnimationClip c)) continue;
-                    if (c.name.StartsWith("__")) continue;
-                    gefunden[c.name] = c;
-                }
-            }
-        }
+        // Die Mixamo-Clips (Animationen/Mixamo) werden nicht mehr benutzt.
+        // Sie lagen eine Weile ueber den Clips aus figur.fbx; seit die
+        // Animationen in figur_bewegung.py fuer genau diese Figur gerechnet
+        // werden, sind die eigenen besser - Fuesse am Boden, Zehen, kein
+        // Umrechnen von einer fremden Figur. Die Dateien bleiben liegen.
 
         static BlendTree Baum(AnimatorController ac, string name,
                               params (AnimationClip clip, float schwelle,

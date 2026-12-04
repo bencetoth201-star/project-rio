@@ -17,33 +17,18 @@ namespace Rio.Player
     public class BlockCharacterController : MonoBehaviour
     {
         [Header("Tempo")]
-        // Gemessen, nicht gewaehlt. Weicht der Schub vom Tempo der
+        // Abgestimmt, nicht gewaehlt. Weicht der Schub vom Tempo der
         // Animation ab, rutschen die Fuesse ueber den Boden - bei
         // doppeltem Tempo sieht die Figur aus, als liefe sie auf Eis.
         //
-        // Die Zahlen stammen aus den Mixamo-Clips und loesen die alten
-        // 2,17 / 5,94 / 0,81 ab, die noch aus den Blender-Animationen
-        // kamen. Beim Ducken war der Unterschied am groessten: wir
-        // schoben mit 0,81, der Clip reist mit 1,56, die Figur schlurfte
-        // also mit halbem Tempo durch ihre eigene Animation.
-        //
-        // Neu messen: Tools / Rio / Mixamo-Tempo messen. Der Punkt
-        // spielt jeden Clip der Figur einmal vor und sieht nach, wie
-        // weit sie dabei kommt; er traegt die Werte in die Szene ein,
-        // nicht hierher. Wer eine Animation austauscht, laesst ihn
-        // laufen und schreibt die Zahlen hier nach.
-        // Gemessen am 01.12.2026, nachdem Gehen.fbx ausgetauscht wurde:
-        // drin lag nicht der Gehzyklus, sondern "Walking While Texting".
-        //
-        // Der neue Clip ("Unarmed Walk Forward") reist mit 1,06 m/s und
-        // ist damit ein Schlendern. Deshalb laeuft er im Controller mit
-        // RateGehen = 1,60 schneller ab, und das Gehtempo ist genau sein
-        // Reisetempo mal dieser Rate. Die beiden Zahlen gehoeren
-        // zusammen: wer eine aendert, ohne die andere nachzuziehen,
-        // laesst die Fuesse ueber den Boden rutschen.
-        public float walkSpeed = 1.70f;     // Gehen,       1,06 m/s x 1,60
-        public float sprintSpeed = 4.40f;   // Sprinten,    0,70 s Zyklus
-        public float crouchSpeed = 1.43f;   // Hockengang,  1,03 s Zyklus
+        // Die Animationen werden in Tools/blender/figur_bewegung.py fuer
+        // genau diese drei Werte gerechnet: dort zieht der Boden unter dem
+        // Standfuss mit diesem Tempo nach hinten. Dieselben Zahlen stehen
+        // als Schwellen in RioFigurController. Wer eine aendert, aendert
+        // alle drei Stellen und baut Figur und Controller neu.
+        public float walkSpeed = 1.70f;     // Gehen,       0,92 s Zyklus
+        public float sprintSpeed = 4.40f;   // Sprinten,    0,66 s Zyklus
+        public float crouchSpeed = 1.43f;   // Hockengang,  0,80 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
 
