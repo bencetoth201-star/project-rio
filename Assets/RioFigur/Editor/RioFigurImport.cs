@@ -116,6 +116,69 @@ namespace Rio.Figur.Editor
             imp.clipAnimations = aus_datei;
         }
 
+        const string Textur = "Assets/RioFigur/Modelle/figur_textur.png";
+        const string AtlasMaterial = "RioFigurAtlas";
+
+        /// <summary>
+        /// Gibt dem einen Material der Figur seinen Atlas.
+        ///
+        /// Die Figur traegt seit dem Umbau auf das Charakterblatt ein
+        /// einziges Material mit einer Textur (Tools/blender/figur_textur.py):
+        /// Hemd mit Hibiskusdruck, Shorts mit Streifen und Dreck, Gesicht,
+        /// dazu einfarbige Felder fuer Haut, Haare und Flip-Flops. Ein
+        /// Material statt zehn heisst ein Zeichenaufruf je Figur statt zehn.
+        ///
+        /// Die FBX nennt die Textur zwar beim Namen, aber ob Unitys
+        /// Materialimport sie findet, haengt von Pfaden ab, die Blender
+        /// schreibt. Darauf verlassen wir uns nicht: hier wird sie fest
+        /// eingesetzt. Die Grundfarbe muss dazu weiss sein - aus der FBX kaeme
+        /// Blenders Grau 0,8, und die ganze Figur waere ein Fuenftel dunkler.
+        /// </summary>
+        void OnPostprocessMaterial(Material material)
+        {
+            if (assetPath != Modell) return;
+            if (!material.name.StartsWith(AtlasMaterial)) return;
+
+            // Erst die Textur importieren, dann die Figur; und die Figur
+            // neu importieren, wenn sich der Atlas aendert.
+            context.DependsOnArtifact(Textur);
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Textur);
+            if (tex == null)
+            {
+                Debug.LogWarning($"[Rio] Atlas fehlt: {Textur}. Figur bleibt ohne Textur.");
+                return;
+            }
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
+            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", tex);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+            // Stoff und Haut glaenzen nicht
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.08f);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+        }
+
+        /// <summary>
+        /// Importeinstellungen des Atlas.
+        ///
+        /// Wiederholung ist hier keine Nebensache: der Hemdbereich ist so
+        /// breit wie das Bild und laeuft einmal um den Rumpf. Flaechen an
+        /// der Naht haben u-Werte knapp ueber 1 und muessen links im Bild
+        /// weiterlesen. Mit Clamp stuende dort ein Streifen in der
+        /// Randfarbe.
+        /// </summary>
+        void OnPreprocessTexture()
+        {
+            if (assetPath != Textur) return;
+            var imp = (TextureImporter)assetImporter;
+            imp.textureType = TextureImporterType.Default;
+            imp.sRGBTexture = true;
+            imp.alphaSource = TextureImporterAlphaSource.None;
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.filterMode = FilterMode.Bilinear;
+            imp.mipmapEnabled = true;
+            imp.maxTextureSize = 1024;
+        }
+
         static string KurzerName(string name)
         {
             int trenner = name.LastIndexOf('|');

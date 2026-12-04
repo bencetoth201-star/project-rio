@@ -20,6 +20,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -28,6 +29,7 @@ if ORDNER not in sys.path:
     sys.path.append(ORDNER)
 
 import figur_masse as M
+import figur_textur as T
 
 ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..",
                                     "Assets", "RioFigur", "Modelle"))
@@ -86,11 +88,23 @@ def _superellipse(w, kante):
     return x, y
 
 
-def ring(mitte, breite, tiefe, seiten, kante=2.0):
+# Wie weit der erste Ringpunkt vom Nullwinkel weggedreht wird.
+#
+# Das klingt nach einer Feinheit und entscheidet bei wenigen Seiten die
+# ganze Form. Ohne Versatz liegt bei vier Seiten je ein Punkt auf jeder
+# Achse - der Querschnitt ist eine auf die Spitze gestellte Raute, oben
+# und unten spitz. Ein Finger daraus ist ein Keil. Mit einer Achtel
+# Umdrehung liegen die vier Punkte in den Ecken, und derselbe Ring wird
+# ein Rechteck mit flachem Ruecken. Bei acht oder zehn Seiten faellt der
+# Unterschied kaum auf, bei vier ist er alles.
+VIERTEL = math.pi / 4
+
+
+def ring(mitte, breite, tiefe, seiten, kante=2.0, versatz=0.0):
     """Ein waagerechter Ring aus Punkten um eine Mitte."""
     punkte = []
     for i in range(seiten):
-        w = 2.0 * math.pi * i / seiten
+        w = 2.0 * math.pi * i / seiten + versatz
         x, y = _superellipse(w, kante)
         punkte.append(Vector((mitte.x + x * breite * 0.5,
                               mitte.y + y * tiefe * 0.5,
@@ -98,7 +112,7 @@ def ring(mitte, breite, tiefe, seiten, kante=2.0):
     return punkte
 
 
-def ring_quer(mitte, achse, breite, tiefe, seiten, kante=2.0):
+def ring_quer(mitte, achse, breite, tiefe, seiten, kante=2.0, versatz=0.0):
     """Wie ring(), aber um eine waagerechte Achse - fuer die Arme im T-Pose."""
     achse = achse.normalized()
     hoch = Vector((0, 0, 1))
@@ -106,7 +120,7 @@ def ring_quer(mitte, achse, breite, tiefe, seiten, kante=2.0):
     v = u.cross(achse).normalized()         # quer zur Achse, senkrecht
     punkte = []
     for i in range(seiten):
-        w = 2.0 * math.pi * i / seiten
+        w = 2.0 * math.pi * i / seiten + versatz
         x, y = _superellipse(w, kante)
         punkte.append(mitte + u * (x * tiefe * 0.5) + v * (y * breite * 0.5))
     return punkte
@@ -267,6 +281,30 @@ def quader(name, mitte, groesse, mat):
     return gitter(name, v, f, mat)
 
 
+def normalen_nach_aussen(teile):
+    """Dreht in jedem Teil alle Flaechen nach aussen.
+
+    rohr und rohr_bunt wickeln ihre Flaechen so, wie die Ringe laufen.
+    Beim Rumpf laufen sie von unten nach oben, beim Bein von oben nach
+    unten - und damit zeigte jedes Bein mit seinen Flaechen nach innen.
+    Solange alles einfarbig war, fiel das nicht auf: eine Roehre, deren
+    Vorderseite weggeworfen wird, zeigt ihre hintere Innenwand, und die
+    hat dieselbe Farbe und denselben Umriss. Mit dem Atlas sah man es
+    sofort: der Seitenstreifen der Shorts fehlte, weil man die
+    Innenseite des Beins von der anderen Seite her sah.
+
+    bmesh rechnet die Richtung je zusammenhaengendem Stueck aus der Form
+    selbst, auch bei Roehren mit offenem Ende.
+    """
+    for t in teile:
+        bm = bmesh.new()
+        bm.from_mesh(t.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(t.data)
+        bm.free()
+        t.data.update()
+
+
 def gitter(name, verts, faces, mat, je_flaeche=None):
     """Baut ein Gitter. mat ist ein Material oder eine Liste von Schaechten."""
     mesh = bpy.data.meshes.new(name)
@@ -294,12 +332,16 @@ def gitter(name, verts, faces, mat, je_flaeche=None):
 # Koerperteile
 # ======================================================================
 
-HAUT     = (0.62, 0.42, 0.28)     # mittlerer Braunton, Latino
-HEMD     = (0.40, 0.12, 0.13)     # dunkelrotes Hawaiihemd, offen getragen
-SHORTS   = (0.27, 0.31, 0.37)     # graublaue Badeshorts
-STREIFEN = (0.78, 0.76, 0.72)     # heller Streifen aussen am Shortsbein
-SANDALE  = (0.13, 0.11, 0.10)     # Flip-Flops
-HAAR     = (0.09, 0.07, 0.06)
+# Die Farben hier sind nur noch Platzhalter fuer die Materialschaechte,
+# an denen beim Bauen jede Flaeche erkennt, wohin sie im Atlas gehoert.
+# Was man sieht, steht in figur_textur: dort sind Stoff, Druck, Gesicht
+# und alle einfarbigen Felder gemalt.
+HAUT     = (0.60, 0.45, 0.34)
+HEMD     = (0.48, 0.17, 0.16)
+SHORTS   = (0.28, 0.30, 0.34)
+SANDALE  = (0.23, 0.17, 0.13)
+HOSE_INNEN = (0.15, 0.16, 0.18)
+HAAR     = (0.20, 0.14, 0.11)
 
 # Das Hemd bleibt einfarbig.
 #
@@ -340,8 +382,9 @@ def rumpf():
     # hervorzustehen. Oben steht der Bund als Kante ab - eine Badehose
     # liegt nicht an, sie sitzt auf.
     unten = [
-        r(M.SCHRITT + 0.015, M.HUEFT_BREITE * 1.08, M.HUEFT_TIEFE * 1.02, 0.010),
-        r(M.HUEFTE - 0.045, M.HUEFT_BREITE * 1.06, M.HUEFT_TIEFE * 1.12, 0.014),
+        # Weit genug fuer die weiten Hosenbeine, die oben darin stecken
+        r(M.SCHRITT + 0.015, M.HUEFT_BREITE * 1.17, M.HUEFT_TIEFE * 1.10, 0.010),
+        r(M.HUEFTE - 0.045, M.HUEFT_BREITE * 1.10, M.HUEFT_TIEFE * 1.14, 0.014),
         r(M.HUEFTE, M.HUEFT_BREITE * 1.02, M.HUEFT_TIEFE * 1.14, 0.016),
         r(M.SHORTS_OBEN, M.HUEFT_BREITE * 0.97, M.HUEFT_TIEFE * 1.04, 0.006),
     ]
@@ -351,9 +394,28 @@ def rumpf():
     # getrennt gebaut, siehe hemd().
     oben = [
         r(M.SHORTS_OBEN, M.HUEFT_BREITE * 0.97, M.HUEFT_TIEFE * 1.04, 0.006),
-        r(M.TAILLE, M.TAILLE_BREITE, M.TAILLE_TIEFE * 1.10, 0.004),
-        r(M.BRUST - 0.055, M.BRUST_BREITE * 0.98, M.BRUST_TIEFE * 1.16, -0.008),
-        r(M.BRUST, M.BRUST_BREITE, M.BRUST_TIEFE * 1.18, -0.012),
+        r(M.TAILLE, M.TAILLE_BREITE, M.TAILLE_TIEFE * 1.10, 0.004, 3.3),
+        # Rippenbogen, Unterkante der Brust, voller Brustmuskel.
+        #
+        # Der erste Versuch setzte die Kante unter dem Brustmuskel auf
+        # zweieinhalb Zentimeter Hoehe und 1,6 cm Tiefensprung. Bei
+        # kantigem Querschnitt hat so ein Absatz scharfe Ecken, und
+        # heraus kamen zwei hautfarbene Flossen, die links und rechts
+        # aus der Brust standen - aus jeder Richtung ein Fehler, kein
+        # Muskel.
+        #
+        # Jetzt verteilt sich derselbe Sprung auf vier Zentimeter
+        # Hoehe, und die Querschnitte sind weniger kastig. Was bleibt,
+        # ist ein Knick in der Flaeche: bei flacher Schattierung ein
+        # Helligkeitswechsel auf einer waagerechten Linie, und genau
+        # daran liest man den unteren Rand des Brustmuskels.
+        r(M.TAILLE + 0.085, M.TAILLE_BREITE * 1.06,
+          M.TAILLE_TIEFE * 1.17, 0.000, 3.3),
+        r(M.BRUST - 0.090, M.BRUST_BREITE * 0.95,
+          M.BRUST_TIEFE * 1.09, -0.002, 3.3),
+        r(M.BRUST - 0.050, M.BRUST_BREITE * 0.98,
+          M.BRUST_TIEFE * 1.19, -0.012, 3.3),
+        r(M.BRUST, M.BRUST_BREITE, M.BRUST_TIEFE * 1.20, -0.012, 3.3),
         # Schulterjoch: hier reicht der Rumpf bis zum Arm hinaus
         r(M.SCHULTER - 0.045, M.SCHULTER_AUSSEN * 0.93, M.BRUST_TIEFE * 1.10, -0.004),
         r(M.SCHULTER, M.SCHULTER_AUSSEN, M.BRUST_TIEFE * 1.00, 0.002, 3.4),
@@ -364,37 +426,216 @@ def rumpf():
     return teile
 
 
-def hemd():
-    """Das offene Hawaiihemd: ein Mantel um den Oberkoerper, vorne offen.
+def _front_enger(ringe, n, mass):
+    """Zieht die beiden vorderen Randpunkte zur Mitte.
 
-    Es ist ein eigenes Stueck und nicht - wie das alte T-Shirt - ein
-    Materialband auf dem Rumpf. Ein Band kann nicht offen stehen, und
-    genau das macht dieses Hemd aus: die Brust bleibt frei, die beiden
-    Haelften haengen daneben.
+    Die offene Front eines Hemds ist so breit, wie die ausgesparte
+    Flaeche breit ist - und bei zehn Ringpunkten ist das eine ganze
+    Flaeche, also achtzehn Zentimeter Brust. Mehr Ringpunkte waeren der
+    saubere Weg, kosten aber ueberall Punkte, auch am Ruecken, wo
+    niemand etwas davon hat.
 
-    Vorne ist -Y. Bei zehn Ringpunkten liegt die Mitte vorne zwischen
-    Punkt 7 und 8; ausgespart werden die beiden Flaechen davor und danach,
-    also gut siebzig Grad offene Front.
+    Stattdessen wandern die beiden Randpunkte nach innen. Das ist auch
+    das, was ein halb zugeknoepftes Hemd tut: die Haelften ueberlappen
+    zur Mitte hin. mass gibt je Ring an, um wie viel - unten viel, oben
+    wenig, und daraus wird das V.
+
+    Nach hinten geht es dabei ein Stueck mit: ein Hemdrand, der nach
+    innen wandert und vorne bleibt, steht in der Luft. Er soll an der
+    Brust anliegen.
     """
-    s = M.SEITEN_RUMPF
-    luft = 0.022          # wie weit der Stoff vom Koerper absteht
+    vorn_rechts = n * 3 // 4            # Punkt 7 bei zehn Seiten
+    vorn_links = (vorn_rechts + 1) % n  # Punkt 8
+    for ring, dx in zip(ringe, mass):
+        for i, richtung in ((vorn_rechts, 1.0), (vorn_links, -1.0)):
+            ring[i] = Vector((ring[i].x + richtung * dx,
+                              ring[i].y + dx * 0.22,
+                              ring[i].z))
+
+
+def _ausgefranst(punkte, tief, saat=0.0):
+    """Laesst einen Ring unregelmaessig tief herunterhaengen.
+
+    Fuer den Saum der Shorts. Ein gerader Saum ist ein Saum: genaeht,
+    gekauft, heil. Diese Hose ist keine - sie ist unten abgeschnitten
+    und ausgefranst, und das sieht man nur an der Kante.
+
+    Fest, nicht zufaellig: die Figur muss bei jedem Lauf dieselbe
+    werden. Dieselbe Sinus-Streuung wie bei den Haaren, aber nur nach
+    unten - ein Faden haengt, er steht nicht.
+    """
+    raus = []
+    for i, pkt in enumerate(punkte):
+        h = math.sin(i * 12.9898 + saat * 78.233) * 43758.5453
+        raus.append(Vector((pkt.x, pkt.y, pkt.z - (h - math.floor(h)) * tief)))
+    return raus
+
+
+def hemd():
+    """Das offene Hawaiihemd: ein weites, gerade geschnittenes Camp-Hemd.
+
+    Vorlage ist das Charakterblatt in vier Ansichten. Das Hemd steht
+    dort vom Kragen bis zum Saum offen, ueberall etwa zehn Zentimeter,
+    und faellt gerade von der Brust herab - es liegt an keiner Stelle an.
+    Der Saum endet am Hosenbund und ist an mehreren Stellen eingerissen.
+
+    Vierzehn Ringpunkte statt der zehn des Oberkoerpers. Bei zehn war
+    jede Flaeche 36 Grad breit; der Saum war ein Zehneck und ein Riss
+    darin eine Kerbe von zwanzig Zentimetern. Vierzehn ist die naechste
+    Zahl, bei der die Mitte vorne wieder zwischen zwei Punkten liegt,
+    zwischen 10 und 11 - _front_enger und das Aussparen der Front
+    verlassen sich darauf.
+
+    Das Muster ist nicht hier. Blueten als Geometrie wurden Sterne, und
+    aus der Naehe ist jedes Muster aus Dreiecken Bastelei. Der Druck
+    steht im Atlas (figur_textur) und wird ueber die UVs aufgelegt.
+    """
+    s = 14
+    luft = 0.024          # wie weit der Stoff vom Koerper absteht
 
     def r(h, b, t, y=0.0, kante=3.1):
         return ring(Vector((0, y, h)), b + luft * 2, t + luft * 2, s, kante)
 
+    # Unterhalb der Brust kaum schmaler als an der Brust: das Hemd haengt
+    # gerade herab. Die Ringe an Rippenbogen und Brustmuskel bleiben, weil
+    # der Koerper darunter dort Ringe hat - ohne sie stand die Brust durch
+    # den Stoff (zwei hautfarbene Rauten mitten auf dem Hemd).
     ringe = [
-        r(M.HEMD_UNTEN, M.HUEFT_BREITE * 1.00, M.HUEFT_TIEFE * 1.08, 0.006),
-        r(M.TAILLE, M.TAILLE_BREITE * 1.06, M.TAILLE_TIEFE * 1.16, 0.004),
-        r(M.BRUST, M.BRUST_BREITE * 1.02, M.BRUST_TIEFE * 1.20, -0.010),
-        r(M.SCHULTER - 0.045, M.SCHULTER_AUSSEN * 0.95, M.BRUST_TIEFE * 1.12, -0.004),
-        r(M.HEMD_OBEN, M.SCHULTER_AUSSEN, M.BRUST_TIEFE * 1.02, 0.002, 3.4),
-        # Kragen: steht ab und faellt nach hinten - ein Resorthemd hat
-        # keinen Steg, es liegt flach auf der Schulter.
+        r(M.HEMD_UNTEN, M.HUEFT_BREITE * 1.06, M.HUEFT_TIEFE * 1.14, 0.004),
+        r(M.TAILLE, M.TAILLE_BREITE * 1.22, M.TAILLE_TIEFE * 1.30, 0.002),
+        r(M.TAILLE + 0.085, M.TAILLE_BREITE * 1.22,
+          M.TAILLE_TIEFE * 1.32, 0.000),
+        r(M.BRUST - 0.050, M.BRUST_BREITE * 1.03,
+          M.BRUST_TIEFE * 1.27, -0.010),
+        r(M.BRUST, M.BRUST_BREITE * 1.04, M.BRUST_TIEFE * 1.22, -0.010),
+        r(M.SCHULTER - 0.045, M.SCHULTER_AUSSEN * 0.96,
+          M.BRUST_TIEFE * 1.13, -0.004),
+        r(M.HEMD_OBEN, M.SCHULTER_AUSSEN * 1.01, M.BRUST_TIEFE * 1.03,
+          0.002, 3.4),
         r(M.SCHULTER_OBEN - 0.004, M.SCHULTER_AUSSEN * 0.60,
           M.BRUST_TIEFE * 0.88, 0.014, 3.0),
     ]
-    return [schale("Hemd", ringe, 8, 6, 0.012,
-                   material("slot_hemd", HEMD))]
+    # Rund zehn Zentimeter Spalt von unten bis zur Brust, darueber laeuft
+    # er zum Kragen hin in ein V aus.
+    _front_enger(ringe, s, [0.025, 0.024, 0.024, 0.024, 0.023,
+                            0.010, 0.0, 0.0])
+
+    # Eingerissen. Auf der Vorlage hat der Saum hinten und an der Seite
+    # hochgerissene Zacken. Ein angehobener Saumpunkt macht eine Kerbe;
+    # der Atlas dunkelt die Saumkante dazu ab.
+    for i, hoch in ((3, 0.034), (5, 0.026), (8, 0.030), (13, 0.020)):
+        p = ringe[0][i]
+        ringe[0][i] = Vector((p.x, p.y, p.z + hoch))
+
+    stoff = material("slot_hemd", HEMD)
+    vorn = (s * 3) // 4
+    teile = [schale("Hemd", ringe, vorn + 1, vorn, 0.010, stoff)]
+
+    # Der Kragen: ein Resortkragen, der flach nach aussen auf die
+    # Schulter faellt. Ein Kragen endet am Schluesselbein; als er sechzig
+    # Prozent der Schulterbreite mass, stand er als Platte ueber beiden
+    # Schultern.
+    kragen = [
+        ring(Vector((0, 0.018, M.SCHULTER_OBEN - 0.020)),
+             M.SCHULTER_AUSSEN * 0.48 + 0.030, M.BRUST_TIEFE * 0.70 + 0.030,
+             s, 2.9),
+        ring(Vector((0, 0.014, M.SCHULTER_OBEN + 0.022)),
+             M.HALS_DICKE_KRAGEN, M.HALS_DICKE_KRAGEN * 1.12, s, 2.6),
+    ]
+    teile.append(schale("Kragen", kragen, vorn + 1, vorn, 0.010, stoff))
+    return teile
+
+
+# Der Kopf als Zahlen statt als Ringe.
+#
+# Frueher standen die Ringe direkt im Code. Das reichte, solange der Kopf
+# eine glatte Huelle war. Mit Augen, Brauen, Mund und Ohren braucht man
+# aber den umgekehrten Weg: "wo ist die Haut bei dieser Hoehe und dieser
+# Seitenlage" - und das laesst sich nur beantworten, wenn die Form als
+# Parameter vorliegt und nicht als fertige Punktwolke.
+#
+# Je Eintrag: Hoehe, Breite und Tiefe als Vielfaches von KOPF_BREITE und
+# KOPF_TIEFE, Versatz nach hinten, Kantigkeit. Die Figur schaut nach -Y,
+# vorne ist also negatives y.
+#
+# Die Ringe sind gegeneinander verschoben, nicht nur verschieden gross.
+# Das Kinn steht vorne, der Hinterkopf hinten, dazwischen sitzen die
+# Wangenknochen am weitesten aussen. Ein Kopf aus mittig gestapelten
+# Ringen ist ein Ei - so sah er im ersten Versuch aus.
+#
+# Die Kante steigt zum Gesicht hin stark an, und das ist der Grund,
+# warum das Gesicht ueberhaupt eines ist. Mit der runden 2,7 faellt der
+# Kopf schon bei sechzig Prozent der Halbbreite um dreieinhalb
+# Zentimeter nach hinten weg - ein Auge, das drei Zentimeter breit ist,
+# liegt dann innen vor der Haut und aussen dahinter, und man sieht
+# davon nur einen Strich. Mit 4,8 bleibt dieselbe Strecke unter einem
+# Zentimeter. Nebenbei ist es der Stil: ein Low-Poly-Kopf ist ein
+# abgeschraegter Quader, kein Ei.
+KOPF_RINGE = [
+    # Hoehe,                  Breite, Tiefe, y,      Kante
+    (M.NACKEN - 0.012,        0.78,   0.74,  0.020,  2.8),   # Schaedelbasis
+    (M.KINN + 0.004,          0.86,   0.90, -0.008,  3.2),   # Kinn
+    (M.KINN + 0.030,          0.93,   0.95, -0.010,  3.8),   # Kieferwinkel
+    (M.KINN + 0.050,          0.95,   0.96, -0.012,  4.2),   # Mund
+    (M.KINN + 0.072,          0.97,   0.97, -0.008,  4.6),   # Nasenbasis
+    (M.KINN + 0.098,          1.00,   1.00, -0.002,  4.8),   # Wangenknochen
+    (M.AUGEN - 0.014,         1.00,   1.00,  0.000,  4.8),   # Augen unten
+    (M.AUGEN + 0.014,         0.99,   0.99,  0.004,  4.6),   # Augen oben
+    (M.KINN + 0.132,          0.98,   0.98,  0.008,  4.2),   # Brauen
+    (M.KINN + 0.158,          0.97,   0.97,  0.010,  3.4),   # Schlaefen
+    (M.SCHEITEL - 0.040,      0.94,   0.93,  0.014,  2.4),
+    (M.SCHEITEL - 0.016,      0.84,   0.82,  0.016,  2.2),
+    # Oberster Ring genau auf Scheitelhoehe, damit der Schaedel rund
+    # schliesst. Ohne ihn war die Figur 1,782 m statt 1,800 m hoch.
+    # Nicht zu schmal: mit 0,47 lief der Schaedel oben spitz zu und der
+    # Kopf wurde ein Ei. Ein Hinterkopf ist oben fast so breit wie an
+    # den Schlaefen und knickt erst ganz oben ab.
+    (M.SCHEITEL,              0.62,   0.60,  0.018,  2.0),
+]
+
+
+# Wie stark die Vorderseite eines Kopfrings schmaler wird als seine
+# Rueckseite, je Ring. Ein Ring aus der Tabelle oben ist vorn so breit wie
+# hinten - am Kiefer ergab das einen Kasten bis unter das Kinn, und der
+# Unterkiefer war so breit wie die Wangenknochen. Auf der Vorlage laeuft
+# er V-foermig zum Kinn zu, und der Hals kommt schmal von hinten darunter
+# hervor. Die Verjuengung greift nur vorn und waechst zur Mitte hin.
+KOPF_SPITZ = [0.30, 0.50, 0.26, 0.10] + [0.0] * (len(KOPF_RINGE) - 4)
+
+
+def _kopf_bei(z):
+    """Die Ringwerte auf einer beliebigen Hoehe, zwischen den Ringen
+    geradlinig gemischt. Ausserhalb wird der aeusserste Ring genommen."""
+    if z <= KOPF_RINGE[0][0]:
+        return KOPF_RINGE[0][1:]
+    if z >= KOPF_RINGE[-1][0]:
+        return KOPF_RINGE[-1][1:]
+    for a, b in zip(KOPF_RINGE, KOPF_RINGE[1:]):
+        if a[0] <= z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            return tuple(av + (bv - av) * t for av, bv in zip(a[1:], b[1:]))
+    raise ValueError(z)
+
+
+def auf_kopf(z, x):
+    """Wo die Haut vorne am Kopf liegt: y bei dieser Hoehe und Seitenlage.
+
+    Die Superellipse wird dafuer umgekehrt. Parametrisch ist sie
+    x = cos(w)^p mit p = 2/kante; implizit heisst das
+    |x|^(kante/2) + |y|^(kante/2) = 1, und daraus faellt y heraus.
+
+    Gebraucht fuer alles, was im Gesicht sitzt. Augen und Mund einfach
+    auf gut Glueck vor den Kopf zu setzen geht schief: bei einem Kopf,
+    der nach oben schmaler und nach hinten versetzt ist, schwebt dasselbe
+    y auf Augenhoehe vor der Stirn und steckt auf Mundhoehe im Kinn.
+    """
+    breite, tiefe, y, kante = _kopf_bei(z)
+    b = M.KOPF_BREITE * breite
+    t = M.KOPF_TIEFE * tiefe
+    e = kante / 2.0
+    xr = min(abs(x) / (b * 0.5), 1.0)
+    yr = (1.0 - xr ** e) ** (1.0 / e)
+    return y - yr * t * 0.5
 
 
 def kopf_und_hals():
@@ -412,41 +653,249 @@ def kopf_und_hals():
 
     # Der Kopf.
     #
-    # Die Ringe sind gegeneinander verschoben, nicht nur verschieden gross.
-    # Das Kinn steht vorne, der Hinterkopf hinten, dazwischen sitzen die
-    # Wangenknochen am weitesten aussen. Ein Kopf aus mittig gestapelten
-    # Ringen ist ein Ei - so sah er im ersten Versuch aus.
-    #
     # Der unterste Ring sitzt am Hals und ist breiter als dieser. Vorher
     # fing der Kopf am Kinn an und war dort schmaler als der Hals; der Kopf
     # sass eingeschnuert obenauf statt aus dem Hals zu wachsen.
     #
-    # Die Figur schaut nach -Y, vorne ist also negatives y.
-    k = M.KOPF_BREITE
-    t = M.KOPF_TIEFE
-    kopf = [
-        # Am Hals, Schaedelbasis
-        ring(Vector((0, 0.016, M.NACKEN - 0.012)), k * 0.84, t * 0.70, s, 2.6),
-        # Kieferwinkel
-        ring(Vector((0, 0.004, M.KINN + 0.012)), k * 0.92, t * 0.86, s, 2.8),
-        # Kinn und Kieferlinie, steht vor
-        ring(Vector((0, -0.012, M.KINN + 0.042)), k * 0.94, t * 0.94, s, 2.9),
-        # Wangenknochen, breiteste Stelle
-        ring(Vector((0, -0.002, M.KINN + 0.098)), k * 1.00, t * 1.00, s, 2.7),
-        # Schlaefen
-        ring(Vector((0, 0.010, M.KINN + 0.158)), k * 0.97, t * 0.97, s, 2.5),
-        ring(Vector((0, 0.016, M.SCHEITEL - 0.032)), k * 0.85, t * 0.83, s),
-        # Oberster Ring genau auf Scheitelhoehe, damit der Schaedel rund
-        # schliesst. Ohne ihn war die Figur 1,782 m statt 1,800 m hoch.
-        ring(Vector((0, 0.018, M.SCHEITEL)), k * 0.47, t * 0.45, s),
-    ]
+    # Zwoelf Seiten statt acht. Acht reichen fuer einen Arm, aber nicht
+    # fuer ein Gesicht: bei acht Seiten liegt vorne eine einzige Kante,
+    # und links und rechts davon je eine Flaeche, die vom Nasenruecken
+    # bis zum Ohr durchlaeuft. Darauf hat kein Auge Platz.
+    kopf = []
+    for (h, b, t, y, kante), spitz in zip(KOPF_RINGE, KOPF_SPITZ):
+        punkte = ring(Vector((0, y, h)), M.KOPF_BREITE * b,
+                      M.KOPF_TIEFE * t, M.SEITEN_KOPF, kante)
+        if spitz:
+            halb = M.KOPF_TIEFE * t * 0.5
+            punkte = [Vector((p.x * (1.0 - spitz * max(0.0, (y - p.y) / halb) ** 1.5),
+                              p.y, p.z)) for p in punkte]
+        kopf.append(punkte)
     teile.append(rohr("Kopf", kopf, haut))
-
-    # Nase. Ein kleiner Keil, aber ohne sie sieht man dem Kopf nicht an,
-    # wo vorne ist - und das braucht man spaetestens bei den Animationen.
-    teile.append(quader("Nase", Vector((0, -t * 0.47, M.KINN + 0.072)),
-                        (0.034, 0.040, 0.052), haut))
+    teile += gesicht()
     return teile
+
+
+# Die Hoehen im Gesicht. Ein Kopf von 24 cm teilt sich ungefaehr so auf.
+MUND       = M.KINN + 0.045
+NASENBASIS = M.KINN + 0.072
+# Die Braue lag auf 1,690 m und damit genau auf der Oberkante des
+# Auges (1,689 m). Im Bild war vom Auge nur ein Schlitz uebrig, und
+# weil die Braue 9 mm vorsteht und das Auge 5 mm, lag dieser Schlitz
+# auch noch im Schatten. Jetzt sind 1,3 cm dazwischen.
+BRAUEN     = M.KINN + 0.142   # gemalt, siehe figur_textur
+OHR_MITTE  = M.KINN + 0.105
+
+
+def gesicht():
+    """Nase und Ohren - was am Gesicht Form ist.
+
+    Augen, Brauen und Mund waren hier lange eigene kleine Koerper:
+    dunkle Plaettchen, die aus dem Kopf standen. Eine Textur gab es
+    nicht, also blieb nur Geometrie, und von der Seite sah man jedes
+    Plaettchen als Kante. Jetzt sind sie gemalt (figur_textur, Bereich
+    GESICHT) und liegen dort, wo sie hingehoeren: auf der Haut.
+
+    Nase und Ohren bleiben Geometrie, weil sie die Umrisslinie machen.
+
+    Wo genau die Stuecke sitzen, rechnet auf_kopf aus. Von Hand gesetzte
+    y-Werte waren der erste Versuch und gingen schief: dieselbe Zahl
+    schwebt auf Augenhoehe vor der Stirn und steckt auf Mundhoehe im
+    Kinn, weil der Kopf nach oben schmaler wird und nach hinten rueckt.
+    """
+    haut = material("slot_haut", HAUT)
+    teile = []
+
+    # Die Nase: drei Ringe uebereinander - Fluegel, Spitze, Ruecken.
+    #
+    # Jeder Ring hat fuenf Punkte, nicht vier: links und rechts die
+    # Flanke, dazwischen ein Punkt auf dem Nasenruecken. Mit vier
+    # Punkten ist die Vorderseite eine einzige senkrechte Flaeche, und
+    # eine Flaeche hat bei flacher Schattierung genau eine Helligkeit -
+    # im Bild lag mitten im Gesicht eine gleichmaessig helle Platte, die
+    # wie ein Schild aussah. Mit dem Grat sind es zwei Flaechen, die
+    # unterschiedlich zum Licht stehen, und erst daran liest man eine
+    # Nase.
+    #
+    # Breiteste Stelle sind die Fluegel unten, nicht die Spitze. Eine
+    # Nase, die unten am breitesten und in der Mitte am weitesten vorn
+    # ist, liest sich als Nase; eine, bei der beides zusammenfaellt,
+    # als Schnabel.
+    #
+    # Vorne ist -Y. Was vorstehen soll, bekommt ein kleineres y, nicht
+    # ein groesseres; andersherum verschwindet es im Schaedel.
+    nase_oben = M.AUGEN - 0.004
+    nase_spitze = NASENBASIS + 0.016
+    nasenringe = [
+        # Hoehe,       halbe Breite, Grat, Flanke, Tiefe im Kopf
+        (NASENBASIS,   0.016,        0.013, 0.008, 0.014),
+        (nase_spitze,  0.012,        0.020, 0.012, 0.016),
+        (nase_oben,    0.007,        0.006, 0.004, 0.016),
+    ]
+    nase_verts = []
+    for hoehe, halb, grat, flanke, hinten in nasenringe:
+        haut_y = auf_kopf(hoehe, 0.0)
+        nase_verts += [
+            Vector((-halb, haut_y - flanke, hoehe)),   # links vorn
+            Vector((0.0, haut_y - grat, hoehe)),       # Grat in der Mitte
+            Vector((halb, haut_y - flanke, hoehe)),    # rechts vorn
+            Vector((halb, haut_y + hinten, hoehe)),    # rechts hinten
+            Vector((-halb, haut_y + hinten, hoehe)),   # links hinten
+        ]
+    nase_faces = [[0, 4, 3, 2, 1], [10, 11, 12, 13, 14]]
+    for a in (0, 5):
+        for i in range(5):
+            j = (i + 1) % 5
+            nase_faces.append([a + i, a + j, a + 5 + j, a + 5 + i])
+    teile.append(gitter("Nase", nase_verts, nase_faces, haut))
+
+    for seite in (1, -1):
+        # Das Ohr: eine flache Platte an der Seite, etwas hinter der
+        # Mitte. Ohne Ohren wirkt ein Kopf von der Seite wie ein Ei.
+        #
+        # Es sitzt zur Haelfte im Schaedel, damit keine Kante
+        # dazwischensteht - es soll am Kopf wachsen, nicht angeklebt
+        # sein. Mehr Form braucht es nicht; eine Ohrmuschel waere bei
+        # dieser Groesse drei Flaechen, die zu Matsch verschmelzen.
+        #
+        # Die halbe Kopfbreite ist hier 7,5 cm, aber das Ohr sitzt
+        # 3 cm hinter der Mitte, und dort ist der Schaedel schon auf
+        # 7,0 cm eingelaufen. Mit dem alten Faktor 0,47 lag die
+        # Aussenkante des Ohres auf 7,8 cm - acht Millimeter neben
+        # einem Schaedel, der dort 70 Millimeter misst. Im Profil war
+        # davon nichts zu sehen: die Seite des Kopfes war eine glatte
+        # Flaeche. Jetzt steht es ueber einen Zentimeter ab.
+        breite, _tiefe, yv, _kante = _kopf_bei(OHR_MITTE)
+        xo = seite * M.KOPF_BREITE * breite * 0.515
+        teile.append(quader(f"Ohr_{seite}",
+                            Vector((xo, yv + 0.030, OHR_MITTE)),
+                            (0.019, 0.034, 0.060), haut))
+
+    return teile
+
+
+def _kette(name, start, richtung, seite, glieder, dicke, breite, mat,
+           seiten=4, kante=2.5):
+    """Ein gegliedertes Rohr, das sich an jedem Gelenk weiterbeugt.
+
+    Gebraucht fuer Finger und Zehen. start ist der Anfang, richtung die
+    Richtung des ersten Glieds, glieder eine Liste (laenge, beugung in
+    Grad). Gebeugt wird zur Handflaeche hin, also nach unten; das
+    Vorzeichen haengt an der Seite, weil der linke Arm nach +X zeigt und
+    der rechte nach -X.
+
+    dicke und breite sind Listen mit einem Wert je Ring, also einem mehr
+    als Glieder. So laeuft ein Finger zur Spitze hin schmaler zu, ohne
+    dass man das hier ausrechnen muss.
+    """
+    from mathutils import Matrix
+
+    if len(dicke) != len(glieder) + 1 or len(breite) != len(glieder) + 1:
+        raise ValueError(f"{name}: {len(glieder)} Glieder brauchen "
+                         f"{len(glieder) + 1} Dicken und Breiten")
+
+    p = start.copy()
+    r = richtung.normalized()
+    # ring_quer legt "tiefe" quer-waagerecht und "breite" senkrecht. Bei
+    # einem Finger, der nach aussen zeigt, ist das quer-waagerechte die
+    # Fingerbreite und das senkrechte die Fingerdicke.
+    ringe = [ring_quer(p, r, dicke[0], breite[0], seiten, kante, VIERTEL)]
+    for i, (laenge, beugung) in enumerate(glieder):
+        r = (Matrix.Rotation(math.radians(beugung) * seite, 3, "Y") @ r)
+        r.normalize()
+        p = p + r * laenge
+        ringe.append(ring_quer(p, r, dicke[i + 1], breite[i + 1], seiten,
+                               kante, VIERTEL))
+    return rohr(name, ringe, mat)
+
+
+# Die Finger, von vorne nach hinten. Die Figur schaut nach -Y, der
+# Daumen steht vorne, also liegt der Zeigefinger am weitesten vorne und
+# der kleine Finger hinten.
+#
+# Die Laengen sind die echten Verhaeltnisse einer Hand, auf 8,5 cm
+# Mittelfinger gerechnet. Alle gleich lang zu machen waere einfacher
+# gewesen und sieht sofort falsch aus: eine Hand liest man an der
+# Kurve ueber die Fingerspitzen, nicht an den einzelnen Fingern.
+#
+# Gebeugt sind sie leicht. Eine flach ausgestreckte Hand wirkt wie eine
+# Schaufel und sieht an einer Figur, die staendig etwas haelt, tot aus;
+# eine ganz geschlossene Faust kann nichts mehr aufnehmen. Zwanzig Grad
+# je Gelenk ist die entspannte Haltung, in der eine Hand herunterhaengt.
+#
+# Die y-Anteile sind so gewaehlt, dass die Finger einander beruehren:
+# vier Finger auf 100 mm Handbreite heisst 25 mm Teilung, und so breit
+# ist der Finger dann auch. Mit Luft dazwischen sieht die Hand aus wie
+# eine Harke.
+FINGER = [
+    # name,    y-Anteil, Laenge, Breite
+    ("Zeige",  -0.345,   0.084,  0.023),
+    ("Mittel", -0.115,   0.090,  0.023),
+    ("Ring",    0.115,   0.082,  0.022),
+    ("Klein",   0.345,   0.066,  0.020),
+]
+
+
+def hand(seite, x_knoechel, z, mat):
+    """Finger und Daumen. Die Mittelhand gehoert zum Armrohr.
+
+    Vorher war die Hand ein abgeflachtes Rohrende mit einem Quader als
+    Daumen - aus der Entfernung ein Spatel. Bei einer Figur, die eine
+    Pistole haelt, ist die Hand aber genau das, worauf man schaut.
+
+    Die Finger sind eigene Stuecke und haengen starr am Handknochen. Das
+    ist Absicht: eigene Fingerknochen wuerden das Skelett von 19 auf 49
+    Knochen bringen, und keine unserer Animationen bewegt sie. Starr
+    gebeugt sehen sie in jeder Haltung richtig aus - und die Naht am
+    Knoechel faellt nicht auf, weil sich dort nichts gegeneinander
+    verschiebt.
+    """
+    teile = []
+
+    for name, anteil, laenge, dick in FINGER:
+        y = anteil * M.HAND_BREITE
+        # Die Finger laufen leicht auseinander, statt parallel zu
+        # stehen. An einer entspannten Hand zeigt der Zeigefinger ein
+        # wenig nach vorne und der kleine nach hinten; parallel gelegt
+        # wirkt die Hand wie ein Werkzeug.
+        aussen = Vector((seite, anteil * 0.30, 0))
+        # Drei Glieder, wie an einer echten Hand: Grund-, Mittel- und
+        # Endglied im Verhaeltnis 4:3:2.
+        glieder = [(laenge * 0.44, 18.0),
+                   (laenge * 0.33, 22.0),
+                   (laenge * 0.23, 20.0)]
+        breiten = [dick * 1.00, dick * 0.96, dick * 0.88, dick * 0.72]
+        dicken = [dick * 1.12, dick * 1.06, dick * 0.96, dick * 0.80]
+        teile.append(_kette(f"{name}_{seite}",
+                            Vector((x_knoechel, y, z - 0.004)),
+                            aussen, seite, glieder, dicken, breiten, mat))
+
+    # Der Daumen sitzt nicht in der Reihe, sondern vorne an der Handkante
+    # und zeigt schraeg nach vorne. Er hat zwei Glieder, nicht drei.
+    #
+    # Er faengt weiter innen an als die Finger: der Daumenballen sitzt am
+    # Handgelenk, nicht am Knoechel. Deshalb der Versatz nach innen.
+    daumen_start = Vector((x_knoechel - seite * 0.060,
+                           -M.HAND_BREITE * 0.30, z + 0.004))
+    richtung = Vector((seite * 0.68, -0.62, -0.39))
+    teile.append(_kette(f"Daumen_{seite}", daumen_start, richtung, seite,
+                        [(0.038, 12.0), (0.028, 18.0)],
+                        [0.031, 0.027, 0.021],
+                        [0.029, 0.025, 0.019], mat))
+    return teile
+
+
+def _aermelsaum(punkte, seite):
+    """Zieht einige Saumpunkte Richtung Ellbogen: ein eingerissener Saum.
+
+    Auf der Vorlage sind die Aermelsaeume ausgefranst. Die Punkte
+    wandern nur nach aussen - nach innen laege der Saum hinter dem
+    naechsten Ring, und der Aermel stuelpte sich um.
+    """
+    raus = list(punkte)
+    for i, mehr in ((1, 0.016), (4, 0.020), (6, 0.010)):
+        p = raus[i]
+        raus[i] = Vector((p.x + seite * mehr, p.y, p.z))
+    return raus
 
 
 def arm(seite):
@@ -463,11 +912,26 @@ def arm(seite):
     def r(x, d, kante=2.4, dz=0.0):
         return ring_quer(Vector((x, 0, z + dz)), achse, d, d, s, kante)
 
+    def r2(x, hoch, tief, kante=2.4, dz=0.0):
+        """Wie r(), aber oval: hoch ist das Mass von oben nach unten.
+
+        Ein Unterarm ist im T-Pose, mit der Handflaeche nach unten,
+        deutlich breiter von vorn nach hinten als von oben nach unten -
+        da liegen die Beuger und Strecker nebeneinander. Rund gebaut
+        verliert er genau das, was ihn von einem Besenstiel
+        unterscheidet.
+        """
+        return ring_quer(Vector((x, 0, z + dz)), achse, hoch, tief, s, kante)
+
     x0 = seite * M.SCHULTERBREITE * 0.5
-    x_aermel = x0 + seite * (M.OBERARM_LAENGE * 0.55)
+    # Der Aermel reicht bis kurz vor den Ellbogen, wie auf der Vorlage.
+    x_aermel = x0 + seite * (M.OBERARM_LAENGE * 0.66)
     x_ellbogen = x0 + seite * M.OBERARM_LAENGE
     x_handgelenk = x_ellbogen + seite * M.UNTERARM_LAENGE
-    x_hand = x_handgelenk + seite * M.HAND_LAENGE
+    # Die Hand teilt sich in Mittelhand und Finger. Der Knoechel liegt
+    # etwas ueber der Haelfte - an einer Hand ist die Mittelhand laenger
+    # als der laengste Finger.
+    x_knoechel = x_handgelenk + seite * M.MITTELHAND_LAENGE
 
     # Die inneren Ringe sitzen tiefer als das Schultergelenk: der
     # Deltamuskel haengt unter dem Schulterdach. Auf Gelenkhoehe gesetzt
@@ -490,34 +954,57 @@ def arm(seite):
         # Der Aermel ist weiter als der Arm darunter: Hemdstoff haengt,
         # er sitzt nicht an. Am Saum springt er sichtbar zurueck, und
         # erst diese Kante laesst ihn als Kleidung lesen.
-        r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.16, dz=-0.022),
-        r(x0, M.OBERARM_DICKE * 1.28, dz=-0.018),
-        r(x0 + seite * 0.060, M.OBERARM_DICKE * 1.24, dz=-0.008),
-        r(x_aermel, M.OBERARM_DICKE * 1.18),          # Aermelsaum
-        r(x_aermel - seite * 0.006, M.OBERARM_DICKE * 0.98),
-        r(x_ellbogen - seite * 0.035, M.OBERARM_DICKE * 0.96),
-        r(x_ellbogen, M.UNTERARM_DICKE * 1.10),       # Ellbogen
-        r(x_ellbogen + seite * 0.035, M.UNTERARM_DICKE * 1.04),
-        r(x_ellbogen + seite * M.UNTERARM_LAENGE * 0.55, M.UNTERARM_DICKE),
-        r(x_handgelenk, M.HANDGELENK_DICKE),          # Handgelenk
-        hand_ring(x_handgelenk + seite * 0.030, M.HAND_BREITE * 0.86, 0.046),
-        hand_ring(x_handgelenk + seite * 0.105, M.HAND_BREITE * 1.00, 0.048),
-        hand_ring(x_handgelenk + seite * 0.150, M.HAND_BREITE * 0.94, 0.042),
-        hand_ring(x_hand, M.HAND_BREITE * 0.66, 0.028),
+        #
+        # Weit wie auf der Vorlage: der Aermel steht um den Arm herum ab,
+        # am Saum anderthalbmal so dick wie der Arm darin.
+        r(x0 - seite * 0.075, M.OBERARM_DICKE * 1.34, dz=-0.022),
+        r(x0, M.OBERARM_DICKE * 1.56, dz=-0.018),
+        r(x0 + seite * 0.070, M.OBERARM_DICKE * 1.64, dz=-0.010),
+        _aermelsaum(r(x_aermel, M.OBERARM_DICKE * 1.70, dz=-0.004), seite),
+        # Von hier an nackter Arm. Er war bis zum 02.12.2026 ein
+        # Besenstiel: zwischen Aermelsaum und Handgelenk schwankte der
+        # Durchmesser um keine zwei Millimeter, und die ganze
+        # Verjuengung lag im letzten Stueck vor der Hand. Aus drei
+        # Metern - die uebliche Kameraentfernung - war das eine
+        # gleichmaessige Stange.
+        #
+        # Was einen Arm ausmacht, ist der Wechsel: Bizepsbauch, enge
+        # Stelle ueber dem Gelenk, vorstehender Ellbogen, breiter
+        # Unterarmbauch, duennes Handgelenk. Die Ringe stehen jetzt an
+        # genau diesen fuenf Stellen, und zwischen der engsten und der
+        # weitesten liegt ein Drittel.
+        #
+        # Dazu kantigere Querschnitte (2,7 statt 2,4): ein runder
+        # Zylinder hat bei flacher Schattierung ueberall dieselbe
+        # Helligkeitsfolge, erst eigene Flaechen zeigen die Form.
+        r2(x_aermel - seite * 0.006, M.OBERARM_DICKE * 1.02,
+           M.OBERARM_DICKE * 1.09, 2.3),              # Bizepsbauch
+        r2(x_ellbogen - seite * 0.072, M.OBERARM_DICKE * 1.00,
+           M.OBERARM_DICKE * 1.02, 2.3),
+        r2(x_ellbogen - seite * 0.024, M.OBERARM_DICKE * 0.82,
+           M.OBERARM_DICKE * 0.88, 2.3),
+        r2(x_ellbogen, M.UNTERARM_DICKE * 1.20,
+           M.UNTERARM_DICKE * 1.28, 2.3),             # Ellbogen
+        r2(x_ellbogen + seite * 0.032, M.UNTERARM_DICKE * 1.08,
+           M.UNTERARM_DICKE * 1.24, 2.3),
+        r2(x_ellbogen + seite * M.UNTERARM_LAENGE * 0.46,
+           M.UNTERARM_DICKE * 0.90, M.UNTERARM_DICKE * 1.02, 2.3),
+        r2(x_handgelenk - seite * 0.026, M.HANDGELENK_DICKE * 0.98,
+           M.HANDGELENK_DICKE * 1.22, 2.3),
+        r2(x_handgelenk, M.HANDGELENK_DICKE * 0.88,
+           M.HANDGELENK_DICKE * 1.14, 2.3),           # Handgelenk
+        # Die Mittelhand. Sie endet am Knoechel, dort setzen die Finger
+        # an; frueher lief das Rohr bis zur Fingerspitze durch und war
+        # damit die ganze Hand.
+        hand_ring(x_handgelenk + seite * 0.012, M.HAND_BREITE * 0.78, 0.048),
+        hand_ring(x_handgelenk + seite * 0.055, M.HAND_BREITE * 0.99, 0.050),
+        hand_ring(x_knoechel, M.HAND_BREITE * 1.00, 0.044),
     ]
     # Vier Baender Hemd, der Rest Haut
     baender = [hemd_mat] * 4 + [haut] * (len(ringe) - 5)
 
     teile = [rohr_bunt(f"Arm_{seite}", ringe, baender)]
-
-    # Der Daumen darf ein eigenes Stueck sein: er bewegt sich nicht gegen
-    # die Hand, und an einem Keil sieht man keine Naht. Er sitzt vorne an
-    # der Handkante, nicht unten - die Handflaeche zeigt im Stand zum
-    # Oberschenkel.
-    daumen = Vector((x_handgelenk + seite * 0.072,
-                     -M.HAND_BREITE * 0.46, z - 0.002))
-    teile.append(quader(f"Daumen_{seite}", daumen,
-                        (0.062, 0.044, 0.040), haut))
+    teile += hand(seite, x_knoechel, z, haut)
     return teile
 
 
@@ -526,7 +1013,7 @@ def bein(seite):
     s = M.SEITEN_BEIN
     x = seite * M.HUEFT_BREITE * 0.26
     shorts = material("slot_shorts", SHORTS)
-    streifen_mat = material("slot_streifen", STREIFEN)
+    innen = material("slot_hose_innen", HOSE_INNEN)
     haut = material("slot_haut", HAUT)
     sandale = material("slot_sandale", SANDALE)
 
@@ -537,29 +1024,55 @@ def bein(seite):
     # Unter dem Saum springt das Bein stark zurueck; an dieser Kante
     # liest man ueberhaupt erst, dass da eine Hose ist und nicht nur
     # eine andere Farbe auf dem Bein.
+    def r2(h, b, t, kante=2.4, y=0.0):
+        """Wie r(), aber mit eigener Breite und Tiefe.
+
+        Ein Bein ist nicht rund. Die Wade sitzt hinten, die Kniescheibe
+        vorn, und das Schienbein ist eine Kante.
+        """
+        return ring(Vector((x, y, h)), b, t, s, kante)
+
+    def rs(h, d, kante=2.2):
+        """Ein Ring der Shorts, einen Zentimeter nach aussen versetzt.
+
+        Die Shorts sind weit geschnitten. Um die Beinachse gelegt,
+        ueberschnitten sich die beiden Hosenbeine innen um einen
+        Zentimeter; so bleibt zwischen ihnen ein Spalt.
+        """
+        return ring(Vector((x + seite * 0.010, 0, h)), d, d, s, kante)
+
     ringe = [
-        r(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.10),
-        r(0.700, M.OBERSCHENKEL_DICKE * 1.06),
-        r(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 1.02),      # Saum der Shorts
-        r(M.SHORTS_UNTEN - 0.008, M.OBERSCHENKEL_DICKE * 0.74),
-        r(M.KNIE + 0.040, M.KNIE_DICKE * 1.08),
-        r(M.KNIE, M.KNIE_DICKE),                             # Knie
-        r(M.KNIE - 0.045, M.WADE_DICKE * 0.98),
-        r(M.KNIE - 0.11, M.WADE_DICKE),                      # Wade
+        rs(M.SCHRITT + 0.03, M.OBERSCHENKEL_DICKE * 1.18),
+        rs(0.700, M.OBERSCHENKEL_DICKE * 1.20),
+        # Der Saum: leicht ausgefranst, weit offen. Darunter geht es nicht
+        # sofort in die Haut, sondern erst nach innen zum Bein - das ist
+        # die Innenseite der Hose, dunkel. Hautfarben sah man von unten
+        # in ein helles Rohr. Der Ring nach innen liegt fast waagerecht:
+        # vier Zentimeter tiefer stand er von vorn als dunkler Streifen
+        # unter dem Saum, den die Vorlage nicht hat.
+        _ausgefranst(rs(M.SHORTS_UNTEN, M.OBERSCHENKEL_DICKE * 1.22),
+                     0.016, saat=seite + 2.0),
+        r(M.SHORTS_UNTEN - 0.020, M.OBERSCHENKEL_DICKE * 0.70),
+        r2(M.KNIE + 0.024, M.KNIE_DICKE * 0.97, M.KNIE_DICKE * 1.02, 2.2),
+        # Das Knie nur angedeutet: mit 12 % Vorsprung und kantigem Ring
+        # sah es aus wie das Gelenk einer Puppe.
+        r2(M.KNIE, M.KNIE_DICKE * 1.06, M.KNIE_DICKE * 1.04, 2.3, -0.004),
+        r2(M.KNIE - 0.042, M.WADE_DICKE * 0.92, M.WADE_DICKE * 1.00, 2.2),
+        # Wadenbauch: schmal von vorn, tief nach hinten, und der ganze
+        # Ring sitzt hinter der Beinachse.
+        r2(M.KNIE - 0.098, M.WADE_DICKE * 0.92, M.WADE_DICKE * 1.18,
+           2.2, 0.012),
+        r2(M.KNIE - 0.165, M.WADE_DICKE * 0.82, M.WADE_DICKE * 0.96,
+           2.1, 0.006),
         r(0.200, M.KNOECHEL_DICKE * 1.10),
         r(0.150, M.KNOECHEL_DICKE * 1.00),                   # Knoechel
         r(0.085, M.KNOECHEL_DICKE * 0.96),
     ]
-    baender = [shorts] * 3 + [haut] * 7
+    baender = [shorts, shorts, innen] + [haut] * (len(ringe) - 4)
 
-    # Der helle Streifen laeuft aussen am Hosenbein herunter. Spalte 0
-    # liegt beim linken Bein aussen; gespiegelt ist das rechts die
-    # Spalte gegenueber.
-    spalte = 0 if seite > 0 else (M.SEITEN_BEIN // 2) - 1
-
+    # Streifen, Dreck und Loecher sind gemalt (figur_textur, Bereich BEIN).
     teile = [rohr_bunt(f"Bein_{seite}", ringe, baender, deckel_unten=True,
-                       deckel_oben=False, streifen=streifen_mat,
-                       streifen_spalten=(spalte,), streifen_auf=shorts)]
+                       deckel_oben=False)]
 
     # Fuss und Flip-Flop sind eigene Formen, verformen sich aber nicht:
     # sie haengen starr am Fussknochen (siehe haeuten). Eine Naht am
@@ -580,14 +1093,42 @@ def bein(seite):
         fr(-0.195, 0.030, M.FUSS_BREITE * 0.66, d + 0.015),  # Zehen
     ], haut))
 
+    # Zehen.
+    #
+    # An einem Schuh braeuchte es sie nicht, an einem Flip-Flop schon:
+    # der Fuss ist offen, und ein Fussruecken, der vorne glatt abbricht,
+    # sieht aus wie abgeschnitten. Fuenf kleine Kloetze reichen - was
+    # man liest, ist die Reihe, nicht der einzelne Zeh.
+    #
+    # Die grosse Zehe sitzt innen, also zur Koerpermitte hin. Bei der
+    # linken Seite (x positiv) ist das das kleinere x, deshalb laeuft
+    # die Reihe mit -seite nach aussen.
+    zehen = [
+        # Versatz nach aussen, Laenge, Breite, Hoehe
+        (0.000, 0.028, 0.023, 0.019),
+        (0.021, 0.026, 0.016, 0.016),
+        (0.037, 0.023, 0.015, 0.015),
+        (0.052, 0.019, 0.014, 0.013),
+        (0.066, 0.015, 0.012, 0.011),
+    ]
+    x_innen = x - seite * M.FUSS_BREITE * 0.36
+    for i, (ab, lang, breit, hoch) in enumerate(zehen):
+        teile.append(quader(
+            f"Zehe{i}_{seite}",
+            Vector((x_innen + seite * (ab + breit * 0.5),
+                    -0.196 - lang * 0.5, d + hoch * 0.5 + 0.002)),
+            (breit, lang, hoch), haut))
+
     # Der Flip-Flop ist eine flache Sohle und ein Riemen, mehr nicht.
     # Mehr vertraegt der Stil auch nicht: ein runder Zehensteg aus acht
     # Ecken waere bei dieser Aufloesung ein Klotz zwischen den Zehen.
     teile.append(rohr(f"Sohle_{seite}", [
-        fr(+0.090, d, M.FUSS_BREITE * 0.78, d * 0.5),
-        fr(+0.015, d, M.FUSS_BREITE * 1.06, d * 0.5),
-        fr(-0.110, d, M.FUSS_BREITE * 1.04, d * 0.5),
-        fr(-0.205, d, M.FUSS_BREITE * 0.74, d * 0.5),
+        # Etwas groesser als der Fuss, vorn ueber die Zehen hinaus: auf
+        # der Vorlage sieht man die Sohle rundherum.
+        fr(+0.098, d, M.FUSS_BREITE * 0.86, d * 0.5),
+        fr(+0.015, d, M.FUSS_BREITE * 1.16, d * 0.5),
+        fr(-0.115, d, M.FUSS_BREITE * 1.14, d * 0.5),
+        fr(-0.228, d, M.FUSS_BREITE * 0.80, d * 0.5),
     ], sandale))
 
     # Riemen quer ueber den Rist, Steg von dort nach vorne zur Sohle.
@@ -729,6 +1270,13 @@ def bauen():
         teile += arm(seite)
         teile += bein(seite)
 
+    # Der Atlas: erst malen, dann jedem Teil seine UVs geben. Das muss vor
+    # dem Verbinden geschehen, solange noch bekannt ist, ob eine rote
+    # Flaeche zum Aermel oder zum Hemdrumpf gehoert.
+    normalen_nach_aussen(teile)
+    bild = T.malen(ZIEL)
+    T.umstellen(teile, bild)
+
     markieren(teile)
 
     # Zu einem Gitter zusammenfassen, Materialschaechte bleiben erhalten
@@ -776,14 +1324,30 @@ MARKE = "_teil_"
 ZUORDNUNG = {
     "Becken": "rumpf", "Oberkoerper": "rumpf", "Hemd": "rumpf",
     "Hals": "kopf", "Kopf": "kopf", "Nase": "kopf",
+    "Kragen": "rumpf",
+    "Ohr_1": "kopf", "Ohr_-1": "kopf",
     "Arm_1": "arm_L", "Arm_-1": "arm_R",
-    "Daumen_1": "hand_L", "Daumen_-1": "hand_R",
     "Bein_1": "bein_L", "Bein_-1": "bein_R",
     "Fuss_1": "fuss_L", "Fuss_-1": "fuss_R",
     "Sohle_1": "fuss_L", "Sohle_-1": "fuss_R",
     "Riemen_1": "fuss_L", "Riemen_-1": "fuss_R",
     "Steg_1": "fuss_L", "Steg_-1": "fuss_R",
 }
+
+# Finger und Daumen haengen alle am Handknochen. Die Eintraege werden
+# erzeugt und nicht abgetippt: die Liste der Finger steht schon oben,
+# und zwei Listen, die dasselbe sagen, laufen frueher oder spaeter
+# auseinander.
+for _name in [f[0] for f in FINGER] + ["Daumen"]:
+    ZUORDNUNG[f"{_name}_1"] = "hand_L"
+    ZUORDNUNG[f"{_name}_-1"] = "hand_R"
+
+# Dasselbe fuer die Zehen am Fussknochen.
+for _i in range(5):
+    ZUORDNUNG[f"Zehe{_i}_1"] = "fuss_L"
+    ZUORDNUNG[f"Zehe{_i}_-1"] = "fuss_R"
+
+
 
 
 def markieren(teile):

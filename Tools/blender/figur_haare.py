@@ -11,14 +11,18 @@ der Strasse sieht.
 """
 import math
 
+import random
+
+import bmesh
 import bpy
 from mathutils import Vector
 
 import figur_bauen as B
 import figur_masse as M
+import figur_textur as T
 
 HAAR_SCHWARZ = (0.055, 0.045, 0.040)
-HAAR_BRAUN = (0.16, 0.10, 0.07)
+HAAR_BRAUN = (0.20, 0.14, 0.11)
 
 # Wie weit das Haar ueber der Kopfhaut sitzt. Zu wenig und die Flaechen
 # flackern gegeneinander, zu viel und es schwebt wie ein Helm.
@@ -29,10 +33,10 @@ LUFT = 1.055
 # 24 cm teilt sich ungefaehr so auf - das ist der Grund, warum die erste
 # Fassung falsch aussah: der Haaransatz lag dort auf 1,672 m und damit
 # genau auf Augenhoehe.
-MUND       = M.KINN + 0.045    # 1,605
-NASENBASIS = M.KINN + 0.072    # 1,632
-AUGEN      = M.AUGEN           # 1,680
-BRAUEN     = M.KINN + 0.132    # 1,692
+# Die Hoehen im Gesicht stehen in figur_bauen; hier standen sie noch
+# einmal abgeschrieben, und nach einer Aenderung dort wichen sie ab.
+MUND       = B.MUND            # 1,605
+NASENBASIS = B.NASENBASIS      # 1,632
 HAARANSATZ = M.KINN + 0.170    # 1,730
 
 # Der Ansatz liegt vorne hoch und hinten tief: die Stirn ist frei, im
@@ -59,6 +63,193 @@ def _kopfring(hoehe, breite, tiefe, y, seiten=8, kante=2.6, luft=LUFT,
         t = max(-1.0, min(1.0, (pkt.y - y) / halb))   # -1 vorne, +1 hinten
         gekippt.append(Vector((pkt.x, pkt.y, pkt.z - neigung * t)))
     return gekippt
+
+
+def _kraus(ringe, staerke=0.011, hoehe=0.008, saat=0.0, abwaerts=0.0):
+    """Macht glatte Haarringe unregelmaessig.
+
+    Ohne das ist eine Frisur ein Rohr. Im Spiel sah die Wuschelfrisur
+    deshalb aus wie ein Helm: eine glatte Kappe, von der an den Seiten
+    gerade Flaechen herunterhingen. Haar ist nicht glatt, und bei
+    flacher Schattierung ist genau die unruhige Silhouette das, was man
+    als Locken liest - nicht die Farbe.
+
+    Jeder Punkt wird um einen festen Betrag nach aussen oder innen und
+    in der Hoehe versetzt. Fest, nicht zufaellig: die Figur muss bei
+    jedem Lauf dieselbe werden, sonst ist jeder Export ein anderes
+    Modell und keine Aenderung mehr nachvollziehbar. Die Zahlen kommen
+    aus dem gebrochenen Anteil eines grossen Sinus - der alte Trick aus
+    der Shaderprogrammierung, der ohne Zustand auskommt.
+
+    staerke ist der Ausschlag nach aussen, hoehe der nach oben. Beide
+    muessen deutlich kleiner bleiben als der Abstand zwischen zwei
+    Ringen, sonst ueberholt ein Ring den naechsten und die Kappe
+    stuelpt sich um.
+
+    abwaerts verschiebt den Hoehenausschlag nach unten: bei 0,5 geht es
+    nur noch nach unten, nie nach oben. Das ist fuer den untersten Ring
+    gedacht. Ein ausgefranster Haaransatz ist das halbe Erkennungs-
+    zeichen einer Wuschelfrisur, aber nach oben darf dieser Ring nicht
+    wandern - dort liegt schon der naechste, und ein Ring, der den
+    naechsten ueberholt, stuelpt die Kappe um.
+    """
+    def wirr(a, b):
+        h = math.sin(a * 12.9898 + b * 78.233 + saat * 37.719) * 43758.5453
+        return h - math.floor(h)                       # fest zwischen 0 und 1
+
+    raus = []
+    for k, r in enumerate(ringe):
+        mitte = Vector((0, 0, 0))
+        for pkt in r:
+            mitte += pkt
+        mitte /= len(r)
+
+        neu = []
+        for i, pkt in enumerate(r):
+            nach_aussen = pkt - mitte
+            nach_aussen.z = 0.0
+            if nach_aussen.length > 1e-9:
+                nach_aussen.normalize()
+            # Nach aussen mehr als nach innen: Locken stehen ab, sie
+            # graben sich nicht in den Kopf.
+            auss = (wirr(i, k) - 0.32) * staerke
+            hoch = (wirr(i + 101, k + 7) - 0.5 - abwaerts) * hoehe
+            neu.append(pkt + nach_aussen * auss + Vector((0, 0, hoch)))
+        raus.append(neu)
+    return raus
+
+
+def _steigend(name, ringe):
+    """Wirft, wenn ein Ring den naechsten ueberholt.
+
+    rohr() verbindet Punkt i eines Rings mit Punkt i des naechsten.
+    Liegt dabei irgendwo der untere Punkt hoeher als der obere, ist die
+    Flaeche zwischen ihnen verdreht: die Kappe stuelpt sich um und auf
+    dem Kopf steht ein Kasten. Zweimal passiert, beide Male erst im
+    Bild gesehen - mit Krause sind die Abstaende zu klein, um das noch
+    im Kopf nachzurechnen.
+    """
+    for k, (unten, oben) in enumerate(zip(ringe, ringe[1:])):
+        for i, (a, b) in enumerate(zip(unten, oben)):
+            if b.z <= a.z:
+                raise ValueError(
+                    f"{name}: Ring {k + 1} Punkt {i} liegt auf {b.z:.4f} m "
+                    f"und damit nicht ueber Ring {k} auf {a.z:.4f} m")
+    return ringe
+
+
+# Die Kopfhaut als Ellipsoid, auf dem die Straehnen wurzeln. Leicht
+# groesser als der Schaedel: oben 5 mm ueber dem Scheitel, an der Stirn
+# auf Hoehe des Ponys knapp 4 mm vor der Haut.
+KOPF_MITTE = Vector((0.0, 0.012, 1.700))
+# Nicht die Kopfhaut, sondern die Aussenseite der Haarmasse: die Kappe
+# darunter steht oben gut einen Zentimeter ab. Auf der Haut gewurzelt
+# lagen die Straehnen flach am Kopf, und die Frisur war eine Buerste.
+KOPF_RADIEN = (0.099, 0.116, 0.123)
+
+
+def _kopfpunkt(azimut, hoehe):
+    """Punkt auf der Kopfhaut, ihre Normale und die beiden Richtungen.
+
+    azimut in Grad: 0 vorne (-Y), 90 links (+X), 180 hinten.
+    hoehe in Grad: 0 am Aequator des Ellipsoids, 90 auf dem Scheitel.
+    Zurueck kommen der Punkt, die Normale, die Richtung "an der Kopfhaut
+    abwaerts" und die Richtung "um den Kopf herum".
+    """
+    a, b, c = KOPF_RADIEN
+    fa, fh = math.radians(azimut), math.radians(hoehe)
+    ca, sa = math.cos(fa), math.sin(fa)
+    ch, sh = math.cos(fh), math.sin(fh)
+    p = KOPF_MITTE + Vector((a * ch * sa, -b * ch * ca, c * sh))
+    d = p - KOPF_MITTE
+    normale = Vector((d.x / a ** 2, d.y / b ** 2, d.z / c ** 2)).normalized()
+    ab = Vector((a * sh * sa, -b * sh * ca, -c * ch)).normalized()
+    herum = Vector((a * ca, b * sa, 0.0))
+    if herum.length < 1e-9:
+        herum = Vector((1.0, 0.0, 0.0))
+    herum.normalize()
+    return p, normale, ab, herum
+
+
+def _straehne(name, azimut, hoehe, laenge, breite, dicke, mat,
+              schwung=0.0, abstehen=0.0, kringel=0.0):
+    """Eine Haarstraehne: flach, am Kopf entlang gebogen, spitz auslaufend.
+
+    Sie waechst bei (azimut, hoehe) aus der Haarmasse und laeuft auf ihr
+    entlang nach unten, um schwung Grad zur Seite gedreht. Erst gegen das
+    Ende hebt sie ab (abstehen) und biegt zur Seite (kringel). Genau so
+    steht welliges Haar auf der Vorlage: am Kopf glatt, an den Spitzen
+    Zacken.
+
+    Dass die Straehne dem Kopf folgt und nicht geradeaus geht, ist der
+    Unterschied zwischen Pony und Schirmmuetze. Als gerade Strecke stand
+    ein Pony vom Ansatz aus vier Zentimeter vor der Stirn in die Luft;
+    von vorn sah man ihn verkuerzt, und die Stirn war kahl.
+
+    Querschnitt ist eine flache Raute, oben mit Grat, unten flacher.
+    Der Grat faengt das Licht, und eine Lage aus vielen solchen
+    Straehnen liest sich bei flacher Schattierung als Haar - eine glatte
+    Kappe las sich als Helm, Kugeln als Beeren.
+    """
+    a_, b_, c_ = KOPF_RADIEN
+    spanne = math.degrees(laenge / ((a_ + b_ + c_) / 3.0))
+    sw = math.radians(schwung)
+    mitte_h = math.radians(hoehe - math.cos(sw) * spanne * 0.5)
+    seit = math.sin(sw) * spanne / max(0.35, math.cos(mitte_h))
+
+    def auf_masse(t):
+        p, n, _ab, _herum = _kopfpunkt(azimut + seit * t,
+                                       hoehe - math.cos(sw) * spanne * t)
+        return p, n
+
+    def ort(t):
+        p, n = auf_masse(t)
+        # Abstehen mit der dritten Potenz: die Straehne liegt zwei Drittel
+        # ihrer Laenge an und biegt erst am Ende ab. Mit dem Quadrat stand
+        # sie von der Wurzel an schraeg ab, und der Kopf wurde ein Igel.
+        p = p + n * (abstehen * laenge * t * t * t)
+        return p, n
+
+    def rahmen(t):
+        p, n = ort(t)
+        vor, _ = ort(min(1.0, t + 0.04))
+        zur, _ = ort(max(0.0, t - 0.04))
+        richtung = (vor - zur).normalized()
+        quer = richtung.cross(n).normalized()
+        oben = quer.cross(richtung).normalized()
+        return p + quer * (kringel * laenge * t * t), quer, oben
+
+    stufen = ((0.0, 1.00, 1.00), (0.34, 0.97, 0.92),
+              (0.66, 0.86, 0.76), (0.88, 0.56, 0.50))
+    verts = []
+    for t, fb, fd in stufen:
+        p, quer, oben = rahmen(t)
+        hb, hd = breite * fb * 0.5, dicke * fd * 0.5
+        verts += [p + quer * hb, p + oben * hd, p - quer * hb,
+                  p - oben * hd * 0.35]
+    spitze, _q, _o = rahmen(1.0)
+    verts.append(spitze)
+    letzte = 4 * (len(stufen) - 1)
+    faces = [[0, 1, 2, 3]]
+    for k in range(len(stufen) - 1):
+        a, b = 4 * k, 4 * (k + 1)
+        for i in range(4):
+            j = (i + 1) % 4
+            faces.append([a + i, b + i, b + j, a + j])
+    for i in range(4):
+        j = (i + 1) % 4
+        faces.append([letzte + j, letzte + i, letzte + 4])
+    obj = B.gitter(name, verts, faces, mat)
+
+    # Die Straehne ist geschlossen, also kann bmesh die Normalen selbst
+    # nach aussen drehen. In Unity werden Rueckseiten nicht gezeichnet;
+    # eine falsch gewickelte Straehne waere schlicht nicht da.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
 
 
 def _schale(name, ringe, von, bis, mat, seiten=8):
@@ -91,36 +282,110 @@ def _schale(name, ringe, von, bis, mat, seiten=8):
 # ======================================================================
 
 def haar_wuschel(mat):
-    """Dichtes, welliges Haar: volle Kappe, tief im Nacken, Stirn frei.
+    """Wuschelige, wellige braune Haare - wie auf dem Charakterblatt.
 
-    Das ist die Frisur, mit der die Figur anfaengt. Vom Taper Fade
-    unterscheidet sie sich an den Seiten: dort ist nichts ausrasiert,
-    das Haar sitzt bis unter die Schlaefen und faellt hinten bis in den
-    Nacken.
+    Auf der Vorlage: dichtes, welliges Haar mittlerer Laenge, oben voll,
+    vorne ein Pony aus ein paar Straehnen bis knapp ueber die Brauen,
+    an den Seiten ueber die Ohren abstehend, hinten zackig im Nacken.
+    Der Umriss ist der Punkt: aus jeder Richtung eine Reihe spitzer,
+    leicht nach aussen gebogener Enden.
 
-    Der erste Versuch war eine Kappe, die nur auf dem Scheitel sass -
-    im Spiel sah man eine breite nackte Stirn und einen nackten
-    Hinterkopf. Der Grund: der unterste Ring lag auf 1,696 m, also nur
-    zehn Zentimeter unter dem Scheitel. Jetzt liegt er auf 1,675 m und
-    ist staerker geneigt. Dadurch steht er vorne auf 1,740 (Stirn frei)
-    und hinten auf 1,610 (Nacken bedeckt) - dieselbe Kante, 13 cm
-    Unterschied.
+    Gebaut als duenne Kappe, die nur die Kopfhaut deckt, und darauf
+    gut dreissig einzelne Straehnen. Vorher waren es Kugeln auf einer
+    Kappe - aus der Naehe Beeren, und braun war es auch nicht.
 
-    Die Ringhoehen muessen dabei der Reihe nach steigen, auch an der
-    vorderen Spitze. Steht der unterste Ring vorne hoeher als der
-    naechste, stuelpt sich die Kappe um und ueber der Stirn steht ein
-    Kasten vor - genau das ist beim Bauen schon einmal passiert.
-    Vorne: 1,740 unter 1,760 unter 1,782 unter 1,812. Es passt.
+    Die Straehnen sind fest verteilt, nicht zufaellig im Sinne von
+    jedes Mal anders: dieselbe Saat gibt dieselbe Frisur.
     """
     k, t = M.KOPF_BREITE, M.KOPF_TIEFE
-    ringe = [
-        _kopfring(HAARANSATZ - 0.055, k * 1.015, t * 1.015, -0.002,
-                  luft=1.085, neigung=0.065),
-        _kopfring(M.SCHEITEL - 0.040, k * 0.96, t * 0.95, 0.012, luft=1.130),
-        _kopfring(M.SCHEITEL - 0.018, k * 0.82, t * 0.80, 0.016, luft=1.140),
-        _kopfring(M.SCHEITEL + 0.012, k * 0.50, t * 0.48, 0.018, luft=1.105),
+    s = 12
+    dunkel = B.material("slot_haar_dunkel", HAAR_BRAUN)
+    hell = B.material("slot_haar_hell", HAAR_BRAUN)
+
+    # Die Kappe. Sie liegt eng an und deckt nur die Haut; was man von
+    # ihr sieht, ist der dunkle Grund zwischen den Straehnen.
+    ansatz = [
+        # Vorne 1,745 m, also unter dem naechsten Ring (1,756), hinten
+        # 1,575 m im Nacken. Mehr Neigung bei gleicher Hoehe hob den
+        # Ansatz vorne ueber den naechsten Ring - _steigend hat es
+        # abgefangen.
+        _kopfring(HAARANSATZ - 0.070, k * 1.015, t * 1.015, -0.002,
+                  seiten=s, luft=1.060, neigung=0.085),
     ]
-    return [B.rohr("Haar_Wuschel", ringe, mat, deckel_unten=False)]
+    kappe = [
+        _kopfring(HAARANSATZ + 0.026, k * 1.00, t * 0.99, 0.010,
+                  seiten=s, luft=1.110),
+        _kopfring(M.SCHEITEL - 0.020, k * 0.92, t * 0.90, 0.014,
+                  seiten=s, luft=1.140),
+        _kopfring(M.SCHEITEL + 0.004, k * 0.76, t * 0.74, 0.017,
+                  seiten=s, luft=1.130),
+        _kopfring(M.SCHEITEL + 0.020, k * 0.50, t * 0.48, 0.018,
+                  seiten=s, luft=1.080),
+    ]
+    ringe = _kraus(ansatz, staerke=0.004, hoehe=0.005, saat=3.0,
+                   abwaerts=0.5)
+    ringe += _kraus(kappe, staerke=0.004, hoehe=0.004)
+    _steigend("Haar_Wuschel", ringe)
+    # Die Kappe in der normalen Haarfarbe: wo sie zwischen den Straehnen
+    # durchscheint, stand sie dunkler als grauer Fleck im Nacken.
+    teile = [B.rohr("Haar_Wuschel", ringe, mat, deckel_unten=False)]
+
+    zufall = random.Random(22)
+
+    def z(a, b):
+        return zufall.uniform(a, b)
+
+    # Je Straehne: azimut, hoehe, laenge, breite, dicke, schwung,
+    # abstehen, kringel. Die Masse kommt aus der Kappe, der Umriss aus
+    # den Spitzen - deshalb stehen die Spitzen an den Seiten und hinten
+    # weit ab, oben etwas, am Pony kaum.
+    straehnen = []
+    # Pony: ein paar Locken in die Stirn, nach rechts gestrichen, bis
+    # knapp ueber die Brauen. Dazwischen bleibt Stirn frei.
+    for az in (-40, -20, -2, 17, 36):
+        straehnen.append((az + z(-4, 4), z(46, 52), z(0.080, 0.094),
+                          z(0.060, 0.070), z(0.022, 0.028),
+                          z(-26, -10), z(0.04, 0.10), z(-0.20, 0.20)))
+    # Oberkopf, zwei Kraenze vom Wirbel nach aussen, Spitzen hoch
+    for az in (0, 60, 120, 180, 240, 300):
+        straehnen.append((az + z(-10, 10), z(76, 82), z(0.090, 0.110),
+                          z(0.064, 0.076), z(0.028, 0.034),
+                          z(-15, 15), z(0.14, 0.24), z(-0.18, 0.18)))
+    for az in (22, 67, 112, 157, 202, 247, 292, 337):
+        straehnen.append((az + z(-8, 8), z(58, 66), z(0.088, 0.104),
+                          z(0.060, 0.070), z(0.026, 0.032),
+                          z(-15, 15), z(0.18, 0.28), z(-0.20, 0.20)))
+    # Schlaefen: vor dem Ohr herunter, sonst blieb dort eine kahle Ecke
+    for az in (40, -40):
+        straehnen.append((az + z(-3, 3), z(30, 36), z(0.078, 0.088),
+                          z(0.050, 0.058), z(0.022, 0.026),
+                          z(-6, 6), z(0.10, 0.18), z(-0.10, 0.10)))
+    # Seiten: ueber den Ohren, Spitzen weit nach aussen - auf der Vorlage
+    # ist der Schopf hier fast doppelt so breit wie das Gesicht.
+    for az in (58, 80, 102, 124, -58, -80, -102, -124):
+        straehnen.append((az + z(-5, 5), z(30, 40), z(0.086, 0.102),
+                          z(0.056, 0.066), z(0.026, 0.032),
+                          z(-12, 12), z(0.48, 0.62), z(-0.22, 0.22)))
+    # Hinterkopf oben
+    for az in (145, 170, 195, 220):
+        straehnen.append((az + z(-6, 6), z(36, 44), z(0.090, 0.104),
+                          z(0.060, 0.070), z(0.026, 0.032),
+                          z(-14, 14), z(0.18, 0.26), z(-0.18, 0.18)))
+    # Hinterkopf unten bis in den Nacken, unten zackig
+    for az in (132, 154, 176, 198, 220, 242):
+        straehnen.append((az + z(-5, 5), z(10, 18), z(0.078, 0.092),
+                          z(0.054, 0.064), z(0.024, 0.030),
+                          z(-14, 14), z(0.14, 0.22), z(-0.18, 0.18)))
+    for az in (140, 160, 182, 204, 224):
+        straehnen.append((az + z(-5, 5), z(-12, -6), z(0.060, 0.072),
+                          z(0.050, 0.058), z(0.020, 0.024),
+                          z(-10, 10), z(0.06, 0.12), z(-0.12, 0.12)))
+
+    for nr, (az, h, laenge, breite, dicke, schwung, ab, kr) in enumerate(straehnen):
+        mat_s = hell if nr % 3 == 1 else (dunkel if nr % 5 == 3 else mat)
+        teile.append(_straehne(f"Straehne{nr}", az, h, laenge, breite, dicke,
+                               mat_s, schwung, ab, kr))
+    return teile
 
 
 def haar_kurz(mat):
@@ -270,6 +535,10 @@ def bauen(arm_obj):
         obj = bpy.context.view_layer.objects.active
         obj.name = name
         obj.data.name = name
+        # Dasselbe eine Material wie der Koerper, mit UVs in die
+        # einfarbigen Haarfelder des Atlas.
+        B.normalen_nach_aussen([obj])
+        T.umstellen([obj])
 
         obj.parent = arm_obj
         obj.parent_type = "BONE"

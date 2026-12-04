@@ -76,36 +76,57 @@ KNIE_BEUGUNG     = 5.0    # Grad, Knie nach vorn
 # dasselbe, und die auf Mixamo eingemessene Umrechnung gilt unveraendert
 # weiter.
 SCHULTERBREITE = 0.372    # Schultergelenk zu Schultergelenk, nicht Aussenkante
-SCHULTER_AUSSEN = 0.436   # sichtbare Breite ueber die Deltamuskeln
-BRUST_BREITE   = 0.342
-BRUST_TIEFE    = 0.230
-TAILLE_BREITE  = 0.282    # schlank: deutlich schmaler als die Brust
+SCHULTER_AUSSEN = 0.424   # sichtbare Breite ueber die Deltamuskeln
+BRUST_BREITE   = 0.330
+BRUST_TIEFE    = 0.216
+TAILLE_BREITE  = 0.268    # schlank: deutlich schmaler als die Brust
 TAILLE_TIEFE   = 0.184
 HUEFT_BREITE   = 0.328
 HUEFT_TIEFE    = 0.210
 
-HALS_DICKE     = 0.115
+# Vorlage fuer alle Huellmasse ab dem 02.12.2026 ist das Charakterblatt
+# (Tools/blender/vorlage/charakterblatt.webp): ein duenner Siebzehnjaehriger, schmaler Hals, schmale
+# Glieder. Gelenke und Knochen bleiben, wo sie sind - nur die Huelle
+# wird duenner, die Mixamo-Umrechnung gilt unveraendert weiter.
+HALS_DICKE     = 0.094
+# Wie weit der Kragen am Hals offen steht. Ein Kragen liegt nicht
+# an: zwischen Stoff und Hals passt ein Finger, sonst sieht er aus
+# wie angeklebt.
+HALS_DICKE_KRAGEN = 0.158
 KOPF_BREITE    = 0.150
-KOPF_TIEFE     = 0.205
+# Der Schaedel war mit 0,205 m ein Langschaedel: 37 Prozent tiefer
+# als breit, und von der Seite las sich das als Ei. Ein Kopf ist
+# ungefaehr ein Viertel tiefer als breit.
+KOPF_TIEFE     = 0.190
 KOPF_HOEHE     = KINN_BIS_SCHEITEL = SCHEITEL - KINN
 
-OBERARM_DICKE  = 0.102    # schlaksig, kaum Masse
+# Am 02.12.2026 um knapp einen Zentimeter angehoben. Anatomisch waren
+# die alten 0,102 m richtig, im Bild aber nicht: neben einer Hand mit
+# ausmodellierten Fingern wirkte der Arm wie ein Stock, der in einem
+# Handschuh steckt. Detail an einer Stelle verlangt Masse an der
+# naechsten - sonst verschiebt sich nur, was zuerst auffaellt.
+OBERARM_DICKE  = 0.098    # duenn wie auf der Vorlage
 # Unterarm, Handgelenk und Waden sind bewusst etwas kraeftiger als beim
 # echten Menschen. Anatomisch genaue Werte sehen im Low-Poly-Stil spindelig
 # aus: ein Arm, der zum Handgelenk auf zwei Drittel zulaeuft, wird bei acht
 # Seitenflaechen zur Klinge. Die Referenzfigur hat denselben Zuschlag.
-UNTERARM_DICKE = 0.091
-HANDGELENK_DICKE = 0.068
+UNTERARM_DICKE = 0.086
+HANDGELENK_DICKE = 0.064
 HAND_BREITE    = 0.100
 HAND_DICKE     = 0.052
+# Wo an der Hand die Finger ansetzen. An einer echten Hand ist die
+# Mittelhand etwas laenger als der laengste Finger: 9,5 zu 9,0 cm bei
+# 18,5 cm Gesamtlaenge. Haelftig geteilt wirken die Finger zu lang und
+# die Hand wie eine Kralle.
+MITTELHAND_LAENGE = 0.095
 
 # Die Beine wurden mit dem Oberkoerper mitverbreitert. Bleiben sie beim
 # anatomischen Mittelwert, waehrend die Schultern aufgehen, wirken sie wie
 # Stelzen unter einem zu grossen Koerper.
-OBERSCHENKEL_DICKE = 0.164
-KNIE_DICKE         = 0.120
-WADE_DICKE         = 0.133
-KNOECHEL_DICKE     = 0.092
+OBERSCHENKEL_DICKE = 0.150
+KNIE_DICKE         = 0.097
+WADE_DICKE         = 0.106
+KNOECHEL_DICKE     = 0.070
 FUSS_LAENGE        = 0.265
 FUSS_BREITE        = 0.108
 
@@ -114,11 +135,11 @@ FUSS_BREITE        = 0.108
 # Badeshorts mit hellem Seitenstreifen, Flip-Flops. Das sind die Hoehen,
 # an denen das Material wechselt oder ein Kleidungsstueck anfaengt.
 SHORTS_OBEN    = 1.005    # Bund der Badeshorts, sitzt auf der Huefte
-SHORTS_UNTEN   = 0.566    # Saum, knapp ueber dem Knie
+SHORTS_UNTEN   = 0.590    # Saum, eine Handbreit ueber dem Knie
 HEMD_OBEN      = 1.470    # Schulternaht, gleich unter dem Schulterdach
-HEMD_UNTEN     = 0.942    # Saum, haengt lose ueber dem Bund
+HEMD_UNTEN     = 0.925    # Saum, haengt eine Handbreit ueber den Bund
 HEMD_AERMEL    = 1.300    # Ende des kurzen Aermels am Oberarm
-SOHLE_DICK     = 0.016    # Dicke der Flip-Flop-Sohle
+SOHLE_DICK     = 0.020    # Dicke der Flip-Flop-Sohle
 
 # ---------------------------------------------------------------- Aufloesung
 # Wie viele Seiten die Roehren haben. Der Stil lebt von sichtbaren Facetten;
@@ -126,8 +147,19 @@ SOHLE_DICK     = 0.016    # Dicke der Flip-Flop-Sohle
 # kantig. Acht ist der Punkt, an dem man die Facetten sieht und die Form
 # trotzdem liest.
 SEITEN_ARM  = 8
-SEITEN_BEIN = 8
+# Zehn statt acht: bei acht Seiten und kantigen Ringen sahen die nackten
+# Beine aus wie aufeinandergestapelte Kisten. Die Vorlage hat glatte,
+# schlanke Beine. (Die Arme bleiben bei acht - die Naht des Aermels im
+# Atlas liegt auf der Ringspalte unter der Achsel, und die gibt es nur
+# bei acht Seiten.)
+SEITEN_BEIN = 10
 SEITEN_RUMPF = 10
+# Der Kopf braucht mehr als die Glieder. Bei acht Seiten liegt
+# vorne eine Kante und daneben je eine Flaeche vom Nasenruecken bis
+# zum Ohr - darauf hat kein Auge Platz, und das Gesicht bleibt ein
+# Ei. Zwoelf ist der Punkt, an dem Stirn, Wange und Schlaefe eigene
+# Flaechen haben und der Schaedel trotzdem facettiert bleibt.
+SEITEN_KOPF = 12
 
 
 def pruefen():
