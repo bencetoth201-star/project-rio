@@ -168,6 +168,80 @@ und Böschung. Die Beschreibung aller Teile liegt in
 **Farbsystem**: Materialien `slot_*` werden pro Haus nach einem Seed
 umgefärbt. Die Favela-Reihe allein hat 2,1 Millionen Kombinationen.
 
+## Spielfigur (Bence)
+
+Stand 04.12.2026. Figur, Textur und alle Animationen entstehen aus Code in
+`Tools/blender/`; nichts davon ist von Hand modelliert.
+
+### Bauen
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python "C:\dev\PROJECT RIO\Tools\blender\figur_animationen.py"
+```
+
+Schreibt `Assets/RioFigur/Modelle/figur.fbx` und `figur_textur.png`. Danach
+in Unity: FBX neu importieren (ForceUpdate) und **Tools → Rio →
+Figur-Controller bauen**. Der Controller muss neu, sobald sich Länge oder
+Name eines Clips ändert.
+
+| Datei | Rolle |
+|---|---|
+| `Tools/blender/vorlage/charakterblatt.webp` | **Die Vorlage.** Die Figur soll ihr 1:1 entsprechen, ohne eigene Zutaten. |
+| `figur_masse.py` | Alle Maße. Skelett-Gelenke nicht anfassen, nur Hüllmaße. |
+| `figur_bauen.py` | Körper, Hemd, Shorts, Kopf, Hände, Skelett (21 Knochen inkl. Zehen), Häutung. |
+| `figur_textur.py` | Textur-Atlas 1024²: Hibiskus-Hemd, Shorts mit Streifen/Dreck/Löchern, Gesicht, Farbfelder. Ein Material für alles. |
+| `figur_haare.py` | Frisuren und Bärte als Varianten am Kopfknochen; Standard ist `Haar_Wuschel`. |
+| `figur_bewegung.py` | **Alle Animationen**, Bild für Bild gerechnet: Bein-IK, Abrollen über Ferse/Ballen, Hüfte als Welle. |
+| `figur_animationen.py` | Rahmen: baut alles, rechnet die Animationen, exportiert. |
+| `Assets/RioFigur/Editor/RioFigurImport.cs` | Import: Atlas aufs Material, Schleifen, Wurzelbewegung in die Pose backen. |
+| `Assets/RioFigur/Editor/RioFigurController.cs` | Baut den Animator-Controller aus den Clips in `figur.fbx`. |
+
+### Animationen
+
+Eigene statt Mixamo (die Mixamo-Dateien liegen noch in
+`Assets/RioFigur/Animationen/Mixamo/`, werden aber nicht benutzt). Die
+**Waffen-Animationen sind abgenommen — nicht mehr ändern.** Gehen und
+Sprinten wurden am 04.12. überarbeitet und abgenommen.
+
+Gemessen im Play Mode mit dem echten Controller (tiefste Ecke über Boden,
+Hub der Hüfte):
+
+| | Boden | Hüfte |
+|---|---|---|
+| Stehen | −0,2 cm | — |
+| Gehen 1,70 m/s | −0,9 cm | 2,7 cm, max. 7,5 m/s² |
+| Sprinten 4,40 m/s | −1,1 cm | 4,2 cm, max. 13,7 m/s² |
+| Ducken / Hockengang | −0,2 / −0,5 cm | — |
+| Zielen | Zielneigung korrigiert nur 2,7° | — |
+
+**Tempo an drei Stellen gleich halten:** `figur_bewegung.py` (gehen,
+sprinten, hockengang), `RioFigurController` (Schwellen) und
+`BlockCharacterController` (walkSpeed usw.). Sonst rutschen die Füße.
+Achtung: die Szene speichert walkSpeed & Co. selbst und überstimmt die
+Werte im Skript.
+
+### Testen
+
+* **Flugmodus**: Taste **F** im Play Mode (Leertaste hoch, Strg runter,
+  Shift schnell). Hängt sich nur im Editor und in Entwicklungs-Builds an.
+* Messen statt schauen: Skripte für Bodenkontakt und Hüftverlauf lagen im
+  Scratchpad der Sitzung; das Prinzip: im Play Mode `RioFigurAnimator` und
+  `BlockCharacterController` abschalten, Parameter setzen, `animator.Update`
+  von Hand weiterschalten, mit `BakeMesh` die tiefste Ecke messen.
+* **Play Mode läuft nicht weiter, solange Unity keinen Fokus hat** —
+  vorher `unity command editor focus`.
+* Neue Skriptdateien kompiliert Unity erst nach `AssetDatabase.Refresh`.
+
+### Offen
+
+1. Im Anschlag laufen die Beine bei seitwärts/rückwärts trotzdem vorwärts
+   (die Grundebene kennt keine Richtung). Bewusst verschoben.
+2. Touch-Steuerung fehlt; Laufen und Flugmodus gehen nur mit Tastatur oder
+   Gamepad.
+3. Fadenkreuz ist noch `OnGUI`, für Mobile gehört es auf ein Canvas.
+4. Beim Nachladen bleibt das Magazin in der Waffe (nur die Hand bewegt sich).
+5. Sprung nur in Blender geprüft, im Spiel noch nicht angesehen.
+
 ## Nicht im Repo
 
 `Assets/_Project/Generated/` — erzeugte Meshes und Hausdaten, rund 47 MB.
