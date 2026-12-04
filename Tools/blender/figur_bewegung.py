@@ -359,6 +359,30 @@ def stuetz_hand_q(rechte_q):
 # Fuss am Boden
 # ======================================================================
 
+def bodenpunkt(x, vor, gieren):
+    """Wo ein flacher Fuss steht, als Punkt auf dem Boden: seitlich x, und
+    vor entlang seiner eigenen Richtung - wie bei fuss_auf_boden."""
+    return Vector((x, 0.0, 0.0)) + (rz(gieren) @ VORN) * vor
+
+
+def knoechel_bei(boden, nicken, gieren):
+    """Wie fuss_auf_boden, nur mit dem Bodenpunkt als Ort statt als Strecke.
+
+    Gebraucht, sobald ein Fuss an einer festen Stelle im Raum steht und
+    die Figur ueber ihn hinwegfaehrt. fuss_auf_boden misst entlang der
+    Fussrichtung; ein gedrehter Fuss wanderte damit schraeg ueber den
+    Boden, wenn die Figur geradeaus faehrt.
+    """
+    w = math.radians(nicken)
+    if nicken >= 0.0:
+        dreh, vf = -FERSE_HINTER, FERSE_HINTER
+    else:
+        dreh, vf = BALLEN_VOR, -BALLEN_VOR
+    f = dreh + vf * math.cos(w) - KNOECHEL_HOCH * math.sin(w)
+    z = vf * math.sin(w) + KNOECHEL_HOCH * math.cos(w)
+    return Vector((boden.x, boden.y, 0.0)) + (rz(gieren) @ VORN) * f + Vector((0, 0, z))
+
+
 def fuss_auf_boden(boden_punkt, nicken, seite_x, gieren=0.0):
     """Knoechelposition fuer einen Fuss, dessen Sohle am Boden haengt.
 
@@ -431,6 +455,18 @@ class Gang:
         self._hoehen = self._hoehen_rechnen()
 
     # -------------------------------------------------- ein einzelner Fuss
+    #
+    # Der Standfuss wandert gerade nach hinten, nicht entlang seiner
+    # eigenen Richtung. Er ist um gieren_fuss nach aussen gedreht; bis
+    # Dezember lief er auch in diese Richtung, also schraeg, und rutschte
+    # bei jedem Schritt seitlich ueber den Boden - beim Gehen mit 0,18 m/s,
+    # beim Sprinten mit 0,31 m/s, gemessen am Fussballen im Spiel. Ein
+    # Fuss, der steht, bewegt sich gegenueber der Figur genau so, wie die
+    # Figur ueber den Boden faehrt: geradeaus.
+    @staticmethod
+    def _boden(x, vor):
+        return Vector((x, 0.0, 0.0)) + VORN * vor
+
     def fuss(self, phase, seite):
         """Knoechel, Nicken, Zehenknick und ob der Fuss steht."""
         x = seite * self.spur
@@ -449,13 +485,13 @@ class Gang:
                 # Beim Laufen setzt der Fuss auf dem Ballen auf
                 nick = min(nick, -self.ferse_hoch * (1.0 - glatt(s / 0.25))) if s < 0.25 else nick
             zehe = -nick if nick < 0 else 0.0
-            return fuss_auf_boden(boden, nick, x, gier), nick, zehe, True
+            return knoechel_bei(self._boden(x, boden), nick, gier), nick, zehe, True
         s = (phase - self.stand) / (1.0 - self.stand)
-        a0 = fuss_auf_boden(self.hinten, self.abstoss, x, gier)
+        a0 = knoechel_bei(self._boden(x, self.hinten), self.abstoss, gier)
         nick_ende = self.ferse if not self.ferse_hoch else -self.ferse_hoch
-        a1 = fuss_auf_boden(self.vorn, nick_ende, x, gier)
+        a1 = knoechel_bei(self._boden(x, self.vorn), nick_ende, gier)
         schwung_dauer = self.dauer * (1.0 - self.stand)
-        boden_v = -self.tempo * (rz(gier) @ VORN)
+        boden_v = -self.tempo * VORN
         p = hermite(a0, boden_v, a1, boden_v, s, schwung_dauer)
         p.z = mischen(a0.z, a1.z, s) + self.heben * math.sin(math.pi * s) ** 1.2 \
             * (1.0 - 0.35 * s)
@@ -463,6 +499,16 @@ class Gang:
         zehe = -self.abstoss * (1.0 - glatt(s / 0.35)) \
             + max(0.0, -nick_ende) * glatt((s - 0.7) / 0.3)
         return p, nick, zehe, False
+
+    def stand_boden(self, fp, seite):
+        """Fuer einen stehenden Fuss: sein Bodenpunkt als Ort, Nicken,
+        Zehenknick und Drehung. Anlaufen und Abbremsen setzen damit an
+        den Gang an."""
+        s = fp / self.stand
+        vor = self.vorn - (self.vorn - self.hinten) * s
+        gier = seite * self.gieren_fuss
+        _k, nick, zehe, _steht = self.fuss(fp, seite)
+        return self._boden(seite * self.spur, vor), nick, zehe, gier
 
     # -------------------------------------------------- Huefthoehe
     def _becken(self, phase):
@@ -552,6 +598,9 @@ class Gang:
         self.rest = max(0.0, max(h[i] - grenze[i] for i in range(n)))
         return h
 
+    def info(self):
+        return f"Becken fehlt hoechstens {self.rest * 100:.1f} cm"
+
     def huefthoehe(self, phase):
         n = len(self._hoehen)
         f = phase * n
@@ -620,6 +669,19 @@ def gehen(sk):
                 kopf_nicken=2.0)
 
 
+def schlendern(sk):
+    # Langsames Gehen fuer einen halb gedrueckten Stick. Vorher lief dafuer
+    # der normale Gang in Zeitlupe - dieselben langen Schritte, nur
+    # zaeher. Wer langsam geht, macht kuerzere Schritte, nicht langsamere:
+    # 0,47 m je Schritt statt 0,71, 109 Schritte je Minute statt 143.
+    return Gang(sk, tempo=0.85, dauer=1.10, stand=0.62, spur=0.090,
+                hoehe=0.918, wippen=0.008, heben=0.060, ferse=10.0,
+                abstoss=-28.0, mitte=-0.03, neigen=2.0, becken_gieren=5.0,
+                becken_rollen=2.5, seite=0.018, arm_schwung=11.0, arm_vor=-3.0,
+                ellbogen=13.0, ellbogen_vor=9.0, abspreizen=10.5,
+                kopf_nicken=2.5)
+
+
 def sprinten(sk):
     # Kurzer Bodenkontakt, der Fuss setzt unter dem Koerper auf statt weit
     # davor. Zuerst landete er 54 cm vor der Huefte, und das Becken fiel
@@ -645,39 +707,78 @@ def hockengang(sk):
                 knie_aus=0.22, gieren_fuss=10.0)
 
 
+# Wo die Fuesse im Stand stehen: seitlich, vor/zurueck, Drehung nach aussen.
+# Anlaufen, Abbremsen und Landen fangen hier an oder hoeren hier auf.
+STAND_SPUR = 0.105
+STAND_VOR = 0.025
+STAND_GIER = 9.0
+
+
 class Stand:
-    """Stehen: Atmen, Gewicht wandert langsam, Blick wandert ein wenig."""
+    """Stehen: Atmen, Gewicht wandert langsam, Blick wandert ein wenig.
+
+    zus sind Zuschlaege auf die Haltung, alle in Grad oder Metern und alle
+    null, wenn nichts angegeben ist. Daraus werden die Pausen im Stehen
+    und die Landung: dieselbe Figur, nur fuer eine Weile anders. Weil die
+    Zuschlaege am Ende wieder auf null gehen, enden sie genau im Stand.
+
+        x, y, h                   Becken seitlich, nach hinten, hoeher
+        b_gier, b_nick, b_roll    Becken drehen
+        c_gier, c_nick, c_roll    Brust drehen
+        k_gier, k_nick, k_roll    Kopf drehen (im Raum)
+        ferse_l, ferse_r          Ferse heben (negativ: Ferse hoch)
+        knie_l, knie_r            Knie weiter nach aussen
+        as_l, ap_l, ae_l (und _r) Arm: Schwung, Abspreizen, Ellbogen
+    """
 
     def __init__(self, sk, dauer=4.0):
         self.sk, self.dauer = sk, dauer
+        self.fehl = 0.0
 
-    def pose(self, t):
+    def pose(self, t, zus=None):
         sk = self.sk
+        z = zus or {}
+
+        def plus(name):
+            return z.get(name, 0.0)
+
         w = 2.0 * math.pi * t / self.dauer
         atem = math.sin(w)            # ein Atemzug je Zyklus
         hips_kopf = sk.kopf_ruhe["Hips"]
-        x = 0.012 * math.sin(w)
-        hoehe = 0.940 + 0.002 * atem
-        pose = {"q": {}, "becken_pos": Vector((x, 0.004, hoehe - hips_kopf.z))}
-        q_b = welt(1.5 * math.sin(w), 1.0, -1.8 * math.sin(w))
+        x = 0.012 * math.sin(w) + plus("x")
+        hoehe = 0.940 + 0.002 * atem + plus("h")
+        pose = {"q": {}, "becken_pos": Vector((x, 0.004 + plus("y"), hoehe - hips_kopf.z))}
+        q_b = welt(1.5 * math.sin(w) + plus("b_gier"), 1.0 + plus("b_nick"),
+                   -1.8 * math.sin(w) + plus("b_roll"))
         pose["q"]["Hips"] = q_b
-        q_brust = welt(-1.0 * math.sin(w), 1.5 - 1.2 * atem, 1.0 * math.sin(w))
+        q_brust = welt(-1.0 * math.sin(w) + plus("c_gier"),
+                       1.5 - 1.2 * atem + plus("c_nick"),
+                       1.0 * math.sin(w) + plus("c_roll"))
         pose["q"]["Spine"] = q_b.slerp(q_brust, 0.5)
         pose["q"]["Chest"] = q_brust
-        q_kopf = welt(4.0 * math.sin(w + 1.2), 0.5 + 1.2 * math.sin(2 * w + 0.4), 0.0)
+        q_kopf = welt(4.0 * math.sin(w + 1.2) + plus("k_gier"),
+                      0.5 + 1.2 * math.sin(2 * w + 0.4) + plus("k_nick"),
+                      plus("k_roll"))
         pose["q"]["Neck"] = q_brust.slerp(q_kopf, 0.5)
         pose["q"]["Head"] = q_kopf
         pose["q"]["LeftShoulder"] = q_brust
         pose["q"]["RightShoulder"] = q_brust
         # Fuesse stehen fest, leicht auswaerts, links etwas vor
-        for seite, vor in ((1, 0.025), (-1, -0.025)):
-            g = seite * 9.0
-            kn = fuss_auf_boden(vor, 0.0, seite * 0.105, g)
-            bein_stellen(sk, pose, seite, kn, 0.0, g, 0.0,
-                         rz(g) @ VORN + Vector((seite * 0.15, 0, 0)))
+        self.fehl_letzt = 0.0
+        for seite, vor in ((1, STAND_VOR), (-1, -STAND_VOR)):
+            s = "_l" if seite > 0 else "_r"
+            g = seite * STAND_GIER
+            nick = plus("ferse" + s)
+            kn = fuss_auf_boden(vor, nick, seite * STAND_SPUR, g)
+            fehl = bein_stellen(sk, pose, seite, kn, nick, g, -nick if nick < 0 else 0.0,
+                                rz(g) @ VORN + Vector((seite * (0.15 + plus("knie" + s)), 0, 0)))
+            self.fehl_letzt = max(self.fehl_letzt, fehl)
+        self.fehl = max(self.fehl, self.fehl_letzt)
         for seite in (1, -1):
-            arm_haengen(sk, pose, seite, -2.0 + 1.0 * atem, 11.0 + 0.8 * atem,
-                        13.0, koerper=q_brust)
+            s = "_l" if seite > 0 else "_r"
+            arm_haengen(sk, pose, seite, -2.0 + 1.0 * atem + plus("as" + s),
+                        11.0 + 0.8 * atem + plus("ap" + s), 13.0 + plus("ae" + s),
+                        koerper=q_brust)
         return pose
 
 
@@ -765,6 +866,402 @@ class Sprung:
             arm_haengen(sk, pose, seite, schwung, spreiz, mischen(18.0, 30.0, b),
                         koerper=q_brust)
         return pose
+
+
+# ----------------------------------------------------------------- Anlaufen, Abbremsen
+
+# Mit dieser Beschleunigung faehrt die Steuerung an, in m/s2. Dieselbe
+# Zahl steht in BlockCharacterController.beschleunigung. Der Anlauf ist
+# genau dafuer gerechnet: der Standfuss bleibt nur dann am Boden stehen,
+# wenn die Figur so schnell losfaehrt, wie er hier nach hinten wandert.
+ANLAUF_BESCHLEUNIGUNG = 6.0
+
+# Die Knochen ueber dem Becken. Anlaufen und Abbremsen mischen sie
+# zwischen Stand und Gang; die Beine rechnen sie selbst.
+OBERKOERPER = ("Spine", "Chest", "Neck", "Head", "LeftShoulder", "RightShoulder",
+               "LeftUpperArm", "LeftLowerArm", "LeftHand",
+               "RightUpperArm", "RightLowerArm", "RightHand")
+
+
+def _oben_mischen(pose, a, b, w, vorbeugen=0.0):
+    """Oberkoerper aus zwei Posen mischen, dazu die Brust vorgebeugt."""
+    for n in OBERKOERPER:
+        pose["q"][n] = a["q"][n].slerp(b["q"][n], w)
+    if vorbeugen:
+        dazu = welt(0.0, vorbeugen, 0.0)
+        for n in ("Chest", "LeftShoulder", "RightShoulder"):
+            pose["q"][n] = dazu @ pose["q"][n]
+        pose["q"]["Spine"] = welt(0.0, vorbeugen * 0.5, 0.0) @ pose["q"]["Spine"]
+
+
+def _schwingen(a0, a1, s, heben):
+    """Ein Fuss in der Luft, von a0 nach a1 (Knoechel im Raum). Beide Enden
+    in Ruhe, dazwischen angehoben - wie beim Gang."""
+    p = a0.lerp(a1, s * s * (3.0 - 2.0 * s))
+    p.z = mischen(a0.z, a1.z, s) + heben * math.sin(math.pi * s) ** 1.2 * (1.0 - 0.35 * s)
+    return p
+
+
+def _hin(p, weg):
+    """Ein Punkt, der im Raum fest steht, im Bezug der Figur: die Figur ist
+    um weg nach vorn (-Y) gefahren, der Punkt also nach hinten."""
+    return p + Vector((0.0, weg, 0.0))
+
+
+class Anlauf:
+    """Aus dem Stand los.
+
+    Das Gewicht geht nach vorn und auf den linken Fuss, der rechte macht
+    den ersten Schritt. Der ist kuerzer als ein Gangschritt, weil die
+    Figur erst Fahrt aufnimmt. Der linke Fuss bleibt dabei stehen und
+    rollt ab, waehrend die Figur ueber ihn hinwegfaehrt.
+
+    Gerechnet fuer genau die Fahrt, die die Steuerung macht: aus dem
+    Stand mit ANLAUF_BESCHLEUNIGUNG bis auf Gehtempo. Der Clip endet in
+    der Gangphase 0,5, wenn die rechte Ferse aufsetzt, und laeuft danach
+    noch `nach` Sekunden als Gang weiter. In dieser Zeit blendet Unity in
+    den Gang ueber, und beide zeigen dasselbe - es gibt keinen Sprung.
+    Den Zeitpunkt, an dem das Ueberblenden beginnt, liefert `ende`.
+
+    Ohne diesen Clip wurde vom Stehen ins Gehen gemischt: die Fuesse
+    glitten aus der Standhaltung in die Schrittstellung, waehrend die
+    Figur schon losfuhr.
+    """
+
+    def __init__(self, sk, gang, stand, a=ANLAUF_BESCHLEUNIGUNG, nach=0.10):
+        self.sk, self.g, self.a = sk, gang, a
+        self.st0 = stand.pose(0.0)
+        self.v = gang.tempo
+        # Linker Fuss steht: vom Platz im Stand an seinen Platz im Gang
+        self.l0 = bodenpunkt(STAND_SPUR, STAND_VOR, STAND_GIER)
+        self.l1, self.nick_l1, self.zehe_l1, self.gier_l1 = gang.stand_boden(0.5, 1)
+        # So weit muss die Figur fahren, bis der linke Fuss dort ist
+        self.weg_ende = self.l1.y - self.l0.y
+        t_rampe = self.v / a
+        weg_rampe = self.v * self.v / (2.0 * a)
+        if self.weg_ende > weg_rampe:
+            self.ende = t_rampe + (self.weg_ende - weg_rampe) / self.v
+        else:
+            self.ende = math.sqrt(2.0 * self.weg_ende / a)
+        self.dauer = self.ende + nach
+        # Der Rest an seitlichem Versatz wird ueber den Anlauf verteilt
+        self.l_korr = self.l1 - _hin(self.l0, self.weg_ende)
+        # Rechter Fuss: hebt ab und setzt mit der Ferse auf, wo der Gang ihn
+        # in Phase 0,5 hat
+        self.r0 = bodenpunkt(-STAND_SPUR, -STAND_VOR, -STAND_GIER)
+        self.gier_r1 = -gang.gieren_fuss
+        self.r1 = Gang._boden(-gang.spur, gang.vorn)
+        self.nick_r1 = gang.ferse if not gang.ferse_hoch else -gang.ferse_hoch
+        self.t_ab = 0.08                 # so lange schaelt sich die Ferse ab
+        self.nick_ab = -22.0
+        self.fehl = 0.0
+
+    def info(self):
+        return (f"bis Phase 0,5 {self.ende:.3f} s, Weg {self.weg_ende:.3f} m, "
+                f"Ueberblenden ab {self.ende / self.dauer:.3f}")
+
+    def weg(self, t):
+        t_rampe = self.v / self.a
+        if t <= t_rampe:
+            return 0.5 * self.a * t * t
+        return 0.5 * self.a * t_rampe * t_rampe + self.v * (t - t_rampe)
+
+    def pose(self, t):
+        g, sk = self.g, self.sk
+        if t >= self.ende:
+            return g.pose(0.5 * g.dauer + (t - self.ende))
+        u = t / self.ende
+        w = ruck(u)
+        d = self.weg(t)
+        hips_kopf = sk.kopf_ruhe["Hips"]
+
+        # Becken: tiefer in die Gangwelle, kurz nach links ueber den
+        # Standfuss und ein wenig nach vorn gelehnt
+        bx, bgier, broll = g._becken(0.5)
+        x = mischen(0.0, bx, w) + 0.020 * math.sin(math.pi * u)
+        h = mischen(0.940, g.huefthoehe(0.5), w)
+        pose = {"q": {}, "becken_pos": Vector((x, mischen(0.004, 0.0, w), h - hips_kopf.z))}
+        pose["q"]["Hips"] = welt(mischen(0.0, bgier, w),
+                                 mischen(1.0, g.neigen * 0.5, w) + 3.0 * math.sin(math.pi * u),
+                                 mischen(0.0, broll, w))
+
+        # Linker Fuss steht, die Ferse hebt sich in der zweiten Haelfte
+        gier_l = mischen(STAND_GIER, self.gier_l1, w)
+        nick_l = self.nick_l1 * glatt((u - 0.45) / 0.55)
+        boden_l = _hin(self.l0, d) + self.l_korr * w
+        kn_l = knoechel_bei(boden_l, nick_l, gier_l)
+        knie_l = rz(gier_l) @ VORN + Vector((mischen(0.15, g.knie_aus, w), 0, 0))
+        self.fehl = max(self.fehl, bein_stellen(sk, pose, 1, kn_l, nick_l, gier_l,
+                                                -nick_l if nick_l < 0 else 0.0, knie_l))
+
+        # Rechter Fuss: Ferse schaelt sich ab, dann der erste Schritt
+        if t < self.t_ab:
+            s_ab = ruck(t / self.t_ab)
+            nick_r = self.nick_ab * s_ab
+            gier_r = -STAND_GIER
+            kn_r = knoechel_bei(_hin(self.r0, d), nick_r, gier_r)
+            zehe_r = -nick_r
+            steht_r = True
+        else:
+            s = (t - self.t_ab) / (self.ende - self.t_ab)
+            a0 = knoechel_bei(self.r0, self.nick_ab, -STAND_GIER)
+            a1 = knoechel_bei(_hin(self.r1, -self.weg_ende), self.nick_r1, self.gier_r1)
+            kn_r = _hin(_schwingen(a0, a1, s, g.heben), d)
+            nick_r = mischen(self.nick_ab, self.nick_r1, ruck(min(1.0, s * 1.15)))
+            gier_r = mischen(-STAND_GIER, self.gier_r1, ruck(s))
+            zehe_r = -self.nick_ab * (1.0 - glatt(s / 0.35)) \
+                + max(0.0, -self.nick_r1) * glatt((s - 0.7) / 0.3)
+            steht_r = False
+        knie_r = rz(gier_r) @ VORN + Vector((-mischen(0.15, g.knie_aus, w), 0, 0))
+        fehl_r = bein_stellen(sk, pose, -1, kn_r, nick_r, gier_r, zehe_r, knie_r)
+        if steht_r:
+            self.fehl = max(self.fehl, fehl_r)
+
+        # Oberkoerper: vom Stand in den Gang, der Gang laeuft dabei schon
+        # im Takt auf Phase 0,5 zu. Die Brust geht kurz mit nach vorn.
+        gang_pose = g.pose((0.5 - (self.ende - t) / g.dauer) % 1.0 * g.dauer)
+        _oben_mischen(pose, self.st0, gang_pose, w, 4.0 * math.sin(math.pi * u))
+        return pose
+
+
+class Abbremsen:
+    """Aus dem Gehen anhalten.
+
+    Faengt an, wenn die linke Ferse aufsetzt (Gangphase 0). Ab da bremst
+    die Figur gleichmaessig, bis der linke Fuss genau dort steht, wo er im
+    Stand steht. Der rechte stoesst sich noch ab und setzt neben dem
+    linken auf. Die Brust nickt dabei nach vorn nach und pendelt zurueck.
+
+    Fuer den rechten Fuss vorn spiegelt Unity den Clip; dort beginnt er
+    in Gangphase 0,5.
+
+    Die Bremsung ist gleichmaessig verzoegert. Das hat einen Vorteil:
+    ihr Verlauf sieht bei jedem Anfangstempo gleich aus, nur schneller
+    oder langsamer. Kommt die Figur langsamer als mit Gehtempo an, spielt
+    Unity den Clip entsprechend langsamer, und die Steuerung bremst auf
+    demselben Weg - der Fuss bleibt trotzdem stehen.
+
+    Der Weg ergibt sich aus der Stellung der Fuesse (weg_ende). Die
+    Steuerung muss ihn kennen, um auf genau dieser Strecke anzuhalten;
+    er steht deshalb auch in RioFigurAnimator.Bremsweg, und der Generator
+    gibt ihn beim Bauen aus.
+    """
+
+    def __init__(self, sk, gang, stand, nach=0.65):
+        self.sk, self.g = sk, gang
+        self.st0 = stand.pose(0.0)
+        self.v = gang.tempo
+        self.l0 = Gang._boden(gang.spur, gang.vorn)
+        self.l1 = bodenpunkt(STAND_SPUR, STAND_VOR, STAND_GIER)
+        self.weg_ende = self.l1.y - self.l0.y
+        self.bremsen = self.v * self.v / (2.0 * self.weg_ende)
+        self.halt = 2.0 * self.weg_ende / self.v
+        self.dauer = self.halt + nach
+        self.l_korr = self.l1 - _hin(self.l0, self.weg_ende)
+        self.t_ferse = 0.14 * gang.stand * gang.dauer
+        # Rechts hinten, Ferse hoch, rollt bis zum Abheben weiter ab
+        self.r0, _n, _z, self.gier_r0 = gang.stand_boden(0.5, -1)
+        self.t_ab = (gang.stand - 0.5) * gang.dauer
+        self.r1 = bodenpunkt(-STAND_SPUR, -STAND_VOR, -STAND_GIER)
+        self.t_auf = self.halt + 0.06
+        self.fehl = 0.0
+
+    def info(self):
+        return (f"Bremsweg {self.weg_ende:.3f} m in {self.halt:.3f} s, "
+                f"{self.bremsen:.2f} m/s2")
+
+    def weg(self, t):
+        if t >= self.halt:
+            return self.weg_ende
+        return self.v * t - 0.5 * self.bremsen * t * t
+
+    def pose(self, t):
+        g, sk = self.g, self.sk
+        d = self.weg(t)
+        hips_kopf = sk.kopf_ruhe["Hips"]
+        u_ende = min(1.0, t / self.dauer)
+        w_oben = ruck(t / (self.halt + 0.30))
+
+        # Becken: hoch in den Stand, kurz ueber den linken Fuss, beim
+        # Aufsetzen des rechten ein kleines Nachfedern
+        bx, bgier, broll = g._becken(0.0)
+        h = mischen(g.huefthoehe(0.0), 0.940, ruck(t / (self.halt + 0.30))) \
+            - 0.008 * math.exp(-((t - self.t_auf - 0.05) / 0.09) ** 2)
+        x = bx + 0.015 * math.sin(math.pi * min(1.0, t / (self.t_auf + 0.10)))
+        pose = {"q": {}, "becken_pos": Vector((x, mischen(0.0, 0.004, ruck(u_ende)),
+                                               h - hips_kopf.z))}
+        zurueck = -2.0 * math.sin(math.pi * min(1.0, t / self.halt))
+        pose["q"]["Hips"] = welt(mischen(bgier, 0.0, w_oben),
+                                 mischen(g.neigen * 0.5, 1.0, w_oben) + zurueck,
+                                 mischen(broll, 0.0, w_oben))
+
+        # Linker Fuss steht vorn: Ferse runter, dann flach
+        gier_l = mischen(g.gieren_fuss, STAND_GIER, ruck(u_ende))
+        nick_l = g.ferse * (1.0 - glatt(t / self.t_ferse))
+        boden_l = _hin(self.l0, d) + self.l_korr * ruck(u_ende)
+        kn_l = knoechel_bei(boden_l, nick_l, gier_l)
+        knie_l = rz(gier_l) @ VORN + Vector((mischen(g.knie_aus, 0.15, ruck(u_ende)), 0, 0))
+        self.fehl = max(self.fehl, bein_stellen(sk, pose, 1, kn_l, nick_l, gier_l, 0.0, knie_l))
+
+        # Rechter Fuss: rollt ab wie im Gang, hebt ab, setzt neben dem
+        # linken auf
+        if t < self.t_ab:
+            _k, nick_r, zehe_r, _s = g.fuss(0.5 + t / g.dauer, -1)
+            gier_r = self.gier_r0
+            kn_r = knoechel_bei(_hin(self.r0, d), nick_r, gier_r)
+            steht_r = True
+        elif t < self.t_auf:
+            s = (t - self.t_ab) / (self.t_auf - self.t_ab)
+            a0 = knoechel_bei(self.r0, g.abstoss, self.gier_r0)
+            a1 = knoechel_bei(_hin(self.r1, -self.weg_ende), 0.0, -STAND_GIER)
+            kn_r = _hin(_schwingen(a0, a1, s, 0.05), d)
+            nick_r = mischen(g.abstoss, 0.0, ruck(min(1.0, s * 1.15)))
+            zehe_r = -g.abstoss * (1.0 - glatt(s / 0.35))
+            gier_r = mischen(self.gier_r0, -STAND_GIER, ruck(s))
+            steht_r = False
+        else:
+            nick_r, zehe_r, gier_r = 0.0, 0.0, -STAND_GIER
+            kn_r = knoechel_bei(self.r1, 0.0, gier_r)
+            steht_r = True
+        knie_r = rz(gier_r) @ VORN + Vector((-mischen(g.knie_aus, 0.15, ruck(u_ende)), 0, 0))
+        fehl_r = bein_stellen(sk, pose, -1, kn_r, nick_r, gier_r, zehe_r, knie_r)
+        if steht_r:
+            self.fehl = max(self.fehl, fehl_r)
+
+        # Oberkoerper: der Gang laeuft im Takt des Wegs aus, die Brust
+        # nickt nach vorn nach und pendelt zurueck
+        gang_pose = g.pose((d / (g.tempo * g.dauer)) % 1.0 * g.dauer)
+        t_nick = self.halt + 0.08
+        if t < t_nick:
+            nach = 5.0 * math.sin(math.pi * t / t_nick)
+        else:
+            nach = -1.5 * math.sin(math.pi * min(1.0, (t - t_nick) / 0.40))
+        _oben_mischen(pose, gang_pose, self.st0, w_oben, nach)
+        return pose
+
+
+# ----------------------------------------------------------------- Landen
+
+def _schluessel(t, liste):
+    """Zuschlaege aus Schluesseln [(zeit, {name: wert}), ...], dazwischen
+    mit minimalem Ruck gemischt. Fehlt ein Name, ist er null."""
+    for i in range(len(liste) - 1):
+        t0, a = liste[i]
+        t1, b = liste[i + 1]
+        if t <= t1:
+            s = ruck((t - t0) / max(t1 - t0, 1e-6))
+            return {k: mischen(a.get(k, 0.0), b.get(k, 0.0), s) for k in set(a) | set(b)}
+    return dict(liste[-1][1])
+
+
+class Landung:
+    """Aufkommen aus dem Sprung, im Stand.
+
+    staerke 0: leicht, aus einem normalen Sprung - die Knie federn ein
+    paar Zentimeter, die Arme kommen herunter. staerke 1: schwer, aus ein
+    paar Metern - tief in die Knie, Oberkoerper vor, Arme nach vorn zum
+    Abfangen, kurz unten bleiben. Unity mischt zwischen beiden nach der
+    Fallhoehe.
+
+    Faengt mit den Armen dort an, wo der Sprung sie laesst (zur Seite),
+    und endet genau im Stand.
+    """
+
+    def __init__(self, sk, stand, staerke):
+        self.st, self.s = stand, staerke
+        self.dauer = mischen(0.55, 0.95, staerke)
+        self.tief = mischen(0.060, 0.220, staerke)
+        self.t_tief = mischen(0.09, 0.15, staerke)
+        self.halten = mischen(0.0, 0.12, staerke)
+        self.vor = mischen(8.0, 30.0, staerke)
+        self.fehl = 0.0
+
+    def pose(self, t):
+        s = self.s
+        t1 = self.t_tief
+        t2 = t1 + self.halten
+        t3 = self.dauer - 0.08
+        if t < t1:
+            k = 1.0 - (1.0 - t / t1) ** 2      # mit Schwung hinein, unten ruhig
+        elif t < t2:
+            k = 1.0
+        else:
+            k = 1.0 - ruck((t - t2) / (t3 - t2))
+        anfang = 0.035                          # Knie beim Aufsetzen schon etwas krumm
+        if t < t1:
+            h = -(anfang + (self.tief - anfang) * k)
+        else:
+            h = -self.tief * k
+        # Die Brust kommt etwas spaeter als das Becken
+        kb = k if t >= t1 else ruck(t / t1)
+        arme = _schluessel(t, [
+            (0.0, {"as": 18.0, "ap": 40.0, "ae": 17.0}),
+            (t1, {"as": mischen(8.0, 32.0, s), "ap": mischen(18.0, 14.0, s),
+                  "ae": mischen(10.0, 26.0, s)}),
+            (t2, {"as": mischen(8.0, 32.0, s), "ap": mischen(18.0, 14.0, s),
+                  "ae": mischen(10.0, 26.0, s)}),
+            (self.dauer - 0.05, {}),
+            (self.dauer, {}),
+        ])
+        zus = {
+            "h": h, "y": 0.040 * s * k,
+            "b_nick": self.vor * 0.45 * kb, "c_nick": self.vor * kb,
+            "k_nick": 3.0 * kb,
+            "knie_l": 0.12 * s * k, "knie_r": 0.12 * s * k,
+        }
+        for seite in ("_l", "_r"):
+            for n in ("as", "ap", "ae"):
+                zus[n + seite] = arme.get(n, 0.0)
+        pose = self.st.pose(0.0, zus)
+        self.fehl = max(self.fehl, self.st.fehl_letzt)
+        return pose
+
+
+class Pause:
+    """Etwas tun, waehrend man steht: umschauen, das Gewicht verlagern,
+    den Nacken strecken. Laeuft auf dem Stand mit seinem Atem weiter und
+    endet genau dort, wo der Stand wieder anfaengt - die Dauer ist ein
+    ganzer Atemzug."""
+
+    def __init__(self, stand, schluessel):
+        self.st, self.k = stand, schluessel
+        self.dauer = stand.dauer
+        self.fehl = 0.0
+
+    def pose(self, t):
+        pose = self.st.pose(t, _schluessel(t, self.k))
+        self.fehl = max(self.fehl, self.st.fehl_letzt)
+        return pose
+
+
+def umschauen(st):
+    links = {"k_gier": 38.0, "c_gier": 9.0, "b_gier": 2.0, "k_nick": -2.0}
+    rechts = {"k_gier": -30.0, "c_gier": -7.0, "b_gier": -1.5, "k_nick": 1.0}
+    return Pause(st, [(0.0, {}), (0.4, {}), (1.15, links), (1.85, links),
+                      (2.65, rechts), (3.15, rechts), (3.85, {}), (4.0, {})])
+
+
+def gewicht(st):
+    # Das Gewicht auf das rechte Bein: Becken nach rechts, die linke
+    # Huefte sackt, die Schultern kippen dagegen, die linke Ferse hebt sich
+    rechts = {"x": -0.035, "h": -0.008, "b_roll": 4.5, "c_roll": -3.0, "k_roll": 2.0,
+              "ferse_l": -9.0, "knie_l": 0.06, "as_l": 2.0, "ae_l": 4.0}
+    return Pause(st, [(0.0, {}), (0.5, {}), (1.4, rechts), (2.8, rechts),
+                      (3.75, {}), (4.0, {})])
+
+
+def strecken(st):
+    # Kopf zur Seite neigen, zur anderen, dann nach vorn; die Brust geht
+    # dabei auf und die Schultern zurueck
+    auf = {"c_nick": -4.0, "ap_l": 5.0, "ap_r": 5.0}
+    return Pause(st, [(0.0, {}), (0.4, {}),
+                      (1.0, dict(auf, k_roll=-16.0, k_nick=-3.0)),
+                      (1.5, dict(auf, k_roll=-16.0, k_nick=-3.0)),
+                      (2.1, dict(auf, k_roll=14.0, k_nick=-3.0)),
+                      (2.6, dict(auf, k_roll=14.0, k_nick=-3.0)),
+                      (3.1, {"k_nick": 12.0, "c_nick": -1.0}),
+                      (3.4, {"k_nick": 12.0, "c_nick": -1.0}),
+                      (3.9, {}), (4.0, {})])
 
 
 # ----------------------------------------------------------------- Waffe
@@ -988,16 +1485,30 @@ def aufnehmen(sk, name, bewegung, dauer, zyklus, glaetten=None, kurven=None):
 def alle(sk):
     """Alle Animationen: (Name, Bewegung, Dauer, Zyklus)."""
     g = gehen(sk)
+    sl = schlendern(sk)
     sp = sprinten(sk)
     hg = hockengang(sk)
+    st = Stand(sk)
     ziel = Zielen(sk)
+    anlauf = Anlauf(sk, g, st)
+    bremsen = Abbremsen(sk, g, st)
+    leicht = Landung(sk, st, 0.0)
+    schwer = Landung(sk, st, 1.0)
+    pausen = [("StehenUmschauen", umschauen(st)), ("StehenGewicht", gewicht(st)),
+              ("StehenStrecken", strecken(st))]
     return [
-        ("Stehen", Stand(sk), 4.0, True),
+        ("Stehen", st, 4.0, True),
         ("Gehen", g, g.dauer, True),
+        ("Schlendern", sl, sl.dauer, True),
         ("Sprinten", sp, sp.dauer, True),
+        ("Anlaufen", anlauf, anlauf.dauer, False),
+        ("Abbremsen", bremsen, bremsen.dauer, False),
         ("Springen", Sprung(sk), 1.0, False),
+        ("LandenLeicht", leicht, leicht.dauer, False),
+        ("LandenSchwer", schwer, schwer.dauer, False),
         ("Ducken", Hocke(sk), 3.0, True),
         ("DuckenGehen", hg, hg.dauer, True),
+    ] + [(n, p, p.dauer, False) for n, p in pausen] + [
         ("WaffeHalten", Halten(sk), 3.0, True),
         ("WaffeZielen", ziel, 2.0, True),
         ("WaffeNachladen", Nachladen(sk), 2.2, False),

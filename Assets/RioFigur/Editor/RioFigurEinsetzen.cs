@@ -83,6 +83,10 @@ namespace Rio.Figur.Editor
                 figur.AddComponent<RioFigurZielneigung>();
             if (figur.GetComponent<RioFigurVisier>() == null)
                 figur.AddComponent<RioFigurVisier>();
+            if (figur.GetComponent<RioFigurFussIK>() == null)
+                figur.AddComponent<RioFigurFussIK>();
+            if (figur.GetComponent<RioFigurFeder>() == null)
+                figur.AddComponent<RioFigurFeder>();
 
             // Die Waffe ist beim Start weggesteckt. Sichtbar wird sie
             // erst, wenn sie gezogen wird - sonst laeuft die Figur von der

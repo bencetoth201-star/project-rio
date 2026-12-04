@@ -1244,6 +1244,12 @@ def skelett():
         knochen(f"{kuerzel}Toes", tuple(ballen), (bx, -0.215, 0.022),
                 f"{kuerzel}Foot", True)
 
+    # --- Federknochen fuer das offene Hemd. Sie gehoeren nicht zum
+    # Humanoid; Unity laesst sie in Ruhe, und RioFigurFeder schwingt sie
+    # zur Laufzeit nach. Siehe FEDER_HEMD und _gewichte_hemd.
+    for name, kopf, ende in FEDER_HEMD:
+        knochen(name, kopf, ende, "Hips")
+
     # Selbstpruefung: die Ruhelage muss eine saubere T-Haltung sein.
     #
     # Daran misst Unity den Humanoid-Avatar ein, und daran haengt, ob
@@ -1337,7 +1343,7 @@ def bauen():
 MARKE = "_teil_"
 
 ZUORDNUNG = {
-    "Becken": "rumpf", "Oberkoerper": "rumpf", "Hemd": "rumpf",
+    "Becken": "rumpf", "Oberkoerper": "rumpf", "Hemd": "hemd",
     "Hals": "kopf", "Kopf": "kopf", "Nase": "kopf",
     "Kragen": "rumpf",
     "Ohr_1": "kopf", "Ohr_-1": "kopf",
@@ -1459,6 +1465,51 @@ def _gewichte_rumpf(co):
     }
 
 
+# Das Hemd schwingt nach - aber nur unten, wo es lose haengt.
+#
+# Drei Knochen: die beiden Vorderteile links und rechts der Oeffnung und
+# der Ruecken. Sie haengen am Becken, nicht an der Brust. Der Saum folgt
+# heute schon ganz dem Becken (_gewichte_rumpf), und solange die Federn
+# ruhen, bleibt das genau so: ein Federknochen ohne Ausschlag bewegt sich
+# wie sein Elternknochen. Erst wenn RioFigurFeder ihn auslenkt, schwingt
+# der Stoff.
+#
+# Oberhalb von FEDER_OBEN schwingt nichts. Darueber liegt das Hemd an
+# Brust und Schultern an, und ein Ausschlag dort saehe aus, als rutsche
+# es von der Figur.
+FEDER_OBEN = M.TAILLE + 0.085
+FEDER_HEMD = (
+    ("HemdLinks", (0.100, -0.125, FEDER_OBEN + 0.040), (0.100, -0.135, M.HEMD_UNTEN)),
+    ("HemdRechts", (-0.100, -0.125, FEDER_OBEN + 0.040), (-0.100, -0.135, M.HEMD_UNTEN)),
+    ("HemdHinten", (0.000, 0.125, FEDER_OBEN + 0.040), (0.000, 0.135, M.HEMD_UNTEN)),
+)
+
+
+def _gewichte_hemd(co):
+    """Wie der Rumpf, und unten zusaetzlich an den Federknochen.
+
+    Der Anteil der Feder waechst von FEDER_OBEN bis zum Saum auf 90
+    Prozent. Ringsum: vorn je nach Seite links oder rechts, hinten der
+    Ruecken, an den Flanken wenig von beiden - dort reibt der Stoff am
+    Arm und soll ruhig bleiben.
+    """
+    w = _gewichte_rumpf(co)
+    f = _band(FEDER_OBEN - co.z, 0.0, FEDER_OBEN - M.HEMD_UNTEN) * 0.9
+    if f <= 0.0:
+        return w
+    # 0 Grad vorn in der Mitte, 90 an der linken Flanke, 180 hinten
+    winkel = abs(math.degrees(math.atan2(co.x, -co.y)))
+    vorn = 1.0 - _band(winkel, 75.0, 115.0)
+    hinten = _band(winkel, 115.0, 150.0)
+    rest = 1.0 - f * (vorn + hinten)
+    aus = {k: v * rest for k, v in w.items()}
+    if vorn > 0.0:
+        aus["HemdLinks" if co.x > 0.0 else "HemdRechts"] = f * vorn
+    if hinten > 0.0:
+        aus["HemdHinten"] = f * hinten
+    return aus
+
+
 def _gewichte_kopf(co):
     c = _band(co.z, M.SCHULTER_OBEN - 0.035, M.SCHULTER_OBEN + 0.010)
     n = _band(co.z, M.NACKEN - 0.020, M.NACKEN + 0.025)
@@ -1507,6 +1558,8 @@ def haeuten(koerper, arm_obj):
 
         if teil == "rumpf":
             w = _gewichte_rumpf(v.co)
+        elif teil == "hemd":
+            w = _gewichte_hemd(v.co)
         elif teil == "kopf":
             w = _gewichte_kopf(v.co)
         elif teil.startswith("arm_"):

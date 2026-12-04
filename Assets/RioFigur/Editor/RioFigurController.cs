@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -33,16 +34,22 @@ namespace Rio.Figur.Editor
         // musste er noch 1,6-mal schneller laufen, damit die Figur nicht
         // schlendert.
         public const float RateGehen = 1.00f;
+        const float TempoSchlendern = RioFigurAnimator.TempoSchlendern;
         const float TempoGehen = 1.70f;
         const float TempoSprint = 4.40f;
         const float TempoHockengang = 1.43f;
+
+        static readonly string[] Pausen = { "StehenUmschauen", "StehenGewicht", "StehenStrecken" };
 
         [MenuItem("Tools/Rio/Figur-Controller bauen", priority = 41)]
         public static void Bauen()
         {
             var clips = ClipsLesen();
-            foreach (var n in new[] { "Stehen", "Gehen", "Sprinten", "Springen",
+            foreach (var n in new[] { "Stehen", "Gehen", "Schlendern", "Sprinten",
+                                      "Anlaufen", "Abbremsen", "Springen",
+                                      "LandenLeicht", "LandenSchwer",
                                       "Ducken", "DuckenGehen",
+                                      "StehenUmschauen", "StehenGewicht", "StehenStrecken",
                                       "WaffeHalten", "WaffeZielen", "WaffeNachladen",
                                       "WaffeSchiessen", "WaffeSchiessenHueft",
                                       "WaffeGehen", "WaffeRueckwaerts",
@@ -57,6 +64,10 @@ namespace Rio.Figur.Editor
             AssetDatabase.DeleteAsset(Ziel);
             var ac = AnimatorController.CreateAnimatorControllerAtPath(Ziel);
             ac.AddParameter("Tempo", AnimatorControllerParameterType.Float);
+            // Wie schnell die Figur nach der Eingabe laufen will - schon
+            // bevor sie es tut. Daran erkennen Anlaufen und Abbremsen, was
+            // kommt.
+            ac.AddParameter("Ziel", AnimatorControllerParameterType.Float);
             ac.AddParameter("Boden", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Geduckt", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Zielen", AnimatorControllerParameterType.Bool);
@@ -69,43 +80,147 @@ namespace Rio.Figur.Editor
             ac.AddParameter("Seitwaerts", AnimatorControllerParameterType.Float);
             ac.AddParameter("Nachladen", AnimatorControllerParameterType.Trigger);
             ac.AddParameter("Schiessen", AnimatorControllerParameterType.Trigger);
+            // Abspielraten, damit die Fuesse beim echten Tempo stehen bleiben
+            AddFloat(ac, "Schritt", 1f);
+            AddFloat(ac, "SchrittDucken", 1f);
+            AddFloat(ac, "BremsRate", 1f);
+            ac.AddParameter("Anlauf", AnimatorControllerParameterType.Bool);
+            ac.AddParameter("Stoppen", AnimatorControllerParameterType.Trigger);
+            // Spiegelt Anhalten, Stand und Anlaufen: wer mit dem rechten Fuss
+            // vorn anhaelt, steht danach rechts vorn und laeuft links los.
+            ac.AddParameter("Spiegeln", AnimatorControllerParameterType.Bool);
+            ac.AddParameter("Aufprall", AnimatorControllerParameterType.Float);
+            ac.AddParameter("Pause", AnimatorControllerParameterType.Trigger);
+            ac.AddParameter("PauseNr", AnimatorControllerParameterType.Int);
+
+            // Der IK-Durchgang der Grundebene: ohne ihn ruft Unity
+            // OnAnimatorIK nicht, und RioFigurFussIK kann weder die Fuesse
+            // auf den Boden setzen noch das Becken federn lassen.
+            var ebenen = ac.layers;
+            ebenen[0].iKPass = true;
+            ac.layers = ebenen;
 
             var sm = ac.layers[0].stateMachine;
 
-            var bewegung = sm.AddState("Bewegung");
-            bewegung.motion = Baum(ac, "Bewegung",
-                (clips["Stehen"], 0f, 1f),
-                (clips["Gehen"], TempoGehen, RateGehen),
-                (clips["Sprinten"], TempoSprint, 1f));
-
-            var ducken = sm.AddState("Ducken");
-            ducken.motion = Baum(ac, "Ducken",
-                (clips["Ducken"], 0f, 1f),
-                (clips["DuckenGehen"], TempoHockengang, 1f));
-
-            var springen = sm.AddState("Springen");
-            springen.motion = clips["Springen"];
-
-            sm.defaultState = bewegung;
-
-            // Foot IK: die Fuesse dorthin, wo sie im Clip stehen.
+            // ---- Zustaende
             //
-            // Die Clips kommen von Mixamos Testfigur, und Unity rechnet sie
-            // ueber die Muskelwinkel auf unsere Figur um. Winkel stimmen
-            // danach, Fusspositionen nicht: andere Bein- und Fusslaengen,
-            // und vor allem keine Zehenknochen. Beim Abrollen kippte
-            // deshalb der ganze Fuss samt Flip-Flop um den Knoechel, und
-            // die Sohlenspitze stak bis zu 9 cm im Boden; beim Sprinten
-            // 11 cm. Foot IK setzt das Fussgelenk auf das Ziel, das der
-            // Clip fuer Mixamos Fuss mitbringt, und biegt das Knie passend.
-            bewegung.iKOnFeet = true;
-            ducken.iKOnFeet = true;
-            springen.iKOnFeet = true;
+            // Foot IK ueberall am Boden: die Fuesse dorthin, wo sie im Clip
+            // stehen. Seit die Clips fuer diese Figur gerechnet sind, aendert
+            // das kaum noch etwas, aber RioFigurFussIK setzt darauf auf.
+            var stehen = Zustand(sm, "Stehen", clips["Stehen"], spiegeln: true);
+            var pausen = new AnimatorState[Pausen.Length];
+            for (int i = 0; i < Pausen.Length; i++)
+                pausen[i] = Zustand(sm, Pausen[i], clips[Pausen[i]], spiegeln: true);
 
-            Weg(bewegung, springen, "Boden", false, 0.08f);
-            Weg(springen, bewegung, "Boden", true, 0.12f);
-            Weg(bewegung, ducken, "Geduckt", true, 0.18f);
-            Weg(ducken, bewegung, "Geduckt", false, 0.18f);
+            var anlaufen = Zustand(sm, "Anlaufen", clips["Anlaufen"], spiegeln: true);
+
+            var laufen = Zustand(sm, "Laufen", Baum(ac, "Laufen", "Tempo",
+                (clips["Schlendern"], TempoSchlendern, 1f),
+                (clips["Gehen"], TempoGehen, RateGehen),
+                (clips["Sprinten"], TempoSprint, 1f)));
+            laufen.speedParameterActive = true;
+            laufen.speedParameter = "Schritt";
+
+            var bremsen = Zustand(sm, "Abbremsen", clips["Abbremsen"], spiegeln: true);
+            bremsen.speedParameterActive = true;
+            bremsen.speedParameter = "BremsRate";
+
+            var springen = Zustand(sm, "Springen", clips["Springen"]);
+
+            var landen = Zustand(sm, "Landen", Baum(ac, "Landen", "Aufprall",
+                (clips["LandenLeicht"], 0f, 1f),
+                (clips["LandenSchwer"], 1f, 1f)), spiegeln: true);
+            landen.tag = "Landen";
+
+            // Geduckt mischt der Baum schon bis 0,5 m/s ganz in den Gang;
+            // darunter laeuft der Gang langsamer (SchrittDucken). Mit der
+            // Schwelle bei 1,43 lief er zwischen null und vollem Tempo halb
+            // gemischt in Zeitlupe, weil die Hocke 3 s lang ist und der
+            // Hockengang 0,8 s.
+            var ducken = Zustand(sm, "Ducken", Baum(ac, "Ducken", "Tempo",
+                (clips["Ducken"], 0f, 1f),
+                (clips["DuckenGehen"], 0.5f, 1f)));
+            ducken.speedParameterActive = true;
+            ducken.speedParameter = "SchrittDucken";
+
+            sm.defaultState = stehen;
+
+            // ---- Wege
+            //
+            // Die Reihenfolge zaehlt: Unity nimmt den ersten Weg, dessen
+            // Bedingungen stimmen. Springen und Ducken gehen deshalb vor.
+            //
+            // Dauern: in den Sprung schnell (0,08 s), sonst geht der
+            // Absprung verloren; Anhalten fast gar nicht (0,05 s), weil
+            // Gang und Abbremsen an der Stelle dasselbe zeigen; zwischen
+            // Stand und Bewegung 0,2 bis 0,25 s.
+            var amBoden = new List<AnimatorState> { stehen, anlaufen, laufen, bremsen, landen };
+            amBoden.AddRange(pausen);
+            foreach (var z in amBoden)
+            {
+                Weg(z, springen, 0.08f, Wenn("Boden", false));
+                Weg(z, ducken, 0.22f, Wenn("Geduckt", true));
+            }
+
+            foreach (var z in new[] { stehen }.Concat(pausen))
+            {
+                Weg(z, anlaufen, 0.08f, Wenn("Anlauf", true));
+                Weg(z, laufen, 0.20f, Groesser("Tempo", 0.15f));
+            }
+            for (int i = 0; i < pausen.Length; i++)
+            {
+                var t = stehen.AddTransition(pausen[i]);
+                t.hasExitTime = false;
+                t.duration = 0.35f;
+                t.AddCondition(AnimatorConditionMode.If, 0f, "Pause");
+                t.AddCondition(AnimatorConditionMode.Equals, i + 1, "PauseNr");
+                Ende(pausen[i], stehen, 0.30f);
+            }
+
+            // Anlaufen: zurueck, wenn losgelassen; sonst am Ende in den Gang,
+            // genau in der Phase, in der der Clip aufhoert. Gespiegelt setzt
+            // die linke Ferse auf statt der rechten - Phase 0 statt 0,5.
+            Weg(anlaufen, stehen, 0.25f, Kleiner("Ziel", 0.1f));
+            float anlaufEnde = AnlaufUeberblenden(clips["Anlaufen"]);
+            foreach (var gespiegelt in new[] { false, true })
+            {
+                var t = anlaufen.AddTransition(laufen);
+                t.hasExitTime = true;
+                t.exitTime = anlaufEnde;
+                t.duration = 0.10f;
+                t.offset = gespiegelt ? 0f : 0.5f;
+                t.AddCondition(gespiegelt ? AnimatorConditionMode.If
+                                          : AnimatorConditionMode.IfNot, 0f, "Spiegeln");
+            }
+
+            Weg(laufen, bremsen, 0.05f, Ausloeser("Stoppen"));
+            Weg(laufen, stehen, 0.25f, Kleiner("Tempo", 0.10f));
+
+            Weg(bremsen, laufen, 0.20f, Groesser("Ziel", 0.5f));
+            Ende(bremsen, stehen, 0.25f);
+
+            // Landen im Stand, sonst gleich weiterlaufen; das Federn macht
+            // dann RioFigurFussIK am Becken.
+            {
+                var t = springen.AddTransition(landen);
+                t.hasExitTime = false;
+                t.duration = 0.06f;
+                t.AddCondition(AnimatorConditionMode.If, 0f, "Boden");
+                t.AddCondition(AnimatorConditionMode.Less, 1.0f, "Tempo");
+            }
+            Weg(springen, laufen, 0.15f, Wenn("Boden", true));
+            Weg(landen, laufen, 0.25f, Groesser("Ziel", 0.5f));
+            Ende(landen, stehen, 0.25f);
+
+            Weg(ducken, springen, 0.08f, Wenn("Boden", false));
+            {
+                var t = ducken.AddTransition(stehen);
+                t.hasExitTime = false;
+                t.duration = 0.22f;
+                t.AddCondition(AnimatorConditionMode.IfNot, 0f, "Geduckt");
+                t.AddCondition(AnimatorConditionMode.Less, 0.3f, "Tempo");
+            }
+            Weg(ducken, laufen, 0.22f, Wenn("Geduckt", false));
 
             WaffenEbene(ac, clips);
 
@@ -127,13 +242,17 @@ namespace Rio.Figur.Editor
                     // eines gehaeuteten Netzes stimmt nicht immer.
                     anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     EditorUtility.SetDirty(anim);
+                    if (figur.GetComponent<RioFigurFussIK>() == null)
+                        figur.gameObject.AddComponent<RioFigurFussIK>();
+                    if (figur.GetComponent<RioFigurFeder>() == null)
+                        figur.gameObject.AddComponent<RioFigurFeder>();
                 }
             }
 
-            Debug.Log("[Rio] Figur-Controller gebaut: 3 Zustaende, Schwellen "
-                    + $"{TempoGehen} und {TempoSprint} m/s. "
-                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks mit Halten, Zielen "
-                    + "und Nachladen. Das Zielen mischt jetzt ueber vier Richtungen.");
+            Debug.Log("[Rio] Figur-Controller gebaut: Stehen mit drei Pausen, Anlaufen "
+                    + $"(Ueberblenden ab {anlaufEnde:F3}), Laufen ({TempoSchlendern}/"
+                    + $"{TempoGehen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken. "
+                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks.");
         }
 
         /// <summary>
@@ -243,8 +362,8 @@ namespace Rio.Figur.Editor
             laden.motion = clips["WaffeNachladen"];
             sm.defaultState = halten;
 
-            Weg(halten, zielen, "Zielen", true, 0.14f);
-            Weg(zielen, halten, "Zielen", false, 0.18f);
+            Weg(halten, zielen, 0.14f, Wenn("Zielen", true));
+            Weg(zielen, halten, 0.18f, Wenn("Zielen", false));
 
             // Nachladen geht aus beiden Haltungen und kommt danach in die
             // lockere zurueck. Kein hasExitTime beim Hineingehen - der
@@ -428,7 +547,7 @@ namespace Rio.Figur.Editor
         // werden, sind die eigenen besser - Fuesse am Boden, Zehen, kein
         // Umrechnen von einer fremden Figur. Die Dateien bleiben liegen.
 
-        static BlendTree Baum(AnimatorController ac, string name,
+        static BlendTree Baum(AnimatorController ac, string name, string parameter,
                               params (AnimationClip clip, float schwelle,
                                       float rate)[] teile)
         {
@@ -436,7 +555,7 @@ namespace Rio.Figur.Editor
             {
                 name = name,
                 blendType = BlendTreeType.Simple1D,
-                blendParameter = "Tempo",
+                blendParameter = parameter,
                 // Ohne das verteilt Unity die Schwellen gleichmaessig auf
                 // 0 bis 1 und wirft die gemessenen Werte weg. Dann lief bei
                 // 1 m/s schon der Sprint, und Gehen kam nie vor.
@@ -487,14 +606,91 @@ namespace Rio.Figur.Editor
                            0f, parameter);
         }
 
-        static void Weg(AnimatorState von, AnimatorState nach, string parameter,
-                        bool wert, float dauer)
+        // ---- Bausteine fuer die Grundebene
+
+        static void AddFloat(AnimatorController ac, string name, float wert)
+        {
+            ac.AddParameter(new AnimatorControllerParameter
+            {
+                name = name,
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = wert,
+            });
+        }
+
+        static AnimatorState Zustand(AnimatorStateMachine sm, string name, Motion motion,
+                                     bool spiegeln = false)
+        {
+            var z = sm.AddState(name);
+            z.motion = motion;
+            z.iKOnFeet = true;
+            if (spiegeln)
+            {
+                z.mirrorParameterActive = true;
+                z.mirrorParameter = "Spiegeln";
+            }
+            return z;
+        }
+
+        struct Bedingung
+        {
+            public AnimatorConditionMode art;
+            public float wert;
+            public string parameter;
+        }
+
+        static Bedingung Wenn(string p, bool w) => new Bedingung
+        { art = w ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, parameter = p };
+        static Bedingung Ausloeser(string p) => new Bedingung
+        { art = AnimatorConditionMode.If, parameter = p };
+        static Bedingung Groesser(string p, float w) => new Bedingung
+        { art = AnimatorConditionMode.Greater, wert = w, parameter = p };
+        static Bedingung Kleiner(string p, float w) => new Bedingung
+        { art = AnimatorConditionMode.Less, wert = w, parameter = p };
+
+        static void Weg(AnimatorState von, AnimatorState nach, float dauer,
+                        params Bedingung[] bedingungen)
         {
             var t = von.AddTransition(nach);
             t.hasExitTime = false;
             t.duration = dauer;
-            t.AddCondition(wert ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot,
-                           0f, parameter);
+            foreach (var b in bedingungen) t.AddCondition(b.art, b.wert, b.parameter);
+        }
+
+        /// <summary>
+        /// Ein einmaliger Clip laeuft aus und geht in den Stand. Das
+        /// Ueberblenden beginnt so, dass es mit dem Clip endet, und der
+        /// Stand faengt vorn an - genau dort, wo Pausen, Landen und
+        /// Abbremsen aufhoeren.
+        /// </summary>
+        static void Ende(AnimatorState von, AnimatorState nach, float dauer)
+        {
+            var t = von.AddTransition(nach);
+            t.hasExitTime = true;
+            float laenge = von.motion is AnimationClip c ? c.length
+                         : von.motion is BlendTree b ? LaengsterClip(b) : 1f;
+            t.exitTime = Mathf.Clamp01((laenge - dauer) / Mathf.Max(laenge, 0.01f));
+            t.duration = dauer;
+            t.offset = 0f;
+        }
+
+        static float LaengsterClip(BlendTree b)
+        {
+            float l = 0f;
+            foreach (var k in b.children)
+                if (k.motion is AnimationClip c) l = Mathf.Max(l, c.length);
+            return l;
+        }
+
+        /// <summary>
+        /// Wann das Anlaufen in den Gang ueberblendet: dort, wo im Clip die
+        /// Ferse aufsetzt. Danach laeuft der Clip noch 0,1 s als Gang weiter,
+        /// genau so lange, wie das Ueberblenden dauert.
+        /// </summary>
+        static float AnlaufUeberblenden(AnimationClip anlauf)
+        {
+            const float nach = 0.10f;
+            return Mathf.Clamp01((anlauf.length - nach) / anlauf.length);
         }
     }
 }

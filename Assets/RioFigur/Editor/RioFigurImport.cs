@@ -31,7 +31,7 @@ namespace Rio.Figur.Editor
         /// </summary>
         static readonly HashSet<string> Zyklen = new HashSet<string>
         {
-            "Stehen", "Gehen", "Sprinten", "Ducken", "DuckenGehen",
+            "Stehen", "Gehen", "Schlendern", "Sprinten", "Ducken", "DuckenGehen",
             "WaffeHalten", "WaffeZielen",
             "WaffeGehen", "WaffeRueckwaerts", "WaffeLinks", "WaffeRechts",
         };
@@ -87,6 +87,21 @@ namespace Rio.Figur.Editor
 
             var imp = (ModelImporter)assetImporter;
             imp.animationType = ModelImporterAnimationType.Human;
+
+            // Kompression: Schluesselbilder ausduennen, aber eng.
+            //
+            // Unitys Vorgabe erlaubt 0,5 Grad und 0,5 Prozent Abweichung je
+            // Kurve. Die Clips sind Bild fuer Bild gerechnet, 60 je Sekunde;
+            // beim Ausduennen wurden aus den Bogen der Fuesse kleine gerade
+            // Stuecke, und die Abweichungen summieren sich ueber Huefte,
+            // Knie und Knoechel. Am Fuss sieht man das als leises Zittern
+            // und Rutschen. 0,1 haelt die Kurven, kostet aber etwas
+            // Speicher - bei 25 kurzen Clips ein paar hundert Kilobyte.
+            imp.animationCompression = ModelImporterAnimationCompression.KeyframeReduction;
+            imp.animationRotationError = 0.1f;
+            imp.animationPositionError = 0.1f;
+            imp.animationScaleError = 0.5f;
+            imp.resampleCurves = true;
 
             // Was an einem Clip sonst im Inspektor eingestellt wurde, bleibt
             // stehen. Schleife und Wurzelbewegung dagegen setzt dieser Import

@@ -193,8 +193,12 @@ Name eines Clips ändert.
 | `figur_haare.py` | Frisuren und Bärte als Varianten am Kopfknochen; Standard ist `Haar_Wuschel`. |
 | `figur_bewegung.py` | **Alle Animationen**, Bild für Bild gerechnet: Bein-IK, Abrollen über Ferse/Ballen, Hüfte als Welle. |
 | `figur_animationen.py` | Rahmen: baut alles, rechnet die Animationen, exportiert. |
-| `Assets/RioFigur/Editor/RioFigurImport.cs` | Import: Atlas aufs Material, Schleifen, Wurzelbewegung in die Pose backen. |
-| `Assets/RioFigur/Editor/RioFigurController.cs` | Baut den Animator-Controller aus den Clips in `figur.fbx`. |
+| `Assets/RioFigur/Editor/RioFigurImport.cs` | Import: Atlas aufs Material, Schleifen, Wurzelbewegung in die Pose backen, enge Kompression (0,1°). |
+| `Assets/RioFigur/Editor/RioFigurController.cs` | Baut den Animator-Controller aus den Clips in `figur.fbx` und hängt FussIK und Feder an die Figur. |
+| `Assets/RioFigur/Scripts/RioFigurAnimator.cs` | Füttert den Controller: Tempo, Schrittrate, Anlaufen/Anhalten auf dem Schritt, Landung, Kurvenneigung, Pausen. |
+| `Assets/RioFigur/Scripts/RioFigurFussIK.cs` | Füße auf den echten Boden (zwei Strahlen je Bild), Becken mit, Neigung und Landefedern übers Becken. |
+| `Assets/RioFigur/Scripts/RioFigurFeder.cs` | Hemdsaum schwingt nach (drei Federknochen, Fahrtwind). |
+| `Assets/_Project/Scripts/Player/BlockCharacterController.cs` | Beschleunigen/Bremsen statt Sofort-Tempo, träger drehen im Sprint, Anhalten auf vorgegebenem Weg. |
 
 ### Animationen
 
@@ -220,6 +224,52 @@ sprinten, hockengang), `RioFigurController` (Schwellen) und
 Achtung: die Szene speichert walkSpeed & Co. selbst und überstimmt die
 Werte im Skript.
 
+#### Übergänge (seit 04.12. abends)
+
+Neue Clips: **Schlendern** (0,85 m/s, im Laufen-Baum unter Gehen),
+**Anlaufen** (erster Schritt aus dem Stand), **Abbremsen** (letzter
+Schritt bis zum Stand), **LandenLeicht/LandenSchwer** (nach Fallhöhe
+gemischt), drei Pausen im Stehen (**StehenUmschauen, StehenGewicht,
+StehenStrecken**, alle 8–15 s, nur ohne gezogene Waffe). Anlaufen,
+Abbremsen, Landen und die Pausen werden gespiegelt, je nachdem, welcher
+Fuß dran ist.
+
+So hält die Figur an: Taste los → die Steuerung hält Gehtempo, bis der
+nächste Fuß aufsetzt (`SchrittAbwarten`) → `RioFigurAnimator` erkennt den
+Fersenauftritt am Laufzyklus, startet Abbremsen und ruft
+`Anhalten(Bremsweg)` → die Steuerung bremst gleichmäßig auf genau diesem
+Weg. Darum steht der Fuß dabei still.
+
+**Diese Zahlen sind gekoppelt** — ändert man eine, muss die andere mit:
+
+| Wert | Python (`figur_bewegung.py`) | C# |
+|---|---|---|
+| Anfahren 6 m/s² | `ANLAUF_BESCHLEUNIGUNG` | `BlockCharacterController.beschleunigung` |
+| Bremsweg 0,322 m | ergibt sich in `Abbremsen`, Blender gibt ihn aus | `RioFigurAnimator.Bremsweg` |
+| Schlendern 0,85 m/s | `schlendern()` | `RioFigurAnimator.TempoSchlendern`, `RioFigurController` |
+
+Blender druckt am Ende des Baus „Kennzahlen“: Bremsweg, Anlauf-Weg, und
+ob ein Standfuß sein Ziel verfehlt. Alles außer dem Bremsweg muss 0 sein.
+
+Gemessen im Play Mode mit einer Messfahrt (Tasten simuliert, 18 s:
+Anlaufen, Gehen, Anhalten, Sprint, Kurve, Sprung, Sprung im Gehen),
+Rutschen des Fußballens, solange er am Boden ist, Median:
+
+| | vorher | jetzt |
+|---|---|---|
+| Gehen | 0,185 m/s | 0,05 m/s |
+| Sprinten | 0,34 m/s | 0,20 m/s |
+| Abbremsen / Landen / Stehen | — | 0,01 / 0,00 / 0,00 m/s |
+| seitlich je Schritt | 6–7 cm | 0,2–0,3 cm |
+
+Das seitliche Rutschen war ein alter Fehler in `Gang.fuss`: der
+Standfuß lief entlang seiner nach außen gedrehten Richtung statt gerade
+nach hinten. Kurvenneigung im Sprint bis 9°, im Gehen 2°.
+
+Die Haare schwingen absichtlich nicht mit: jede Frisur bräuchte dafür ein
+eigenes gehäutetes Netz, also einen SkinnedMeshRenderer mehr je Passant.
+Für Android zu teuer, siehe `RioFigurFeder`.
+
 ### Testen
 
 * **Flugmodus**: Taste **F** im Play Mode (Leertaste hoch, Strg runter,
@@ -230,6 +280,13 @@ Werte im Skript.
   von Hand weiterschalten, mit `BakeMesh` die tiefste Ecke messen.
 * **Play Mode läuft nicht weiter, solange Unity keinen Fokus hat** —
   vorher `unity command editor focus`.
+* Simulierte Tasten (`InputSystem.QueueStateEvent`) kommen nur an, solange
+  die Game-Ansicht den Fokus hat. Ein Testtreiber setzt deshalb für die
+  Dauer des Tests `InputSystem.settings.editorInputBehaviorInPlayMode =
+  AllDeviceInputAlwaysGoesToGameView` und `backgroundBehavior =
+  IgnoreFocus` und stellt beides danach zurück. Und: ein Testobjekt nur im
+  laufenden Play Mode anlegen (vorher `Application.isPlaying` prüfen), sonst
+  landet es in der Szene und startet bei jedem Play mit.
 * Neue Skriptdateien kompiliert Unity erst nach `AssetDatabase.Refresh`.
 
 ### Offen
@@ -240,7 +297,16 @@ Werte im Skript.
    Gamepad.
 3. Fadenkreuz ist noch `OnGUI`, für Mobile gehört es auf ein Canvas.
 4. Beim Nachladen bleibt das Magazin in der Waffe (nur die Hand bewegt sich).
-5. Sprung nur in Blender geprüft, im Spiel noch nicht angesehen.
+5. Sprung und Landung laufen im Spiel (Messfahrt), aber noch nicht mit
+   eigenen Augen auf dem Telefon angesehen.
+6. Beim Abheben schleift der Ballen in Gehen und Sprinten noch 4–5 cm nach
+   vorn, bevor er frei ist (Schwungbeginn in `Gang.fuss`). War schon vor
+   dem 04.12. so; nicht angefasst, weil Gehen/Sprinten abgenommen sind.
+7. Die Figur schwebt 3 cm über dem Boden (Skin des CharacterControllers).
+   FussIK setzt die Füße trotzdem auf den echten Boden.
+8. Auf der Stelle drehen hat keinen eigenen Clip; die Füße drehen mit.
+9. In scharfen Sprintkurven verliert der CharacterController kurz den
+   Boden, die Figur zeigt dann einen Bruchteil einer Sekunde „Springen“.
 
 ## Nicht im Repo
 

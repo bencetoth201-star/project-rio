@@ -26,11 +26,34 @@ namespace Rio.Player
         // Standfuss mit diesem Tempo nach hinten. Dieselben Zahlen stehen
         // als Schwellen in RioFigurController. Wer eine aendert, aendert
         // alle drei Stellen und baut Figur und Controller neu.
-        public float walkSpeed = 1.70f;     // Gehen,       0,92 s Zyklus
+        public float walkSpeed = 1.70f;     // Gehen,       0,84 s Zyklus
         public float sprintSpeed = 4.40f;   // Sprinten,    0,66 s Zyklus
         public float crouchSpeed = 1.43f;   // Hockengang,  0,80 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
         public float turnSmoothing = 0.08f;
+
+        [Tooltip("Dasselbe beim Sprinten. Laenger: wer rennt, kann nicht auf "
+               + "der Stelle umdrehen, und die Figur legt sich in die Kurve.")]
+        public float sprintDrehen = 0.15f;
+
+        [Header("Anfahren und Anhalten")]
+        // Frueher sprang die Geschwindigkeit in einem Bild von null auf
+        // volles Tempo und wieder zurueck. Die Animation braucht aber
+        // Zeit, bis sie nachzieht, und in dieser Zeit rutschten die Fuesse
+        // ueber die Strasse.
+        //
+        // beschleunigung ist abgestimmt, nicht gewaehlt: der Clip Anlaufen
+        // (figur_bewegung.py, ANLAUF_BESCHLEUNIGUNG) ist fuer genau diesen
+        // Wert gerechnet. Bei 6 m/s2 ist Gehtempo nach 0,28 s erreicht,
+        // Sprinttempo nach 0,73 s.
+        [Tooltip("m/s2 beim Losgehen und Schnellerwerden. Gehoert zum Clip Anlaufen.")]
+        public float beschleunigung = 6f;
+        [Tooltip("m/s2 beim Langsamerwerden, wenn kein Abbremsen-Clip spielt "
+               + "(im Anschlag, geduckt, aus dem Sprint aufs Gehtempo).")]
+        public float abbremsen = 8f;
+        [Tooltip("So lange darf die Figur nach dem Loslassen hoechstens "
+               + "weitergehen, bis ihr Fuss zum Anhalten aufsetzt.")]
+        public float nachlauf = 0.45f;
 
         [Tooltip("Sekunden fuer das Drehen in die Blickrichtung im Anschlag. "
                + "Kuerzer als beim Laufen: wer zielt, will sofort dorthin "
@@ -53,6 +76,22 @@ namespace Rio.Player
         /// </summary>
         public bool Geduckt { get; private set; }
 
+        /// <summary>
+        /// Wie schnell die Figur nach der Eingabe laufen will, in m/s.
+        /// Null, sobald nichts gedrueckt ist. Die Animation braucht das,
+        /// um Anlaufen und Abbremsen zu erkennen, bevor sich die
+        /// Geschwindigkeit selbst geaendert hat.
+        /// </summary>
+        public float ZielTempo { get; private set; }
+
+        /// <summary>
+        /// Gesetzt von der Animation, solange sie zum Anhalten einen
+        /// Schritt braucht. Laesst der Spieler dann los, geht die Figur
+        /// mit Gehtempo weiter, bis die Animation <see cref="Anhalten"/>
+        /// ruft - hoechstens <see cref="nachlauf"/> Sekunden lang.
+        /// </summary>
+        public bool SchrittAbwarten { get; set; }
+
         CharacterController _controller;
         BlockCharacterRig _rig;
         Rio.Figur.RioFigurWaffe _waffe;
@@ -61,6 +100,10 @@ namespace Rio.Player
         Vector3 _spawnPoint;
         float _verticalSpeed;
         float _turnVelocity;
+        float _tempo;              // waagerecht, m/s
+        Vector3 _richtung = Vector3.forward;
+        float _nachgelaufen;       // s seit dem Loslassen, solange die Animation wartet
+        float _anhalteBremsung;    // m/s2, solange der Abbremsen-Clip laeuft
 
         void Awake()
         {
@@ -113,9 +156,13 @@ namespace Rio.Player
             }
             else if (move.sqrMagnitude > 0.0001f)
             {
+                // Je schneller, desto traeger: im Sprint zieht die Figur
+                // einen Bogen, statt auf der Stelle herumzuwirbeln.
+                float sprintAnteil = Mathf.InverseLerp(walkSpeed, sprintSpeed, _tempo);
+                float drehen = Mathf.Lerp(turnSmoothing, sprintDrehen, sprintAnteil);
                 float targetAngle = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
                 float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle,
-                                                    ref _turnVelocity, turnSmoothing);
+                                                    ref _turnVelocity, drehen);
                 transform.rotation = Quaternion.Euler(0f, angle, 0f);
             }
 
@@ -137,7 +184,21 @@ namespace Rio.Player
             // dem Gehzyklus, den die Beine dann spielen.
             float speed = Geduckt ? crouchSpeed
                         : (SprintHeld() && !zielt) ? sprintSpeed : walkSpeed;
-            Vector3 velocity = move * speed;
+
+            // Die Richtung folgt der Eingabe sofort, das Tempo nicht.
+            // Mit einem halb gedrueckten Stick ist das Ziel entsprechend
+            // langsamer.
+            float ziel = move.magnitude * speed;
+            ZielTempo = ziel;
+            if (move.sqrMagnitude > 0.0001f)
+            {
+                _richtung = move.normalized;
+                _nachgelaufen = 0f;
+                _anhalteBremsung = 0f;
+            }
+            _tempo = Mathf.MoveTowards(_tempo, TempoZiel(ziel, dt), TempoRate(ziel) * dt);
+
+            Vector3 velocity = _richtung * _tempo;
             velocity.y = _verticalSpeed;
             _controller.Move(velocity * dt);
 
@@ -152,11 +213,51 @@ namespace Rio.Player
                 Respawn();
         }
 
+        /// <summary>Wohin das Tempo in diesem Bild will.</summary>
+        float TempoZiel(float ziel, float dt)
+        {
+            if (ziel > 0.01f || _anhalteBremsung > 0f) return ziel;
+
+            // Losgelassen. Braucht die Animation zum Anhalten noch einen
+            // Schritt, geht die Figur so lange mit Gehtempo weiter: aus
+            // dem Sprint bremst sie erst aufs Gehen herunter, dann wartet
+            // sie auf den Fuss. Ohne das bliebe sie mitten im Schritt
+            // stehen, ein Fuss in der Luft, und der andere rutschte beim
+            // Ueberblenden in den Stand.
+            if (SchrittAbwarten && _nachgelaufen < nachlauf && _controller.isGrounded)
+            {
+                if (_tempo <= walkSpeed + 0.05f) _nachgelaufen += dt;
+                return Mathf.Min(_tempo, walkSpeed);
+            }
+            return 0f;
+        }
+
+        float TempoRate(float ziel)
+        {
+            if (ziel > _tempo) return beschleunigung;
+            if (_anhalteBremsung > 0f) return _anhalteBremsung;
+            return abbremsen;
+        }
+
+        /// <summary>
+        /// Von der Animation gerufen, wenn der Fuss zum Anhalten aufsetzt:
+        /// ab jetzt gleichmaessig bremsen und nach genau <paramref name="weg"/>
+        /// Metern stehen. Der Abbremsen-Clip ist fuer genau diese Bremsung
+        /// gerechnet; so bleibt der vordere Fuss am Boden stehen.
+        /// </summary>
+        public void Anhalten(float weg)
+        {
+            if (weg <= 0.01f || _tempo <= 0.01f) return;
+            _anhalteBremsung = _tempo * _tempo / (2f * weg);
+            _nachgelaufen = nachlauf;
+        }
+
         public void Respawn()
         {
             _controller.enabled = false;
             transform.position = _spawnPoint;
             _verticalSpeed = 0f;
+            _tempo = 0f;
             _controller.enabled = true;
         }
 

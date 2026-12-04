@@ -277,10 +277,23 @@ def main():
     gebaut.append(("A_TPose", akt, 0.0))
 
     sk = FB.Skelett(arm_obj)
+    kennzahlen = []
     for name, bewegung, dauer, zyklus in FB.alle(sk):
+        # Wie weit ein Fuss, der stehen soll, sein Ziel verfehlt - weil das
+        # Bein nicht hinreicht. Mehr als ein paar Millimeter sieht man als
+        # Rutschen.
+        if hasattr(bewegung, "fehl"):
+            bewegung.fehl = 0.0
         akt = FB.aufnehmen(sk, name, bewegung, dauer, zyklus,
                            quaternionen_glaetten, kurven)
         gebaut.append((name, akt, dauer))
+        kenn = []
+        if hasattr(bewegung, "info"):
+            kenn.append(bewegung.info())
+        if hasattr(bewegung, "fehl"):
+            kenn.append(f"Standfuss verfehlt hoechstens {bewegung.fehl * 1000:.1f} mm")
+        if kenn:
+            kennzahlen.append(f"  {name}: " + "; ".join(kenn))
 
     # Zurueck in die Ruhelage.
     #
@@ -359,6 +372,9 @@ def main():
     for name, akt, sek in gebaut:
         print(f"      {name:<10} {sek:4.2f} s   {sum(1 for _ in kurven(akt)):3d} Kurven")
     print("  Varianten:", ", ".join(h.name for h in haare))
+    print("  Kennzahlen:")
+    for zeile in kennzahlen:
+        print("  " + zeile)
     print(f"  Datei    {pfad}")
     print("=" * 62)
 
