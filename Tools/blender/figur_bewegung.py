@@ -393,19 +393,23 @@ class Gang:
     stand        Anteil am Zyklus, den ein Fuss am Boden ist. Ueber 0,5
                  ist Gehen (zeitweise beide Fuesse unten), darunter Laufen
                  (zeitweise keiner).
+    hoehe        mittlere Hoehe des Beckens
+    wippen       halber Hub des Beckens. Beim Gehen ist es ueber dem
+                 Standbein oben, beim Laufen in der Flugphase.
     """
 
-    def __init__(self, sk, tempo, dauer, stand, spur, hoehe_max, hub=0.0,
+    def __init__(self, sk, tempo, dauer, stand, spur, hoehe, wippen,
                  heben=0.09, ferse=14.0, abstoss=-38.0, mitte=0.0,
                  neigen=3.0, becken_gieren=5.0, becken_rollen=3.0,
                  seite=0.018, brust_gegen=0.7, arm_schwung=18.0,
                  arm_vor=0.0, ellbogen=14.0, ellbogen_vor=14.0,
-                 abspreizen=11.0, flug_hub=0.0, ferse_hoch=0.0,
+                 abspreizen=11.0, ferse_hoch=0.0,
                  kopf_nicken=0.0, knie_aus=0.10, gieren_fuss=6.0):
         self.sk = sk
         self.tempo, self.dauer, self.stand = tempo, dauer, stand
         self.spur = spur
-        self.hoehe_max = hoehe_max
+        self.hoehe, self.wippen = hoehe, wippen
+        self.laeuft = stand < 0.5
         self.heben, self.ferse, self.abstoss = heben, ferse, abstoss
         self.neigen = neigen
         self.becken_gieren, self.becken_rollen = becken_gieren, becken_rollen
@@ -414,7 +418,6 @@ class Gang:
         self.arm_schwung, self.arm_vor = arm_schwung, arm_vor
         self.ellbogen, self.ellbogen_vor = ellbogen, ellbogen_vor
         self.abspreizen = abspreizen
-        self.flug_hub = flug_hub
         self.ferse_hoch = ferse_hoch
         self.kopf_nicken = kopf_nicken
         self.knie_aus = knie_aus
@@ -477,13 +480,14 @@ class Gang:
         return x, gier, roll
 
     def _grenze(self, phase):
-        """Wie hoch der Beckenkopf hoechstens stehen darf, damit beide
-        Standbeine den Boden noch erreichen - mit etwas Knie."""
+        """Wie hoch der Beckenkopf hoechstens stehen darf, damit die
+        Standbeine den Boden noch erreichen - mit etwas Knie. Ohne
+        Standbein (Flugphase) gibt es keine Grenze."""
         sk = self.sk
         x, gier, roll = self._becken(phase)
         q_b = welt(gier, self.neigen * 0.5, roll)
         hips_kopf = sk.kopf_ruhe["Hips"]
-        grenze = self.hoehe_max
+        grenze = 10.0
         for seite in (1, -1):
             k = "Left" if seite > 0 else "Right"
             fp = (phase + (0.0 if seite > 0 else 0.5)) % 1.0
@@ -502,30 +506,50 @@ class Gang:
             grenze = min(grenze, knoechel.z + math.sqrt(reich * reich - waag) - off.z)
         return grenze
 
+    def _wunsch(self, phase):
+        """Die gewollte Beckenhoehe: eine glatte Welle, zwei je Zyklus.
+
+        Gehen: oben ueber dem Standbein, unten, wenn beide Fuesse am
+        Boden sind - das Pendeln ueber das gestreckte Bein. Laufen: unten
+        mitten im Stand, wo das Knie federt, oben in der Flugphase.
+        """
+        if self.laeuft:
+            oben = (self.stand + 0.5) * 0.5
+        else:
+            oben = self.stand * 0.5
+        return self.hoehe + self.wippen * math.cos(4.0 * math.pi * (phase - oben))
+
     def _hoehen_rechnen(self, n=240):
-        roh = []
-        for i in range(n):
-            ph = i / n
-            wunsch = self.hoehe_max
-            if self.flug_hub:
-                # Laufen: tief in der Mitte des Stands, hoch im Flug
-                wunsch = self.hoehe_max - self.flug_hub * 0.5 * (
-                    1.0 + math.cos(4.0 * math.pi * (ph - self.stand * 0.5)))
-            roh.append(min(self._grenze(ph), wunsch))
-        # Ringfoermig glaetten und wieder unter die Grenze druecken - das
-        # dreimal. Die Grenze allein hat Knicke, wo der zweite Fuss
-        # aufsetzt; ein Knick in der Hoehe ist ein Ruck im ganzen Koerper.
-        h = list(roh)
-        breite = 7
-        gew = [math.cos(j / (breite + 1) * math.pi * 0.5) ** 2
-               for j in range(-breite, breite + 1)]
+        """Die Beckenhoehe ueber den Zyklus.
+
+        Frueher war das die Grenze selbst: das Becken stand immer so hoch,
+        wie das vordere Bein gerade noch reichte. Beim Aufsetzen sprang die
+        Grenze nach unten, und das Becken mit - beim Gehen 7 cm, beim
+        Sprinten 18 cm, jedes Mal von einem Bild aufs naechste. Gerechnet
+        waren das Schlaege von 700 und 3500 m/s2, und genau so sah es aus:
+        als druecke bei jedem Schritt etwas die Figur nach unten.
+
+        Jetzt ist die Hoehe eine ruhige Welle (_wunsch), und die Schritte
+        sind so gewaehlt, dass die Beine sie fast ueberall erreichen. Wo
+        ein Bein trotzdem zu kurz ist, sinkt das Becken - aber verteilt
+        ueber ein Zehntel des Zyklus davor und danach, nicht in einem Bild.
+        Dafuer wird der Fehlbetrag erst verbreitert (Maximum ueber das
+        Fenster) und dann geglaettet; so deckt er die Spitze ganz ab und
+        hat trotzdem keine Kante.
+        """
+        wunsch = [self._wunsch(i / n) for i in range(n)]
+        grenze = [self._grenze(i / n) for i in range(n)]
+        zuviel = [max(0.0, wunsch[i] - grenze[i]) for i in range(n)]
+        halb = max(1, n // 20)
+        breit = [max(zuviel[(i + j) % n] for j in range(-halb, halb + 1))
+                 for i in range(n)]
+        gew = [math.cos(j / (halb + 1) * math.pi * 0.5) ** 2
+               for j in range(-halb, halb + 1)]
         summe = sum(gew)
-        for _ in range(3):
-            neu = []
-            for i in range(n):
-                s = sum(h[(i + j - breite) % n] * gew[j] for j in range(len(gew)))
-                neu.append(min(s / summe, roh[i]))
-            h = neu
+        weich = [sum(breit[(i + j - halb) % n] * gew[j] for j in range(len(gew))) / summe
+                 for i in range(n)]
+        h = [wunsch[i] - weich[i] for i in range(n)]
+        self.rest = max(0.0, max(h[i] - grenze[i] for i in range(n)))
         return h
 
     def huefthoehe(self, phase):
@@ -584,20 +608,29 @@ class Gang:
 # und schaut beim Laufen nach vorn, nicht auf den Boden.
 
 def gehen(sk):
-    return Gang(sk, tempo=1.70, dauer=0.92, stand=0.58, spur=0.085,
-                hoehe_max=0.925, heben=0.085, ferse=14.0, abstoss=-36.0,
-                mitte=-0.03, neigen=3.0, becken_gieren=6.0, becken_rollen=3.5,
-                seite=0.016, arm_schwung=20.0, arm_vor=-2.0, ellbogen=14.0,
-                ellbogen_vor=16.0, abspreizen=11.0, kopf_nicken=2.0)
+    # Kuerzere Schritte als zuerst (0,84 statt 0,92 s je Zyklus, 143
+    # Schritte je Minute): bei 0,92 s stand der Fuss beim Aufsetzen 40 cm
+    # vor der Huefte, und das Bein reichte nur, wenn das Becken 7 cm
+    # absackte. Die Welle hebt und senkt es um 2,4 cm.
+    return Gang(sk, tempo=1.70, dauer=0.84, stand=0.57, spur=0.085,
+                hoehe=0.902, wippen=0.012, heben=0.08, ferse=13.0,
+                abstoss=-36.0, mitte=-0.06, neigen=3.0, becken_gieren=7.0,
+                becken_rollen=3.0, seite=0.015, arm_schwung=19.0, arm_vor=-2.0,
+                ellbogen=14.0, ellbogen_vor=15.0, abspreizen=11.0,
+                kopf_nicken=2.0)
 
 
 def sprinten(sk):
-    return Gang(sk, tempo=4.40, dauer=0.66, stand=0.34, spur=0.075,
-                hoehe_max=0.935, heben=0.30, ferse=0.0, abstoss=-48.0,
-                mitte=0.05, neigen=17.0, becken_gieren=9.0, becken_rollen=3.0,
-                seite=0.010, brust_gegen=1.0, arm_schwung=44.0, arm_vor=8.0,
-                ellbogen=78.0, ellbogen_vor=22.0, abspreizen=13.0,
-                flug_hub=0.045, ferse_hoch=8.0, kopf_nicken=3.0,
+    # Kurzer Bodenkontakt, der Fuss setzt unter dem Koerper auf statt weit
+    # davor. Zuerst landete er 54 cm vor der Huefte, und das Becken fiel
+    # bei jeder Landung 18 cm. Jetzt federt es um 4 cm: tief mitten im
+    # Stand, hoch im Flug.
+    return Gang(sk, tempo=4.40, dauer=0.66, stand=0.30, spur=0.075,
+                hoehe=0.875, wippen=0.020, heben=0.30, ferse=0.0,
+                abstoss=-54.0, mitte=-0.14, neigen=16.0, becken_gieren=9.0,
+                becken_rollen=3.0, seite=0.010, brust_gegen=1.0,
+                arm_schwung=44.0, arm_vor=8.0, ellbogen=78.0, ellbogen_vor=22.0,
+                abspreizen=13.0, ferse_hoch=8.0, kopf_nicken=3.0,
                 knie_aus=0.06, gieren_fuss=4.0)
 
 
@@ -605,8 +638,8 @@ def hockengang(sk):
     # Kurze, schnelle Schritte. Mit dem Zyklus des Gehens wurden es bei
     # dieser Huefthoehe Ausfallschritte.
     return Gang(sk, tempo=1.43, dauer=0.80, stand=0.62, spur=0.115,
-                hoehe_max=0.66, heben=0.055, ferse=8.0, abstoss=-26.0,
-                mitte=0.03, neigen=26.0, becken_gieren=5.0, becken_rollen=2.0,
+                hoehe=0.645, wippen=0.008, heben=0.055, ferse=8.0, abstoss=-26.0,
+                mitte=0.0, neigen=26.0, becken_gieren=5.0, becken_rollen=2.0,
                 seite=0.020, arm_schwung=12.0, arm_vor=26.0, ellbogen=42.0,
                 ellbogen_vor=10.0, abspreizen=14.0, kopf_nicken=6.0,
                 knie_aus=0.22, gieren_fuss=10.0)
