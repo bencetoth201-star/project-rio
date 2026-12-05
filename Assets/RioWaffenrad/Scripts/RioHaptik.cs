@@ -27,6 +27,11 @@ namespace Rio.Waffenrad
         static IntPtr _vibrator, _vibrieren;
         static readonly jvalue[] _arg = new jvalue[1];
 
+        // Mit Staerke (Android 8 und neuer): VibrationEffect.createOneShot
+        static IntPtr _effektKlasse, _einmal, _vibrierenEffekt;
+        static readonly jvalue[] _argEinmal = new jvalue[2];
+        static bool _mitStaerke;
+
         static bool Verbinden()
         {
             if (_versucht) return _vibrator != IntPtr.Zero;
@@ -41,6 +46,19 @@ namespace Rio.Waffenrad
                     _vibrator = AndroidJNI.NewGlobalRef(dienst.GetRawObject());
                     IntPtr klasse = AndroidJNI.GetObjectClass(_vibrator);
                     _vibrieren = AndroidJNI.GetMethodID(klasse, "vibrate", "(J)V");
+                    using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
+                        _mitStaerke = version.GetStatic<int>("SDK_INT") >= 26;
+                    if (_mitStaerke)
+                    {
+                        IntPtr effekt = AndroidJNI.FindClass("android/os/VibrationEffect");
+                        _effektKlasse = AndroidJNI.NewGlobalRef(effekt);
+                        AndroidJNI.DeleteLocalRef(effekt);
+                        _einmal = AndroidJNI.GetStaticMethodID(_effektKlasse, "createOneShot",
+                                                               "(JI)Landroid/os/VibrationEffect;");
+                        _vibrierenEffekt = AndroidJNI.GetMethodID(klasse, "vibrate",
+                                                                  "(Landroid/os/VibrationEffect;)V");
+                        _mitStaerke = _einmal != IntPtr.Zero && _vibrierenEffekt != IntPtr.Zero;
+                    }
                     AndroidJNI.DeleteLocalRef(klasse);
                 }
             }
@@ -78,6 +96,47 @@ namespace Rio.Waffenrad
         }
 
         /// <summary>Einmal je Bild rufen, damit das Gamepad wieder aufhoert.</summary>
+        /// <summary>
+        /// Ein Stoss mit Staerke (1 bis 255) - je Waffe abgestimmt: Pistole
+        /// kurz, MG schnell pulsierend (ein kurzer Stoss je Schuss),
+        /// Scharfschuetze ein starker. Ohne Staerkeregelung (Android unter 8,
+        /// manche Geraete) wird daraus ein gewoehnliches Vibrieren der Dauer.
+        /// Keine Speicheranforderung.
+        /// </summary>
+        public static void Stoss(int millisekunden, int staerke)
+        {
+            staerke = Mathf.Clamp(staerke, 1, 255);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (Verbinden() && _mitStaerke)
+            {
+                _argEinmal[0].j = millisekunden;
+                _argEinmal[1].i = staerke;
+                IntPtr effekt = AndroidJNI.CallStaticObjectMethod(_effektKlasse, _einmal, _argEinmal);
+                if (effekt != IntPtr.Zero)
+                {
+                    _arg[0].l = effekt;
+                    AndroidJNI.CallVoidMethod(_vibrator, _vibrierenEffekt, _arg);
+                    AndroidJNI.DeleteLocalRef(effekt);
+                }
+            }
+            else if (Verbinden())
+            {
+                _arg[0].j = millisekunden;
+                AndroidJNI.CallVoidMethod(_vibrator, _vibrieren, _arg);
+            }
+            else Handheld.Vibrate();
+#elif UNITY_IOS && !UNITY_EDITOR
+            Handheld.Vibrate();
+#endif
+            var pad = Gamepad.current;
+            if (pad != null)
+            {
+                float s = staerke / 255f;
+                pad.SetMotorSpeeds(0.25f * s, 0.6f * s);
+                _padAusBis = Time.unscaledTime + millisekunden * 0.003f;
+            }
+        }
+
         public static void Weiter()
         {
             if (_padAusBis < 0f || Time.unscaledTime < _padAusBis) return;

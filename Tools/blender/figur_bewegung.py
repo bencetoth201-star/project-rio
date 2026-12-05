@@ -1450,6 +1450,290 @@ class Nachladen:
         return pose
 
 
+# ----------------------------------------------------------------- Liegen
+#
+# Bauchlage, Robben, Hinlegen und Aufstehen. Im Spiel laufen diese Clips
+# ohne die Waffenebenen: die Waffenhaltungen sind fuer einen aufrechten
+# Oberkoerper gerechnet und braechen einen liegenden. Deshalb halten die
+# Haende die Waffe hier selbst, im Anschlag nach vorn.
+#
+# Die Figur liegt mit der Brust ueber dem Drehpunkt der Steuerung, das
+# Becken eine Handbreit dahinter. So bleibt der Koerper ungefaehr dort,
+# wo der Kollider ist, und der Kopf ragt nicht weit hinaus.
+
+LIEGEN_BECKEN = Vector((0.0, 0.30, 0.150))   # Hueftgelenk im Raum, knapp ueber dem Boden
+LIEGEN_HEBEN = 24.0                          # Brust auf die Ellbogen gestuetzt, Grad
+LIEGEN_HAND = Vector((0.05, -0.30, -0.05))   # rechtes Handgelenk gegen die rechte Schulter
+ROBBEN_TEMPO = 0.55                          # m/s, gehoert zu proneSpeed der Steuerung
+ROBBEN_DAUER = 1.30                          # s je Zyklus (zwei Zuege)
+
+
+def liegend(gieren=0.0, heben=0.0, rollen=0.0):
+    """Drehung eines liegenden Rumpfs: erst um die eigene Laengsachse
+    rollen, dann flach hinlegen (heben richtet ihn um so viel Grad auf),
+    dann im Raum gieren. welt() taugt dafuer nicht: dort waere das Rollen
+    nach dem Hinlegen ein Gieren."""
+    return rz(gieren) @ rx(90.0 - heben) @ rz(rollen)
+
+
+def _voll(sk, pose):
+    """Raumdrehung jedes Knochens, auch der, die die Pose ihrem Eltern
+    ueberlaesst - so wie Skelett.stellen sie liest."""
+    q = {}
+    for n in sk.reihe:
+        if n in pose["q"]:
+            q[n] = pose["q"][n]
+        else:
+            e = sk.eltern[n]
+            q[n] = q[e] if e is not None else Quaternion()
+    return q
+
+
+def posen_mischen(sk, a, b, s):
+    """Zwei ganze Posen mischen: Drehungen auf dem kurzen Weg, Becken
+    geradlinig."""
+    qa, qb = _voll(sk, a), _voll(sk, b)
+    pa = a.get("becken_pos", Vector())
+    pb = b.get("becken_pos", Vector())
+    pose = {"q": {}, "becken_pos": pa.lerp(pb, s)}
+    for n in sk.reihe:
+        x, y = qa[n], qb[n]
+        if x.dot(y) < 0.0:
+            y = Quaternion((-y.w, -y.x, -y.y, -y.z))
+        pose["q"][n] = x.slerp(y, s)
+    return pose
+
+
+def _liegen(sk, zus=None):
+    """Bauchlage, auf die Ellbogen gestuetzt, Waffe im Anschlag.
+
+    zus (alle null, wenn nicht angegeben):
+        x, y, h                Becken seitlich, nach hinten, hoeher
+        b_gier, b_roll         Becken drehen
+        c_heben, c_gier, c_roll  Brust aufrichten, drehen, rollen
+        k_nick                 Kopf weiter vor
+        anschlag               0..1: Haende an der Waffe (1) oder Robben (0)
+        hand_l, hand_r         Handgelenke beim Robben, im Raum (Vector)
+        bein_l, bein_r         Knoechel im Raum (Vector) statt gestreckt
+        knie_l, knie_r         Knie-Richtung nach aussen (Robben)
+    """
+    z = zus or {}
+
+    def plus(name):
+        return z.get(name, 0.0)
+
+    hips_kopf = sk.kopf_ruhe["Hips"]
+    becken = LIEGEN_BECKEN + Vector((plus("x"), plus("y"), plus("h")))
+    pose = {"q": {}, "becken_pos": becken - hips_kopf}
+    q_b = liegend(plus("b_gier"), 0.0, plus("b_roll"))
+    pose["q"]["Hips"] = q_b
+    q_brust = liegend(plus("c_gier"), LIEGEN_HEBEN + plus("c_heben"), plus("c_roll"))
+    pose["q"]["Spine"] = q_b.slerp(q_brust, 0.5)
+    pose["q"]["Chest"] = q_brust
+    # Der Kopf schaut nach vorn, nicht in den Boden: der Nacken streckt
+    # sich, so weit er kann, die Augen tun den Rest.
+    q_kopf = welt(plus("c_gier") * 0.5, 38.0 + plus("k_nick"), 0.0)
+    pose["q"]["Neck"] = q_brust.slerp(q_kopf, 0.55)
+    pose["q"]["Head"] = q_kopf
+    pose["q"]["LeftShoulder"] = q_brust
+    pose["q"]["RightShoulder"] = q_brust
+
+    # Beine gestreckt nach hinten, leicht gespreizt, Zehen im Boden
+    for seite in (1, -1):
+        k = "Left" if seite > 0 else "Right"
+        s = "_l" if seite > 0 else "_r"
+        h, kn, a, l1, l2 = sk.bein[k]
+        huefte = sk.kopf_im_raum(pose, k + "UpperLeg")
+        knoechel = z.get("bein" + s)
+        if knoechel is None:
+            weg = (l1 + l2) * 0.965
+            knoechel = huefte + Vector((seite * 0.17, 0.0, 0.0)) \
+                + Vector((0.0, math.sqrt(max(0.0, weg * weg - 0.17 ** 2 - 0.035 ** 2)), -0.035))
+        aussen = plus("knie" + s)
+        knie = Vector((seite * (0.25 + aussen), 0.0, -1.0 + aussen * 0.6))
+        bein_stellen(sk, pose, seite, knoechel, -150.0 + aussen * 40.0, seite * 18.0, 0.0, knie)
+
+    # Arme: im Anschlag beide an der Waffe, sonst auf die Unterarme
+    # gestuetzt, wie beim Robben
+    anschlag = z.get("anschlag", 1.0)
+    schulter_r = sk.kopf_im_raum(pose, "RightUpperArm")
+    hand_r = schulter_r + LIEGEN_HAND + Vector((0.0, 0.0, 0.003 * plus("atem")))
+    rechte_q = ziel_hand_q()
+    hand_l = hand_r + Vector((0.055, 0.025, -0.045))
+    linke_q = stuetz_hand_q(rechte_q)
+    if anschlag < 1.0:
+        rob_r = z.get("hand_r", hand_r)
+        rob_l = z.get("hand_l", hand_l)
+        hand_r = rob_r.lerp(hand_r, anschlag)
+        hand_l = rob_l.lerp(hand_l, anschlag)
+        # Beim Robben liegt die Waffe flach auf dem Unterarm
+        flach = ziel_hand_q(nicken=-4.0, gieren=8.0, rollen=-70.0)
+        rechte_q = flach.slerp(rechte_q, anschlag)
+        offen = welt(-20.0, 0.0, 0.0) @ quat_aus_paaren(Vector((1, 0, 0)), Vector((0, 0, -1)),
+                                                        Vector((0.25, -1.0, -0.1)), Vector((0, 0, -1)))
+        linke_q = offen.slerp(linke_q, anschlag)
+    arm_greifen(sk, pose, -1, hand_r, rechte_q, Vector((-0.55, 0.15, -1.0)))
+    arm_greifen(sk, pose, 1, hand_l, linke_q, Vector((0.55, 0.15, -1.0)))
+    return pose
+
+
+class Liegen:
+    """Bauchlage im Anschlag, ruhiges Atmen."""
+
+    def __init__(self, sk, dauer=4.0):
+        self.sk, self.dauer = sk, dauer
+
+    def pose(self, t):
+        w = 2.0 * math.pi * t / self.dauer
+        atem = math.sin(w)
+        return _liegen(self.sk, {"h": 0.004 * atem, "c_heben": 0.8 * atem, "atem": atem,
+                                 "k_nick": 0.6 * math.sin(2 * w + 0.4)})
+
+
+class Robben:
+    """Vorwaerts auf den Unterarmen: links ziehen, rechtes Knie schiebt,
+    dann umgekehrt. An Ort und Stelle gerechnet; was am Boden liegt, gleitet
+    mit ROBBEN_TEMPO nach hinten, die Steuerung schiebt die Figur genau so
+    schnell nach vorn."""
+
+    def __init__(self, sk, dauer=ROBBEN_DAUER, tempo=ROBBEN_TEMPO):
+        self.sk, self.dauer, self.tempo = sk, dauer, tempo
+        self.zug = tempo * dauer * 0.5       # so weit gleitet eine Hand in einem Zug (0,36 m)
+
+    def _glied(self, phase, ruhe, heben):
+        """Ein Glied, das eine halbe Periode liegt (und nach hinten gleitet)
+        und eine halbe vorgreift. phase 0..1, ruhe: Mitte des Wegs."""
+        halb = self.zug * 0.5
+        if phase < 0.5:
+            s = phase / 0.5
+            return ruhe + Vector((0.0, mischen(-halb, halb, s), 0.0))
+        s = (phase - 0.5) / 0.5
+        p = ruhe + Vector((0.0, mischen(halb, -halb, glatt(s)), 0.0))
+        p.z += heben * math.sin(math.pi * s)
+        return p
+
+    def pose(self, t):
+        sk = self.sk
+        ph = (t / self.dauer) % 1.0
+        w = 2.0 * math.pi * ph
+        # Wer gerade zieht, auf dessen Seite neigt sich der Koerper
+        seite = math.sin(w)
+        z = {
+            "x": -0.025 * seite, "h": 0.012 * abs(math.cos(w)) - 0.012,
+            "b_roll": 5.0 * seite, "b_gier": 4.0 * seite,
+            "c_heben": -9.0, "c_roll": -6.0 * seite, "c_gier": -5.0 * seite,
+            "k_nick": 6.0, "anschlag": 0.0,
+        }
+        # Becken, Schultern und Hueften erst stellen, dann die Glieder
+        # dazu suchen: dafuer einmal ohne sie rechnen.
+        probe = _liegen(sk, dict(z, anschlag=1.0))
+        sch_l = sk.kopf_im_raum(probe, "LeftUpperArm")
+        sch_r = sk.kopf_im_raum(probe, "RightUpperArm")
+        hu_l = sk.kopf_im_raum(probe, "LeftUpperLeg")
+        hu_r = sk.kopf_im_raum(probe, "RightUpperLeg")
+        boden_hand = 0.045
+        # Links liegt in der ersten Haelfte, rechts in der zweiten
+        z["hand_l"] = self._glied(ph, Vector((sch_l.x - 0.07, sch_l.y - 0.22, boden_hand)), 0.04)
+        z["hand_r"] = self._glied((ph + 0.5) % 1.0,
+                                  Vector((sch_r.x + 0.07, sch_r.y - 0.22, boden_hand)), 0.04)
+        # Das Bein gegenueber zieht das Knie an, waehrend der Arm zieht
+        for s, hu, sx, versatz in (("_r", hu_r, -1, 0.0), ("_l", hu_l, 1, 0.5)):
+            anz = 0.5 - 0.5 * math.cos(2.0 * math.pi * ((ph + versatz) % 1.0))
+            gestreckt = hu + Vector((sx * 0.17, 0.80, -0.035))
+            angezogen = hu + Vector((sx * 0.36, 0.48, -0.03))
+            z["bein" + s] = gestreckt.lerp(angezogen, anz)
+            z["knie" + s] = 0.9 * anz
+        return _liegen(sk, z)
+
+
+def _knien(sk):
+    """Halb unten: rechtes Knie am Boden, linker Fuss steht, Haende auf dem
+    Weg zum Boden."""
+    hips_kopf = sk.kopf_ruhe["Hips"]
+    pose = {"q": {}, "becken_pos": Vector((0.0, 0.10, 0.50 - hips_kopf.z))}
+    q_b = welt(0.0, 30.0, 0.0)
+    pose["q"]["Hips"] = q_b
+    q_brust = welt(0.0, 52.0, 0.0)
+    pose["q"]["Spine"] = q_b.slerp(q_brust, 0.5)
+    pose["q"]["Chest"] = q_brust
+    q_kopf = welt(0.0, 30.0, 0.0)
+    pose["q"]["Neck"] = q_brust.slerp(q_kopf, 0.5)
+    pose["q"]["Head"] = q_kopf
+    pose["q"]["LeftShoulder"] = q_brust
+    pose["q"]["RightShoulder"] = q_brust
+    # Links: Fuss steht vor, Knie hoch
+    kn = fuss_auf_boden(-0.22, 0.0, 0.15, 10.0)
+    bein_stellen(sk, pose, 1, kn, 0.0, 10.0, 0.0, Vector((0.3, -1.0, 0.0)))
+    # Rechts: Knie am Boden, Fuss dahinter auf den Zehen
+    bein_stellen(sk, pose, -1, Vector((-0.13, 0.42, 0.11)), -60.0, -8.0, 0.0,
+                 Vector((-0.1, -0.6, -1.0)))
+    for seite in (1, -1):
+        arm_haengen(sk, pose, seite, 58.0, 14.0, 22.0, beuge=10.0, koerper=q_brust)
+    return pose
+
+
+def _stuetz(sk):
+    """Auf Knien und Haenden, kurz bevor der Koerper ablegt."""
+    hips_kopf = sk.kopf_ruhe["Hips"]
+    pose = {"q": {}, "becken_pos": Vector((0.0, 0.26, 0.40 - hips_kopf.z))}
+    q_b = welt(0.0, 62.0, 0.0)
+    pose["q"]["Hips"] = q_b
+    q_brust = welt(0.0, 74.0, 0.0)
+    pose["q"]["Spine"] = q_b.slerp(q_brust, 0.5)
+    pose["q"]["Chest"] = q_brust
+    q_kopf = welt(0.0, 45.0, 0.0)
+    pose["q"]["Neck"] = q_brust.slerp(q_kopf, 0.5)
+    pose["q"]["Head"] = q_kopf
+    pose["q"]["LeftShoulder"] = q_brust
+    pose["q"]["RightShoulder"] = q_brust
+    for seite in (1, -1):
+        bein_stellen(sk, pose, seite, Vector((seite * 0.15, 0.78, 0.10)), -120.0, seite * 10.0,
+                     0.0, Vector((seite * 0.15, -0.3, -1.0)))
+    for seite in (1, -1):
+        k = "Left" if seite > 0 else "Right"
+        sch = sk.kopf_im_raum(pose, k + "UpperArm")
+        hand = Vector((sch.x + seite * 0.03, sch.y - 0.12, 0.06))
+        flach = quat_aus_paaren(Vector((seite, 0, 0)), Vector((0, 0, -1)),
+                                Vector((seite * 0.2, -1.0, 0.0)), Vector((0, 0, -1)))
+        arm_greifen(sk, pose, seite, hand, flach, Vector((seite * 0.6, 0.3, -0.2)))
+    return pose
+
+
+class Hinlegen:
+    """Aus der Hocke in die Bauchlage: aufs Knie, Haende zum Boden, ablegen,
+    in den Anschlag. Endet genau im ersten Bild von Liegen."""
+
+    def __init__(self, sk, dauer=0.90):
+        self.sk, self.dauer = sk, dauer
+        self.k = [(0.0, Hocke(sk).pose(0.0)), (0.30, _knien(sk)), (0.56, _stuetz(sk)),
+                  (dauer, Liegen(sk).pose(0.0))]
+
+    def pose(self, t):
+        return _schluesselposen(self.sk, self.k, t)
+
+
+class Aufstehen:
+    """Aus der Bauchlage hoch: abstuetzen, aufs Knie, in die Hocke. Endet in
+    der Hocke; aus der steht die Figur im Spiel mit einer Ueberblendung auf."""
+
+    def __init__(self, sk, dauer=0.80):
+        self.sk, self.dauer = sk, dauer
+        self.k = [(0.0, Liegen(sk).pose(0.0)), (0.26, _stuetz(sk)), (0.52, _knien(sk)),
+                  (dauer, Hocke(sk).pose(0.0))]
+
+    def pose(self, t):
+        return _schluesselposen(self.sk, self.k, t)
+
+
+def _schluesselposen(sk, k, t):
+    for i in range(len(k) - 1):
+        t0, a = k[i]
+        t1, b = k[i + 1]
+        if t <= t1:
+            return posen_mischen(sk, a, b, ruck((t - t0) / max(t1 - t0, 1e-6)))
+    return posen_mischen(sk, k[-1][1], k[-1][1], 0.0)
+
+
 # ======================================================================
 # Aufnehmen
 # ======================================================================
@@ -1528,4 +1812,10 @@ def alle(sk):
         ("WaffeRueckwaerts", Zielen(sk, g.dauer, g), g.dauer, True),
         ("WaffeLinks", Zielen(sk, g.dauer, g), g.dauer, True),
         ("WaffeRechts", Zielen(sk, g.dauer, g), g.dauer, True),
+        # Haltungen: Bauchlage im Anschlag, Robben, Hinlegen, Aufstehen.
+        # Im Spiel ohne Waffenebene - die Haende halten die Waffe selbst.
+        ("Liegen", Liegen(sk), 4.0, True),
+        ("Robben", Robben(sk), ROBBEN_DAUER, True),
+        ("Hinlegen", Hinlegen(sk), 0.90, False),
+        ("Aufstehen", Aufstehen(sk), 0.80, False),
     ]

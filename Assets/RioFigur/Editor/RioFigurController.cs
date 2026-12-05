@@ -38,6 +38,9 @@ namespace Rio.Figur.Editor
         const float TempoGehen = 1.70f;
         const float TempoSprint = 4.40f;
         const float TempoHockengang = 1.43f;
+        // Robben: gehoert zu ROBBEN_TEMPO in figur_bewegung.py und zu
+        // proneSpeed in der Steuerung.
+        public const float TempoRobben = 0.55f;
 
         static readonly string[] Pausen = { "StehenUmschauen", "StehenGewicht", "StehenStrecken" };
 
@@ -53,7 +56,8 @@ namespace Rio.Figur.Editor
                                       "WaffeHalten", "WaffeZielen", "WaffeNachladen",
                                       "WaffeSchiessen", "WaffeSchiessenHueft",
                                       "WaffeGehen", "WaffeRueckwaerts",
-                                      "WaffeLinks", "WaffeRechts" })
+                                      "WaffeLinks", "WaffeRechts",
+                                      "Liegen", "Robben", "Hinlegen", "Aufstehen" })
             {
                 if (clips.ContainsKey(n)) continue;
                 Debug.LogError($"[Rio] Clip '{n}' fehlt in {Modell}. Erst den "
@@ -70,6 +74,9 @@ namespace Rio.Figur.Editor
             ac.AddParameter("Ziel", AnimatorControllerParameterType.Float);
             ac.AddParameter("Boden", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Geduckt", AnimatorControllerParameterType.Bool);
+            // Bauchlage: Hinlegen, Liegen/Robben, Aufstehen. Gesetzt von
+            // RioFigurHaltung ueber die Steuerung.
+            ac.AddParameter("Liegt", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Zielen", AnimatorControllerParameterType.Bool);
             // Die Laufrichtung im Bezug der Figur, auf das Gehtempo
             // bezogen: 1 ist volle Fahrt voraus, -1 rueckwaerts, und
@@ -83,6 +90,7 @@ namespace Rio.Figur.Editor
             // Abspielraten, damit die Fuesse beim echten Tempo stehen bleiben
             AddFloat(ac, "Schritt", 1f);
             AddFloat(ac, "SchrittDucken", 1f);
+            AddFloat(ac, "SchrittRobben", 1f);
             AddFloat(ac, "BremsRate", 1f);
             ac.AddParameter("Anlauf", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Stoppen", AnimatorControllerParameterType.Trigger);
@@ -143,6 +151,19 @@ namespace Rio.Figur.Editor
             ducken.speedParameterActive = true;
             ducken.speedParameter = "SchrittDucken";
 
+            // Bauchlage. Hinlegen und Aufstehen sind eigene Clips, kein
+            // Ueberblenden: ein Koerper, der in einer halben Sekunde von
+            // senkrecht nach waagerecht gemischt wird, kippt wie ein Brett.
+            // Liegen mischt bis 0,15 m/s ganz ins Robben, darunter laeuft
+            // das Robben langsamer (SchrittRobben).
+            var hinlegen = Zustand(sm, "Hinlegen", clips["Hinlegen"]);
+            var liegen = Zustand(sm, "Liegen", Baum(ac, "Liegen", "Tempo",
+                (clips["Liegen"], 0f, 1f),
+                (clips["Robben"], 0.15f, 1f)));
+            liegen.speedParameterActive = true;
+            liegen.speedParameter = "SchrittRobben";
+            var aufstehen = Zustand(sm, "Aufstehen", clips["Aufstehen"]);
+
             sm.defaultState = stehen;
 
             // ---- Wege
@@ -158,6 +179,7 @@ namespace Rio.Figur.Editor
             amBoden.AddRange(pausen);
             foreach (var z in amBoden)
             {
+                Weg(z, hinlegen, 0.20f, Wenn("Liegt", true));
                 Weg(z, springen, 0.08f, Wenn("Boden", false));
                 Weg(z, ducken, 0.22f, Wenn("Geduckt", true));
             }
@@ -212,6 +234,21 @@ namespace Rio.Figur.Editor
             Weg(landen, laufen, 0.25f, Groesser("Ziel", 0.5f));
             Ende(landen, stehen, 0.25f);
 
+            // Liegen: hinein ueber Hinlegen, heraus ueber Aufstehen; der
+            // Clip endet in der Hocke, von dort in den Stand oder geduckt
+            // bleiben.
+            Weg(ducken, hinlegen, 0.15f, Wenn("Liegt", true));
+            Ende(hinlegen, liegen, 0.10f);
+            Weg(liegen, aufstehen, 0.10f, Wenn("Liegt", false));
+            {
+                var t = aufstehen.AddTransition(ducken);
+                t.hasExitTime = true;
+                t.exitTime = 0.92f;
+                t.duration = 0.12f;
+                t.AddCondition(AnimatorConditionMode.If, 0f, "Geduckt");
+            }
+            Ende(aufstehen, stehen, 0.22f);
+
             Weg(ducken, springen, 0.08f, Wenn("Boden", false));
             {
                 var t = ducken.AddTransition(stehen);
@@ -251,7 +288,8 @@ namespace Rio.Figur.Editor
 
             Debug.Log("[Rio] Figur-Controller gebaut: Stehen mit drei Pausen, Anlaufen "
                     + $"(Ueberblenden ab {anlaufEnde:F3}), Laufen ({TempoSchlendern}/"
-                    + $"{TempoGehen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken. "
+                    + $"{TempoGehen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken, "
+                    + $"Hinlegen, Liegen/Robben ({TempoRobben} m/s), Aufstehen. "
                     + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks.");
         }
 

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16c16e35e190376418fbb0f6ce9581df, type: 3}
+  m_Name: RioHaltungsWerte
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Kampf.RioHaltungsWerte
+  stehen:
+    hoehe: 1
+    kameraSenken: 0
+    streuung: 1
+    rueckstoss: 1
+    wackeln: 1
+    treffbar: 1
+  hocken:
+    hoehe: 0.58
+    kameraSenken: 0.42
+    streuung: 0.7
+    rueckstoss: 0.75
+    wackeln: 0.5
+    treffbar: 0.75
+  liegen:
+    hoehe: 0.34
+    kameraSenken: 1
+    streuung: 0.4
+    rueckstoss: 0.45
+    wackeln: 0.1
+    treffbar: 0.45
+  robbenTempo: 0.55
+  drehTempo: 55
+  blickGrenze: 38
+  nickenUnten: 18
+  nickenOben: 30
+  hinlegenDauer: 0.9
+  aufstehenDauer: 0.8
+  neigungLiegen: 20
+  kameraBlende: 0.35
+  haltenAb: 0.32

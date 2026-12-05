@@ -36,6 +36,21 @@ namespace Rio.Kampf
         public AudioClip treffer;
         public AudioClip kopftreffer;
         public AudioClip ziehen;
+        [Tooltip("Lauf ueberhitzt (MG).")]
+        public AudioClip zischen;
+        [Tooltip("Kill-Marker: anders als der Treffer.")]
+        public AudioClip kill;
+        [Tooltip("Huelse auf dem Boden.")]
+        public AudioClip huelse;
+        [Tooltip("Nachladen in drei Teilen, im Takt der Animation.")]
+        public AudioClip magazinRaus;
+        public AudioClip magazinRein;
+        public AudioClip verschluss;
+        [Tooltip("Atem anhalten und wieder ausatmen (Scharfschuetze).")]
+        public AudioClip atemEin;
+        public AudioClip atemAus;
+        [Tooltip("Zoomstufe im Zielfernrohr.")]
+        public AudioClip zoomKlick;
 
         [Header("Testbereich")]
         public GameObject dummyModell;

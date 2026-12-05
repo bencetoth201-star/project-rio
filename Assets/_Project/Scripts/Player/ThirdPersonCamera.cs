@@ -52,6 +52,47 @@ namespace Rio.Player
         // Rueckstoss: Ziel des Rucks und der Ruck selbst, in Grad (x seitlich, y hoch)
         static Vector2 _stossZiel, _stoss;
 
+        // ---- Haltungen und Spielgefuehl (Bence, Dezember). Alles nur
+        // dazugekommen; solange niemand diese Felder setzt, verhaelt sich
+        // die Kamera wie vorher.
+
+        /// <summary>So weit sinkt die Kamera, in Metern (Hocken, Liegen). Setzt RioFigurHaltung.</summary>
+        public static float Senken;
+
+        /// <summary>Schulter im Anschlag: 1 rechts, -1 links. Die Kamera gleitet hinueber.</summary>
+        public static float Schulter = 1f;
+
+        /// <summary>
+        /// Blick um die Hochachse begrenzen, etwa im Liegen oder am
+        /// Zweibein: hoechstens GierGrenze Grad um GierMitte. 180 heisst frei.
+        /// </summary>
+        public static float GierGrenze = 180f;
+        public static float GierMitte;
+
+        /// <summary>Zusaetzliche Blickgrenzen (Grad, positiv nach unten), etwa im Liegen.</summary>
+        public static float NickenMin = -90f, NickenMax = 90f;
+
+        /// <summary>
+        /// Wackeln des Zielfernrohrs, Grad (x zur Seite, y hoch). Setzt die
+        /// Figur in jedem Bild; der Schuss geht dorthin, wohin die Kamera
+        /// mit Wackeln schaut.
+        /// </summary>
+        public static Vector2 Wackeln;
+
+        /// <summary>
+        /// Jemand anderes fuehrt die Kamera (Kugel-Kamera). Solange das
+        /// gesetzt ist, stellt sich diese hier nicht.
+        /// </summary>
+        public static bool Uebernommen;
+
+        static float _trauma, _fovStoss;
+
+        /// <summary>Schuetteln, 0 bis 1 dazu. Klingt von selbst ab.</summary>
+        public static void Schuetteln(float staerke) => _trauma = Mathf.Min(1f, _trauma + staerke);
+
+        /// <summary>Sichtfeld kurz weiten, in Grad. Klingt schnell ab.</summary>
+        public static void FovStoss(float grad) => _fovStoss = Mathf.Min(_fovStoss + grad, 8f);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen()
         {
@@ -61,6 +102,15 @@ namespace Rio.Player
             Zug = Vector2.zero;
             Bereit = false;
             _stossZiel = _stoss = Vector2.zero;
+            Senken = 0f;
+            Schulter = 1f;
+            GierGrenze = 180f;
+            GierMitte = 0f;
+            NickenMin = -90f;
+            NickenMax = 90f;
+            Wackeln = Vector2.zero;
+            Uebernommen = false;
+            _trauma = _fovStoss = 0f;
         }
 
         /// <summary>
@@ -131,6 +181,18 @@ namespace Rio.Player
         [Tooltip("Blickgrenze nach unten im Anschlag.")]
         public float zielMaxPitch = 72f;
 
+        [Header("Schuetteln und Schulter")]
+        [Tooltip("Groesster Ausschlag beim Schuetteln, Grad.")]
+        public float schuettelGrad = 2.4f;
+        [Tooltip("Wie schnell es zittert, je Sekunde.")]
+        public float schuettelTakt = 24f;
+        [Tooltip("Wie schnell es abklingt, Anteil je Sekunde.")]
+        public float schuettelAbbau = 2.8f;
+        [Tooltip("Wie schnell der FOV-Stoss abklingt, je Sekunde.")]
+        public float fovErholung = 9f;
+        [Tooltip("Sekunden fuer den Schulterwechsel.")]
+        public float schulterBlende = 0.22f;
+
         [Header("Hindernisse")]
         public float collisionRadius = 0.3f;
         public float minDistance = 1.3f;
@@ -142,11 +204,23 @@ namespace Rio.Player
         float _pitch = 14f;
         float _zielBlend;
         float _bereit;
+        float _schulter = 1f;
+        float _senken;
         Rio.Figur.RioFigurWaffe _waffe;
         readonly RaycastHit[] _hits = new RaycastHit[12];
 
         /// <summary>Wie weit die Kamera im Anschlag ist, 0 bis 1.</summary>
         public float ZielBlend { get { return _zielBlend; } }
+
+        /// <summary>
+        /// Blick setzen, Gieren und Nicken in Grad - etwa nachdem die Figur
+        /// versetzt wurde (Testgelaende, F9). Zusatz von Bence, Felix Bescheid.
+        /// </summary>
+        public void BlickSetzen(float gieren, float nicken)
+        {
+            _yaw = gieren;
+            _pitch = nicken;
+        }
 
         void Start()
         {
@@ -167,7 +241,7 @@ namespace Rio.Player
 
         void LateUpdate()
         {
-            if (target == null) return;
+            if (target == null || Uebernommen) return;
 
             // Die Figur wird erst beim Einsetzen unter den Spieler
             // gehaengt, die Kamera steht schon vorher in der Szene. Darum
@@ -193,7 +267,14 @@ namespace Rio.Player
             // Im Zielfernrohr dreht derselbe Mausweg weniger, sonst ist
             // bei vierfachem Zoom kein Ziel zu halten.
             empfindlich *= Mathf.Lerp(1f, Mathf.Max(0.2f, ZielFovFaktor), t) * Verlangsamung;
-            Vector3 versatz = Vector3.Lerp(targetOffset, zielVersatz, lage);
+            // Schulter: gleitet hinueber, statt zu springen
+            _schulter = Mathf.MoveTowards(_schulter, Schulter >= 0f ? 1f : -1f,
+                                          2f * Time.deltaTime / Mathf.Max(schulterBlende, 0.0001f));
+            Vector3 zielV = zielVersatz;
+            zielV.x *= Mathf.SmoothStep(-1f, 1f, _schulter * 0.5f + 0.5f);
+            Vector3 versatz = Vector3.Lerp(targetOffset, zielV, lage);
+            _senken = Senken;
+            versatz.y -= _senken;
             float abstand = Mathf.Lerp(distance, zielAbstand, lage);
             float unten = Mathf.Lerp(minPitch, zielMinPitch, t);
             float oben = Mathf.Lerp(maxPitch, zielMaxPitch, t);
@@ -225,6 +306,13 @@ namespace Rio.Player
             }
 
             _pitch = Mathf.Clamp(_pitch, unten, oben);
+            _pitch = Mathf.Clamp(_pitch, NickenMin, NickenMax);
+            if (GierGrenze < 179f)
+            {
+                float weg = Mathf.DeltaAngle(GierMitte, _yaw);
+                if (Mathf.Abs(weg) > GierGrenze)
+                    _yaw = GierMitte + Mathf.Sign(weg) * GierGrenze;
+            }
 
             // Rueckstoss: der Ruck folgt seinem Ziel schnell, das Ziel
             // laeuft langsam auf null zurueck. So kommt der Ruck hart und
@@ -233,12 +321,23 @@ namespace Rio.Player
             _stossZiel = Vector2.Lerp(_stossZiel, Vector2.zero, 1f - Mathf.Exp(-stossErholung * dt));
             _stoss = Vector2.Lerp(_stoss, _stossZiel, 1f - Mathf.Exp(-stossTempo * dt));
 
+            // Schuetteln: Rauschen, das mit dem Quadrat des Traumas waechst
+            _trauma = Mathf.MoveTowards(_trauma, 0f, schuettelAbbau * dt);
+            _fovStoss = Mathf.Lerp(_fovStoss, 0f, 1f - Mathf.Exp(-fovErholung * dt));
+            float wucht = _trauma * _trauma * schuettelGrad;
+            float zeit = Time.time * schuettelTakt;
+            Vector2 zittern = wucht <= 0.0001f ? Vector2.zero : new Vector2(
+                (Mathf.PerlinNoise(zeit, 0.3f) - 0.5f) * 2f * wucht,
+                (Mathf.PerlinNoise(0.7f, zeit) - 0.5f) * 2f * wucht);
+
             // Zoom im Anschlag
             if (_kamera != null && _fovNormal > 0f)
-                _kamera.fieldOfView = _fovNormal * Mathf.Lerp(1f, ZielFovFaktor, t);
+                _kamera.fieldOfView = _fovNormal * Mathf.Lerp(1f, ZielFovFaktor, t) + _fovStoss;
 
-            Quaternion rotation = Quaternion.Euler(Mathf.Clamp(_pitch - _stoss.y, -80f, 80f),
-                                                   _yaw + _stoss.x, 0f);
+            Quaternion rotation = Quaternion.Euler(
+                Mathf.Clamp(_pitch - _stoss.y - Wackeln.y + zittern.y, -80f, 80f),
+                _yaw + _stoss.x + Wackeln.x + zittern.x,
+                zittern.x * 0.6f);
             // Der Versatz dreht nur um die Hochachse mit. Nimmt man die
             // volle Drehung, wandert die Schulter beim Blick nach oben
             // nach unten aus dem Bild.

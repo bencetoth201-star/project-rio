@@ -99,6 +99,8 @@ namespace Rio.Figur
         static readonly int ParamZiel = Animator.StringToHash("Ziel");
         static readonly int ParamBoden = Animator.StringToHash("Boden");
         static readonly int ParamGeduckt = Animator.StringToHash("Geduckt");
+        static readonly int ParamLiegt = Animator.StringToHash("Liegt");
+        static readonly int ParamSchrittRobben = Animator.StringToHash("SchrittRobben");
         static readonly int ParamVorwaerts = Animator.StringToHash("Vorwaerts");
         static readonly int ParamSeitwaerts = Animator.StringToHash("Seitwaerts");
         static readonly int ParamSchritt = Animator.StringToHash("Schritt");
@@ -176,6 +178,14 @@ namespace Rio.Figur
             animator.SetFloat(ParamVorwaerts, _richtung.y);
             animator.SetFloat(ParamSchritt, SchrittRate(_tempo));
             animator.SetFloat(ParamSchrittDucken, SchrittRateDucken(_tempo));
+            // Bauchlage (RioFigurHaltung ueber die Steuerung). Robben
+            // laeuft so schnell, wie die Figur kriecht.
+            bool liegt = _steuerung != null && _steuerung.Liegt;
+            animator.SetBool(ParamLiegt, liegt);
+            float robben = _steuerung != null ? _steuerung.proneSpeed : 0.55f;
+            animator.SetFloat(ParamSchrittRobben,
+                Mathf.Lerp(1f, Mathf.Clamp(_tempo / Mathf.Max(robben, 0.05f), 0.4f, 1.3f),
+                           Mathf.SmoothStep(0f, 1f, _tempo / 0.15f)));
 
             var info = animator.GetCurrentAnimatorStateInfo(0);
             bool wechselt = animator.IsInTransition(0);
@@ -421,7 +431,7 @@ namespace Rio.Figur
             _letzteGier = gier;
 
             float ziel = 0f;
-            if (boden && !zielt && !Fliegt)
+            if (boden && !zielt && !Fliegt && !(_steuerung != null && _steuerung.Liegt))
             {
                 float quer = _tempoRoh * drehrate * Mathf.Deg2Rad;
                 float grad = Mathf.Atan2(quer, 9.81f) * Mathf.Rad2Deg * neigungAnteil;

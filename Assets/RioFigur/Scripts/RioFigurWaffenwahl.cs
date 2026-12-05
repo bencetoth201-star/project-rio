@@ -79,6 +79,7 @@ namespace Rio.Figur
         float _phaseBis;
 
         bool _imFernrohr;
+        RioFigurFernrohr _glas;
         readonly List<Renderer> _versteckt = new List<Renderer>();
 
         // ------------------------------------------------ selbst anhaengen
@@ -97,6 +98,8 @@ namespace Rio.Figur
         {
             var spieler = FindAnyObjectByType<Rio.Player.BlockCharacterController>();
             if (spieler == null) return;
+            if (spieler.GetComponent<RioFigurHaltung>() == null)
+                spieler.gameObject.AddComponent<RioFigurHaltung>();
             var waffe = spieler.GetComponentInChildren<RioFigurWaffe>(true);
             if (waffe == null || waffe.GetComponent<RioFigurWaffenwahl>() != null) return;
             waffe.gameObject.AddComponent<RioFigurWaffenwahl>();
@@ -113,6 +116,8 @@ namespace Rio.Figur
             if (_inv == null) _inv = gameObject.AddComponent<RioWaffenInventar>();
             _nahkampf = GetComponent<RioFigurNahkampf>();
             if (_nahkampf == null) _nahkampf = gameObject.AddComponent<RioFigurNahkampf>();
+            _glas = GetComponent<RioFigurFernrohr>();
+            if (_glas == null) _glas = gameObject.AddComponent<RioFigurFernrohr>();
 
             // Das alte OnGUI-Fadenkreuz schweigt; das Kampf-HUD zeigt jetzt
             // Fadenkreuz, Treffer und Munition auf einer Leinwand.
@@ -159,6 +164,7 @@ namespace Rio.Figur
             Rio.Player.ThirdPersonCamera.ZielFovFaktor = 1f;
             Rio.Player.ThirdPersonCamera.Bereit = false;
             Rio.Player.BlockCharacterController.ZielTempoFaktor = 1f;
+            Rio.Player.BlockCharacterController.WaffenTempoFaktor = 1f;
         }
 
         void Update()
@@ -175,7 +181,9 @@ namespace Rio.Figur
                 _phase = 0;
             }
 
-            bool gesperrt = _radOffen || _phase != 0;
+            var haltung = RioFigurHaltung.Spieler;
+            bool gesperrt = _radOffen || _phase != 0 || (haltung != null && haltung.Wechselt)
+                            || RioKugelKamera.Aktiv;
             if (_schuss != null) _schuss.AbzugGesperrt = gesperrt;
             if (_nahkampf != null) _nahkampf.Gesperrt = gesperrt;
 
@@ -187,6 +195,13 @@ namespace Rio.Figur
             Rio.Player.ThirdPersonCamera.Bereit = schusswaffe && _waffe.Gezogen;
 
             Fernrohr(schusswaffe && _ausgeruestet.daten.zielfernrohr && _waffe.Zielt);
+            // Wackeln, Atem, Zoomstufen, Fernrohr-Bild
+            _glas.Takt(schusswaffe ? _ausgeruestet.daten : null, _imFernrohr);
+
+            // Schulterwechsel (X, rechter Stick, Knopf) und Kugel-Kamera an/aus (K)
+            if (RioKampfEingabe.SchulterWechsel && !_radOffen)
+                Rio.Player.ThirdPersonCamera.Schulter = Rio.Player.ThirdPersonCamera.Schulter >= 0f ? -1f : 1f;
+            if (RioKampfEingabe.KugelKameraSchalter && !_radOffen) RioKugelKamera.Umschalten();
 
             // Munitionsstand der Waffe in der Hand ins Inventar, nur wenn er sich aendert
             if (_ausgeruestet == null || _schuss == null || !_ausgeruestet.daten.HatMunition) return;
@@ -250,11 +265,13 @@ namespace Rio.Figur
                 _nahkampf.Ausruesten(d);
                 Rio.Player.ThirdPersonCamera.ZielFovFaktor = 1f;
                 Rio.Player.BlockCharacterController.ZielTempoFaktor = 1f;
+                Rio.Player.BlockCharacterController.WaffenTempoFaktor = 1f;
             }
             else if (!d.InDerHand)
             {
                 _nahkampf.Ablegen();
                 _waffe.Ziehen(false);
+                Rio.Player.BlockCharacterController.WaffenTempoFaktor = 1f;
             }
             else
             {
@@ -270,6 +287,7 @@ namespace Rio.Figur
                 if (_schuss != null) WerteSetzen(d, e);
                 Rio.Player.ThirdPersonCamera.ZielFovFaktor = d.zoom;
                 Rio.Player.BlockCharacterController.ZielTempoFaktor = d.zielTempo;
+                Rio.Player.BlockCharacterController.WaffenTempoFaktor = d.tempoFaktor;
                 _waffe.Ziehen(true);
                 _letzteSchusswaffe = e;
 
@@ -284,6 +302,8 @@ namespace Rio.Figur
         void WerteSetzen(RioWaffenDaten d, RioWaffenInventar.Eintrag e)
         {
             var s = _schuss;
+            s.daten = d;
+            s.ZweibeinAusgeklappt = false;
             s.magazin = Mathf.Max(1, d.magazin);
             s.schaden = d.schaden;
             s.feuermodus = d.Modus;
@@ -387,6 +407,18 @@ namespace Rio.Figur
         public float LadeAnteil => _schuss != null ? _schuss.LadeAnteil : 0f;
         public float Streuung => _schuss != null ? _schuss.AktuelleStreuung : 0f;
 
+        public RioHaltung Haltung => RioFigurHaltung.Spieler != null ? RioFigurHaltung.Spieler.Haltung : RioHaltung.Stehen;
+        public float Treffbar => RioFigurHaltung.Spieler != null ? RioFigurHaltung.Spieler.Treffbar : 1f;
+        public float KeinPlatzSeit => RioFigurHaltung.Spieler != null ? RioFigurHaltung.Spieler.KeinPlatzSeit : -99f;
+        public float Hitze => _schuss != null ? _schuss.Hitze : 0f;
+        public bool HatHitze => Schusswaffe && _ausgeruestet.daten.hitzeJeSchuss > 0f;
+        public bool Ueberhitzt => _schuss != null && _schuss.Ueberhitzt;
+        public float Atem => _glas != null ? _glas.Luft : 1f;
+        public bool HatAtem => _glas != null && _glas.Aktiv;
+        public bool AtemAn => _glas != null && _glas.Haelt;
+        public int ZoomStufe => _glas != null ? _glas.Stufe : 0;
+        public int ZoomStufen => Waffe != null && Waffe.zielfernrohr ? Waffe.ZoomAnzahl : 1;
+
         // ------------------------------------------------ Modelle
 
         /// <summary>
@@ -414,6 +446,10 @@ namespace Rio.Figur
             var mu = new GameObject("Muendung").transform;
             mu.SetParent(t, false);
             mu.localPosition = d.muendung;
+
+            // Zweibein (MG): aus Code an den Lauf
+            if (d.zweibein)
+                RioFigurZweibein.Anbauen(go, mu, d.zweibeinGrenze, _schuss);
 
             go.SetActive(false);
             m = new Modell { go = go, muendung = mu };

@@ -87,6 +87,15 @@ namespace Rio.Kampf.Editor
             mittel.treffer = Ton("Treffer");
             mittel.kopftreffer = Ton("Kopftreffer");
             mittel.ziehen = Ton("Ziehen");
+            mittel.zischen = Ton("Zischen");
+            mittel.kill = Ton("Kill");
+            mittel.huelse = Ton("Huelse");
+            mittel.magazinRaus = Ton("MagazinRaus");
+            mittel.magazinRein = Ton("MagazinRein");
+            mittel.verschluss = Ton("Verschluss");
+            mittel.atemEin = Ton("AtemEin");
+            mittel.atemAus = Ton("AtemAus");
+            mittel.zoomKlick = Ton("ZoomKlick");
 
             MesserBauen();
 
@@ -94,8 +103,23 @@ namespace Rio.Kampf.Editor
             mittel.dummyAnimator = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/RioFigur/RioFigur.controller");
 
             EditorUtility.SetDirty(mittel);
+            WerteAnlegen<RioHaltungsWerte>("RioHaltungsWerte");
+            WerteAnlegen<RioGefuehlWerte>(RioGefuehlWerte.Name);
             AssetDatabase.SaveAssets();
             Debug.Log("[Rio] Kampf: Mittel in " + MittelPfad + " (Toene und Messer sind Platzhalter).");
+        }
+
+        /// <summary>
+        /// Werte-Datei in Resources anlegen, falls sie fehlt. Steht sie schon
+        /// da, bleibt sie, wie sie ist - dort wird von Hand getunt.
+        /// </summary>
+        static void WerteAnlegen<T>(string name) where T : ScriptableObject
+        {
+            string pfad = Wurzel + "/Resources/" + name + ".asset";
+            if (AssetDatabase.LoadAssetAtPath<T>(pfad) != null) return;
+            var w = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(w, pfad);
+            Debug.Log("[Rio] Angelegt: " + pfad);
         }
 
         // ------------------------------------------------ Bilder
@@ -184,8 +208,11 @@ namespace Rio.Kampf.Editor
 
         /// <summary>
         /// Rechnet alle Toene. Ein Schuss ist ein Knall (heller Rauschstoss,
-        /// sehr kurz), ein Koerper (gefiltertes Rauschen, etwas laenger) und
-        /// ein tiefer Schlag (fallender Sinus). Klingt nach Spiel, nicht nach
+        /// sehr kurz), ein Koerper (gefiltertes Rauschen, etwas laenger), ein
+        /// tiefer Schlag (fallender Sinus) und seit Dezember ein Bass-Stoss
+        /// darunter, alles weich uebersteuert (tanh) - das macht ihn wuchtig
+        /// und lauter, ohne dass die Spitze waechst. Den Raum (Gasse, offen)
+        /// macht im Spiel RioUmgebungsKlang. Klingt nach Spiel, nicht nach
         /// Waffe - Platzhalter, bis es echte Aufnahmen gibt.
         /// </summary>
         static void ToeneSchreiben()
@@ -226,6 +253,57 @@ namespace Rio.Kampf.Editor
                 hell = n - hell * 0.2f;
                 return hell * Abfall(t, 0.025f) * 0.5f + Sinus(t, 140f) * Abfall(t, 0.05f) * 0.6f;
             });
+
+            // --- Haltungen und Spielgefuehl (Dezember)
+            float zLp = 0f;
+            Schreiben("Zischen", 1.3f, t =>
+            {
+                float n = Rauschen(z);
+                zLp += 0.3f * (n - zLp);
+                float hoch = n - zLp;   // Hochpass: Zischen
+                return hoch * Huelle(t, 0.04f, 0.5f) * 0.8f + Klack(t, 0.0f, z) * 0.3f;
+            });
+            Schreiben("Kill", 0.34f, t =>
+                Sinus(t, 92f * (1f + 0.6f * Abfall(t, 0.02f))) * Abfall(t, 0.09f) * 0.9f
+                + Klick(t, 0.035f, 1560f, 0.07f) * 0.55f + Klick(t, 0.035f, 2340f, 0.05f) * 0.3f
+                + Klick(t, 0f, 2600f, 0.004f) * 0.3f);
+            Schreiben("Huelse", 0.3f, t =>
+            {
+                float a = Klick(t, 0f, 3150f, 0.05f) * 0.5f + Klick(t, 0f, 4870f, 0.035f) * 0.35f
+                        + Klick(t, 0f, 6230f, 0.02f) * 0.25f;
+                float b = Klick(t, 0.11f, 3300f, 0.04f) * 0.3f + Klick(t, 0.11f, 5100f, 0.025f) * 0.2f;
+                return a + b;
+            });
+            float mLp = 0f;
+            Schreiben("MagazinRaus", 0.3f, t =>
+            {
+                float n = Rauschen(z);
+                mLp += 0.12f * (n - mLp);
+                return Klack(t, 0.01f, z) * 0.8f + mLp * Huelle(Mathf.Max(0f, t - 0.03f), 0.05f, 0.08f) * 1.2f;
+            });
+            Schreiben("MagazinRein", 0.22f, t =>
+                Klack(t, 0.0f, z) * 1.0f + Sinus(t, 180f) * Abfall(t, 0.03f) * 0.6f
+                + Klick(t, 0.004f, 1900f, 0.012f) * 0.5f);
+            Schreiben("Verschluss", 0.32f, t =>
+                Klack(t, 0.0f, z) * 0.8f + Klick(t, 0f, 2900f, 0.02f) * 0.3f
+                + Klack(t, 0.12f, z) * 1.0f + Klick(t, 0.12f, 3400f, 0.03f) * 0.4f);
+            float aLp = 0f, aBp = 0f;
+            Schreiben("AtemEin", 0.55f, t =>
+            {
+                float n = Rauschen(z);
+                aLp += 0.18f * (n - aLp);
+                aBp = aLp - aBp * 0.4f;
+                float h = t < 0.4f ? Mathf.SmoothStep(0f, 1f, t / 0.4f) : Abfall(t - 0.4f, 0.04f);
+                return aBp * h * 0.5f;
+            });
+            Schreiben("AtemAus", 0.7f, t =>
+            {
+                float n = Rauschen(z);
+                aLp += 0.12f * (n - aLp);
+                aBp = aLp - aBp * 0.3f;
+                return aBp * Huelle(t, 0.05f, 0.25f) * 0.6f;
+            });
+            Schreiben("ZoomKlick", 0.06f, t => Klick(t, 0f, 2400f, 0.003f) * 0.6f + Klick(t, 0.014f, 1800f, 0.004f) * 0.5f);
             AssetDatabase.Refresh();
         }
 
@@ -233,16 +311,20 @@ namespace Rio.Kampf.Editor
                            float tiefHz, float tiefDauer, float hellFilter, float hall)
         {
             float lp = 0f, lp2 = 0f;
-            Schreiben(name, dauer, t =>
+            // Etwas laenger, damit der Bass-Stoss ausklingen kann
+            Schreiben(name, dauer * 1.15f, t =>
             {
                 float n = Rauschen(z);
                 lp += hellFilter * (n - lp);
                 lp2 += 0.05f * (n - lp2);
-                float a = n * Abfall(t, knall) * 0.9f
-                        + lp * Abfall(t, koerper) * 1.3f
+                float a = n * Abfall(t, knall) * 1.1f
+                        + lp * Abfall(t, koerper) * 1.5f
                         + lp2 * Abfall(t, koerper * 3f) * hall * 2.5f
-                        + Sinus(t, tiefHz * (1f + 0.8f * Abfall(t, 0.015f))) * Abfall(t, tiefDauer) * 0.9f;
-                return a;
+                        + Sinus(t, tiefHz * (1f + 0.8f * Abfall(t, 0.015f))) * Abfall(t, tiefDauer) * 1.1f
+                        // Bass-Stoss: halbe Tonhoehe, faellt schnell, klingt laenger
+                        + Sinus(t, tiefHz * 0.5f * (1f + 1.2f * Abfall(t, 0.01f))) * Abfall(t, tiefDauer * 1.6f) * 0.9f;
+                // Weich uebersteuern: mehr Lautheit bei gleicher Spitze
+                return (float)Math.Tanh(a * 1.9f);
             });
         }
 

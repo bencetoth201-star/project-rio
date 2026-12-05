@@ -95,6 +95,8 @@ namespace Rio.Waffenrad
 
         const float Bezug = 1080f;          // Oberflaeche ist fuer diese Bildhoehe gemessen
         const float InnenAnteil = 0.44f;     // Innenradius der Felder / Aussenradius
+        // Winkel eines Feldes: 40 Grad bei neun Klassen (vor dem MG 45 bei acht)
+        static float Feldwinkel => 360f / RioWaffenKlassen.Anzahl;
         const int TexRadius = 360;           // Aussenradius der Feldtextur in Bildpunkten
         const float TexLuecke = 9f;          // Luecke zwischen zwei Feldern, Bildpunkte der Textur
         const float TexRand = 12f;           // Platz fuer das Leuchten
@@ -375,8 +377,9 @@ namespace Rio.Waffenrad
         {
             // Winkel im Uhrzeigersinn ab oben; Feld 0 liegt oben
             float grad = Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg;
-            int f = Mathf.RoundToInt(grad / 45f);
-            return ((f % 8) + 8) % 8;
+            int n = RioWaffenKlassen.Anzahl;
+            int f = Mathf.RoundToInt(grad / (360f / n));
+            return ((f % n) + n) % n;
         }
 
         // ------------------------------------------------ Finger
@@ -737,7 +740,7 @@ namespace Rio.Waffenrad
             f.halter = Kind("Feld_" + RioWaffenKlassen.Name(f.klasse), _rad);
             f.halter.anchorMin = f.halter.anchorMax = new Vector2(0.5f, 0.5f);
             f.halter.pivot = _sektorPivot;
-            f.halter.localRotation = Quaternion.Euler(0f, 0f, -45f * i);
+            f.halter.localRotation = Quaternion.Euler(0f, 0f, -Feldwinkel * i);
 
             f.kante = Bild("Leuchten", f.halter, _kante, Sand);
             Strecken(f.kante.rectTransform);
@@ -747,7 +750,7 @@ namespace Rio.Waffenrad
             // Inhalt steht aufrecht, egal wie das Feld gedreht ist
             f.inhalt = Kind("Inhalt", f.halter);
             f.inhalt.anchorMin = f.inhalt.anchorMax = _sektorPivot;
-            f.inhalt.localRotation = Quaternion.Euler(0f, 0f, 45f * i);
+            f.inhalt.localRotation = Quaternion.Euler(0f, 0f, Feldwinkel * i);
 
             f.icon = Bild("Icon", f.inhalt, null, Sand);
             f.icon.preserveAspect = true;
@@ -961,7 +964,7 @@ namespace Rio.Waffenrad
         void SpritesRechnen()
         {
             float R = TexRadius, r = TexRadius * InnenAnteil;
-            float halb = Mathf.PI / 8f;
+            float halb = Mathf.PI / RioWaffenKlassen.Anzahl;
             float breite = R * Mathf.Sin(halb) + TexRand;
             float unten = r * Mathf.Cos(halb) - TexRand;
             float oben = R + TexRand;

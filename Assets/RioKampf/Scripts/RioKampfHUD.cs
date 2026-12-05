@@ -16,7 +16,11 @@ namespace Rio.Kampf
     /// waechst mit der Streuung, die RioFigurSchuss tatsaechlich rechnet.
     ///
     /// Treffermarker: ein Kreuz aus vier schraegen Strichen. Kopftreffer
-    /// groesser, heller und mit Ring; toedlich mit dunklem Rand.
+    /// groesser, heller und mit Ring; Kill: ein grosses X mit Erdbraun-Rand,
+    /// laenger zu sehen und mit eigenem Ton.
+    ///
+    /// Haltung, Hitze, Atem, Zoom, Meldungen und die Knoepfe dazu stehen in
+    /// RioKampfHUD.Gefuehl.cs.
     ///
     /// Farben Rio: Dunkelgruen, Waldgruen, Erdbraun, Sandbeige. Texte
     /// werden nur neu gesetzt, wenn sich eine Zahl aendert, und die Zahlen
@@ -25,7 +29,7 @@ namespace Rio.Kampf
     /// Legt sich beim Spielstart selbst an.
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public class RioKampfHUD : MonoBehaviour
+    public partial class RioKampfHUD : MonoBehaviour
     {
         static readonly Color Dunkelgruen = Hex(0x1F3A2B);
         static readonly Color Waldgruen = Hex(0x2E5E3E);
@@ -62,7 +66,7 @@ namespace Rio.Kampf
         readonly Image[] _markerRand = new Image[4];
         Image _markerRing;
         float _markerAb = -99f;
-        bool _markerKopf, _markerTod;
+        bool _markerKopf, _markerTod, _markerTodGezeigt;
 
         RectTransform _munition;
         Image _waffenBild;
@@ -132,23 +136,27 @@ namespace Rio.Kampf
                 Zeigen(_munition, false);
                 Zeigen(_fernrohr, false);
                 Zeigen(_marker, false);
+                Gefuehl(null, rad);
                 return;
             }
 
             // Fadenkreuz
-            bool kreuz = st.Schusswaffe && !st.ImFernrohr && !st.Wechselt && !rad;
+            bool kugel = RioKugelKamera.Aktiv;
+            bool kreuz = st.Schusswaffe && !st.ImFernrohr && !st.Wechselt && !rad && !kugel;
             Zeigen(_kreuz, kreuz);
             if (kreuz) Kreuz(st.Streuung);
 
             Marker();
 
             // Zielfernrohr
-            Zeigen(_fernrohr, st.ImFernrohr && !rad);
+            Zeigen(_fernrohr, st.ImFernrohr && !rad && !kugel);
 
             // Munition
             var w = st.Waffe;
-            Zeigen(_munition, w != null && !rad);
+            Zeigen(_munition, w != null && !rad && !kugel);
             if (w != null) Munition(st, w);
+
+            Gefuehl(st, rad);
         }
 
         void Kreuz(float streuung)
@@ -184,7 +192,8 @@ namespace Rio.Kampf
 
             if (_mittel != null)
             {
-                var ton = _markerKopf ? _mittel.kopftreffer : _mittel.treffer;
+                var ton = _markerTod && _mittel.kill != null ? _mittel.kill
+                        : _markerKopf ? _mittel.kopftreffer : _mittel.treffer;
                 if (t.art == RioTrefferArt.Schuss && ton != null)
                 {
                     var k = Camera.main;
@@ -195,13 +204,28 @@ namespace Rio.Kampf
 
         void Marker()
         {
-            float alter = (Time.unscaledTime - _markerAb) / markerDauer;
+            float alter = (Time.unscaledTime - _markerAb) / (markerDauer * (_markerTod ? 1.8f : 1f));
             bool an = alter < 1f;
             Zeigen(_marker, an);
             if (!an) return;
 
+            // Kill: lange Striche, ein grosses X - nur umstellen, wenn es sich aendert
+            if (_markerTod != _markerTodGezeigt)
+            {
+                _markerTodGezeigt = _markerTod;
+                for (int i = 0; i < 4; i++)
+                {
+                    ((RectTransform)_markerStriche[i].transform).sizeDelta = _markerTod ? new Vector2(22f, 4f) : new Vector2(12f, 3f);
+                    ((RectTransform)_markerRand[i].transform).sizeDelta = _markerTod ? new Vector2(25f, 7f) : new Vector2(14f, 5f);
+                    var richtung = ((RectTransform)_markerStriche[i].transform).anchoredPosition.normalized;
+                    float weit = _markerTod ? 19f : 16f;
+                    ((RectTransform)_markerStriche[i].transform).anchoredPosition = richtung * weit;
+                    ((RectTransform)_markerRand[i].transform).anchoredPosition = richtung * weit;
+                }
+            }
+
             float a = 1f - alter * alter;
-            float gross = _markerKopf ? 1.35f : 1f;
+            float gross = _markerTod ? 1.5f : (_markerKopf ? 1.35f : 1f);
             float pop = Mathf.Lerp(1.3f, 1f, Mathf.Clamp01(alter * 4f));
             _marker.localScale = Vector3.one * gross * pop;
 
@@ -287,10 +311,16 @@ namespace Rio.Kampf
                 _feuer.rt.gameObject.SetActive(an);
                 _zielen.rt.gameObject.SetActive(an);
                 _laden.rt.gameObject.SetActive(an);
+                _kHaltung.rt.gameObject.SetActive(an);
                 if (!an)
                 {
                     RioKampfEingabe.TouchFeuer = false;
                     RioKampfEingabe.TouchZielen = false;
+                    RioKampfEingabe.TouchHaltung = false;
+                    RioKampfEingabe.TouchAtem = false;
+                    Zeigen(_kSchulter.rt, false);
+                    Zeigen(_kAtem.rt, false);
+                    Zeigen(_kZoom.rt, false);
                 }
             }
             if (!an) return;
@@ -299,6 +329,9 @@ namespace Rio.Kampf
             _zielen.rt.gameObject.SetActive(schuss);
             _laden.rt.gameObject.SetActive(schuss);
             if (!schuss) RioKampfEingabe.TouchZielen = false;
+            Zeigen(_kSchulter.rt, schuss);
+            Zeigen(_kAtem.rt, st.HatAtem && st.ImFernrohr);
+            Zeigen(_kZoom.rt, st.ImFernrohr && st.ZoomStufen > 1);
 
             string feuerText = st.Nahkampf ? "SCHLAG" : "FEUER";
             if (!ReferenceEquals(feuerText, _gezeigtFeuerText))
@@ -307,7 +340,7 @@ namespace Rio.Kampf
                 _feuer.text.text = feuerText;
             }
 
-            bool feuer = false, laden = false;
+            bool feuer = false, laden = false, haltung = false, atem = false;
             var touches = schirm.touches;
             int n = Mathf.Min(touches.Count, _touchStart.Length);
             for (int i = 0; i < n; i++)
@@ -324,13 +357,22 @@ namespace Rio.Kampf
                     if (Trifft(_feuer, an0)) RioKampfEingabe.TouchFeuerTippen();
                     if (schuss && Trifft(_zielen, an0)) RioKampfEingabe.TouchZielen = !RioKampfEingabe.TouchZielen;
                     if (schuss && Trifft(_laden, an0)) { RioKampfEingabe.TouchNachladenDruecken(); laden = true; }
+                    if (Trifft(_kZoom, an0)) RioKampfEingabe.TouchZoomDruecken();
+                    if (Trifft(_kSchulter, an0)) RioKampfEingabe.TouchSchulterDruecken();
                 }
                 if (!t.press.isPressed) continue;
                 Vector2 wo = t.position.ReadValue();
                 if (Trifft(_feuer, wo)) feuer = true;
                 if (schuss && Trifft(_laden, wo)) laden = true;
+                // Haltung: RioFigurHaltung unterscheidet Tippen und Halten selbst
+                if (Trifft(_kHaltung, wo)) haltung = true;
+                if (Trifft(_kAtem, wo)) atem = true;
             }
             RioKampfEingabe.TouchFeuer = feuer;
+            RioKampfEingabe.TouchHaltung = haltung;
+            RioKampfEingabe.TouchAtem = atem;
+            Druck(_kHaltung, haltung);
+            Druck(_kAtem, atem);
 
             Druck(_feuer, feuer);
             Druck(_zielen, RioKampfEingabe.TouchZielen);
@@ -537,6 +579,8 @@ namespace Rio.Kampf
             _feuer = KnopfBauen("Feuer", "FEUER", new Vector2(-170f, 190f), 200f, 30);
             _zielen = KnopfBauen("Zielen", "ZIELEN", new Vector2(-400f, 130f), 140f, 22);
             _laden = KnopfBauen("Nachladen", "LADEN", new Vector2(-150f, 420f), 112f, 20);
+
+            GefuehlBauen();
         }
 
         Knopf KnopfBauen(string name, string text, Vector2 wo, float groesse, int schrift)

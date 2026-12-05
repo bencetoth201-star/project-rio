@@ -536,8 +536,8 @@ Figur bleibt in `Assets/RioFigur/`.
 | `Scripts/RioKampfStatus.cs` | Was das HUD über den Spieler wissen muss (Interface). |
 | `Scripts/RioKampfHUD.cs` | Fadenkreuz, Treffermarker, Munition, Fernrohr, Touch-Knöpfe. Legt sich selbst an. |
 | `Scripts/RioZielhilfe.cs` | Zielhilfe. |
-| `Scripts/RioTrefferEffekte.cs` | Funken, Staub, Löcher: drei Partikelsysteme, `Emit` statt Instanzen. |
-| `Scripts/RioKlang.cs` | 12 AudioSources im Pool. |
+| `Scripts/RioTrefferEffekte.cs` | Funken, Staub, Splitter, Blut, Rauch, Löcher: fünf Partikelsysteme, `Emit` statt Instanzen. |
+| `Scripts/RioKlang.cs` | 20 AudioSources im Pool. |
 | `Scripts/RioHitstop.cs` | Kurzer Treffer-Stopp über `Time.timeScale`; verträgt sich mit der Zeitlupe des Rads. |
 | `Scripts/RioKampfMittel.cs` | Asset in `Resources/`: Materialien, Bilder, Töne, Dummy-Modell. |
 | `Scripts/RioSchiessstand.cs`, `RioDummy.cs`, `RioZielscheibe.cs`, `RioLebensleiste.cs` | Testbereich. |
@@ -604,8 +604,278 @@ Menü weg.
   echten Fingern.
 * Echte Töne, Messer-Modell, Schlag- und Zieh-Animationen,
   Langwaffen-Haltungen.
-* NPCs, die zurückschießen; Treffer-Reaktionen (Ragdoll).
+* NPCs, die zurückschießen (die Treffer-Reaktionen und der Ragdoll der
+  Dummys sind seit dem 05.12. da, siehe unten).
 * Rakete als Geschoss mit Explosion, Granate.
+
+## Haltungen, MG, Scharfschütze, Spielgefühl (Bence)
+
+Stand 05.12.2026, MVP. Baut auf dem Kampf-System oben auf, ersetzt nichts.
+Im Editor im Play Mode getestet, mit simuliertem Gamepad und simulierter
+Tastatur, gemessen (Tabelle unten). **Auf dem Handy noch nicht.**
+
+### Ausprobieren
+
+1. Play, **F9**: die Figur steht am Testgelände (noch einmal F9 bringt sie
+   zurück). Geht nur im Editor und in Entwicklungs-Builds. Der kleine
+   Schießstand von F7 geht weiterhin.
+2. Waffe über das Rad wählen: Scharfschützengewehr (Klasse
+   Scharfschütze), Maschinengewehr (Klasse **Schwer**, neu im Rad).
+3. Hinlegen (Z oder B halten), zielen, schießen.
+
+Das Testgelände liegt auf einem Plateau im Meer nördlich der Stadt
+(`RioTestgelaende.Ursprung` = 0, 20, 2620), innerhalb der WorldBounds.
+Schussrichtung nach Osten:
+
+| Wo | Was |
+|---|---|
+| 50, 150, 300, 500 m | je eine Zielscheibe und ein Dummy (ab 300 m zwei), Schild mit der Entfernung, Linien alle 50 m |
+| 20 m | ein stehender und ein laufender Dummy |
+| 15 m links | vier Platten aus Holz, Metall, Stein, Erde (Effekte je Material) |
+| links hinten | Hügel zum Hinlegen |
+| rechts hinten | Haus mit Rampe aufs Flachdach |
+| links | Gasse aus zwei 8 m hohen Wänden (Hall) |
+| vorne rechts | Durchgang mit Decke auf 0,8 m (Aufstehen geht nicht) |
+
+### Steuerung
+
+| | Hocken | Liegen | Atem anhalten | Zoomstufe | Schulter | Kugel-Kamera |
+|---|---|---|---|---|---|---|
+| Tastatur | C | Z (Leertaste steht auf) | Shift im Anschlag | Mausrad im Anschlag | X | K an/aus |
+| Gamepad | B tippen | B halten (A steht auf) | linken Stick drücken | Steuerkreuz hoch | rechten Stick drücken | – |
+| Touch | Haltungs-Knopf tippen | Haltungs-Knopf halten | Atem-Knopf halten | Zoom-Knopf | Schulter-Knopf | – |
+
+Aus dem Liegen: tippen geht in die Hocke, halten in den Stand. Halten heißt
+ab 0,32 s. Shift ist sonst Sprinten; im Anschlag wird ohnehin nicht
+gesprintet.
+
+### Was fertig ist
+
+**Haltungen** (`RioFigurHaltung`)
+* Stehen, Hocken, Liegen mit weichen Übergängen: Hinlegen 0,9 s,
+  Aufstehen 0,8 s, solange steht die Figur still und schießt nicht.
+* Kollider-Höhe und Kamera folgen der Haltung (Kamera in 0,35 s).
+* Im Liegen: Robben mit 0,55 m/s, kein Sprinten, Drehen höchstens 55°/s.
+  Im Anschlag darf die Kamera nur 38° von der Körperrichtung weg, sonst
+  dreht der Körper langsam mit. Blick nach unten 18°, nach oben 30°.
+* Aufstehen nur mit Platz über dem Kopf. Sonst „Kein Platz zum Aufstehen“
+  im HUD und ein kurzer Ruck am Handy.
+* Faktoren je Haltung, weich gemischt:
+
+| | Höhe | Streuung | Rückstoß | Wackeln | Treffbar |
+|---|---|---|---|---|---|
+| Stehen | 1 | 1 | 1 | 1 | 1 |
+| Hocken | 0,58 | 0,7 | 0,75 | 0,5 | 0,75 |
+| Liegen | 0,34 | 0,4 | 0,45 | 0,1 | 0,45 |
+
+  `Treffbar` ist für späteren NPC-/Polizei-Beschuss vorbereitet
+  (`RioFigurHaltung.Spieler.Treffbar`), wird aber noch von niemandem
+  gelesen.
+
+**Maschinengewehr** (neue Waffe, Klasse Schwer)
+* Magazin 100, Reserve 200 (höchstens 500), Nachladen 5,5 s, rund
+  13 Schuss/s, Schaden 18.
+* Stehend: Streuung 1,5° und wächst bis 5°, starker Rückstoß, nur 72 %
+  Lauftempo.
+* Liegend: **Zweibein** klappt am Modell aus (aus Code gebaut). Streuung
+  und Rückstoß dann zusätzlich ×0,3, die Kamera darf nur 28° zur Seite.
+* **Hitze**: 1,25 % je Schuss, 22 %/s Abbau. Bei 100 % 2,5 s Pause, das
+  HUD blinkt „Überhitzt!“. Unter der Munition steht ein Hitzebalken.
+* **Leuchtspur** jede 3. bis 5. Kugel.
+
+**Scharfschütze** (`RioFigurFernrohr`, `RioGeschosse`)
+* Fernrohr wackelt stehend spürbar (eine Acht plus Rauschen, 0,8°),
+  hockend halb so stark, liegend kaum (×0,1).
+* Atem anhalten: bis zu 3 s fast ruhig (6 %). Danach wackelt es bis zu
+  1,6 s lang 2,2-mal stärker, je länger angehalten, desto länger. Die Luft
+  füllt sich in 3 s wieder auf. Neu anhalten geht erst ab 25 % Luft.
+  Atembalken unten in der Mitte.
+* Zwei Zoomstufen (22 % und 9 % des Sichtfelds), mit Klick.
+* Vignette und Tiefenunschärfe am Rand (`RioNachbearbeitung`, eigenes
+  Volume). Auf Stufe Hoch Bokeh, auf Mittel Gauß, auf Niedrig keine.
+* **Ballistik statt Hitscan**: Die Kugel fliegt mit 820 m/s und fällt.
+  Eingeschossen auf 100 m, dort trifft sie die Mitte. Die Leuchtspur zeigt
+  die Bahn.
+* **Kugel-Kamera** bei Kopfschuss oder Kill ab 80 m: Zeitlupe, die Kamera
+  folgt der Kugel und hält kurz am Einschlag. Höchstens alle 6 s.
+  Abschaltbar mit K (wird gemerkt) oder in `RioGefuehlWerte`. Ob sie
+  kommt, entscheidet die vorausberechnete Bahn.
+
+**Spielgefühl**
+* **Kamera**: Schütteln je Schuss und FOV-Stoß je Waffe. Beim Zielen rückt
+  die Kamera über die Schulter; mit X bzw. R3 wechselt die Schulter
+  (weich in 0,22 s).
+* **Treffer**: Marker mit Ton. Der Kill-Marker ist größer, hält länger,
+  hat einen Erdbraun-Rand und einen eigenen Ton.
+* **Effekte je Material** (`RioOberflaeche`):
+
+  | Material | Effekt |
+  |---|---|
+  | Metall | Funken |
+  | Holz | Splitter |
+  | Erde | Brocken und Staub |
+  | Glas | Scherben |
+  | Stein | Staub mit Splittern |
+  | Fleisch | Blut |
+
+  Weiter weg werden die Effekte größer (bis ×3,5 ab 42 m), sonst sieht man
+  sie am Handy nicht.
+* **Einschusslöcher**: gepoolt, die letzten 64.
+* **Dummys**: zucken an der getroffenen Stelle (Feder am Knochen). Beim
+  Kill werden sie zum Ragdoll mit 11 Körpern und Gelenken; die Wucht
+  hängt vom Schaden ab. Nach dem Aufstehen sind sie wieder animiert.
+* **Ton**:
+  * Wuchtigere Schüsse mit Tiefbass.
+  * Hall je Umgebung (`RioUmgebungsKlang`): 9 Strahlen messen, wie eng es
+    ist, und blenden weich zwischen offen und Gasse.
+  * Hülsen klimpern.
+  * Nachladen in drei Klängen im Takt der Animation: Magazin raus,
+    Magazin rein, Verschluss.
+* **Mündung**:
+  * Licht-Blitz (auf Stufe Niedrig aus).
+  * Hülsenauswurf: Messing, beim Schrot rot. Die Hülsen springen und
+    bleiben 5 s liegen.
+  * Rauch nach Dauerfeuer, beim Überhitzen und nach schweren Einzelschüssen.
+* **Zeitlupe beim letzten Kill**: wenn im Umkreis von 80 m niemand mehr
+  lebt, 0,7 s auf 30 %.
+* **Haptik je Waffe**:
+
+  | Waffe | Vibration je Schuss |
+  |---|---|
+  | Pistole | kurz, 12 ms |
+  | MG | schnell pulsierend, 10 ms je Schuss |
+  | Scharfschütze | ein starker Stoß, 70 ms bei voller Stärke |
+  | Schrot | 38 ms |
+
+* **HUD im Rio-Look**:
+  * Haltungs-Icon oben links: eine Figur, die sich mitbewegt, mit dem
+    Wort STEHEN, HOCKEN oder LIEGEN.
+  * Hitzebalken fürs MG.
+  * Atembalken und Zoomstufe für den Scharfschützen.
+  * Meldungen in der Mitte.
+  * Vier neue Touch-Knöpfe: Haltung, Schulter, Atem, Zoom.
+
+**Technik**
+* Alle Werte in ScriptableObjects (Tabelle unten).
+* **Pooling**:
+
+  | Was | Vorrat |
+  |---|---|
+  | Kugeln mit Spur | 24 |
+  | Hülsen | 40 |
+  | Partikelsysteme für alle Effekte | 5 |
+  | Löcher | 64 |
+  | AudioSources | 20 |
+
+  Pro Schuss wird kein Speicher angefordert: `RioTreffer` ist ein struct,
+  `Emit` mit festen Parametern, Strahlen über `RaycastNonAlloc`.
+* **Effektstufe** Automatisch, Niedrig, Mittel oder Hoch
+  (`RioGefuehlWerte.stufe`). Automatisch folgt der Unity-Qualitätsstufe.
+
+  | Stufe | Partikel | Hülsen | Licht-Blitz | Rauch | Hall | Tiefenunschärfe |
+  |---|---|---|---|---|---|---|
+  | Niedrig | 40 % | aus | aus | aus | aus | aus |
+  | Mittel | 70 % | 24 | an | an | an | Gauß |
+  | Hoch | 100 % | 40 | an | an | an | Bokeh |
+
+Gemessen im Editor:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Fernrohr stehend | Wackeln im Mittel 0,52°, höchstens 0,82° |
+| Atem anhalten | 0,04°; danach 0,70°, dann wieder normal |
+| Fernrohr liegend | 0,06° |
+| Zoom | Sichtfeld 13,2° → 5,4° |
+| Kugelfall (eingeschossen auf 100 m) | 300 m: 0,54 m, 500 m: 1,09 m |
+| Kugel-Kamera | Kopfschuss auf 150 m: Zeitlupe 0,17, rund 1 s Flug, Halt am Einschlag, danach zurück |
+| MG Hitze | überhitzt nach rund 81 Schuss (6,5 s Dauerfeuer); kühlt ab |
+| Hall | offen 0,15–0,23, in der Gasse 1,0 |
+| Schulter | 1 → −1 → 1 |
+| Ragdoll | Animator aus, Körper frei, Kopf fällt von 1,86 m auf 0,25 m |
+| Letzter Kill | Zeit 0,30 → 0,68 → 1,0 |
+| Hülsen, Rauch, Licht-Blitz, Kill-Marker | da (Bilder angesehen) |
+
+### Werte ändern
+
+| Wo | Was |
+|---|---|
+| `Assets/RioKampf/Resources/RioHaltungsWerte.asset` | Höhe, Kamera, Streuung, Rückstoß, Wackeln und Treffbar je Haltung; Robben, Drehen, Blickgrenzen, Dauer der Übergänge, Haltezeit für den Knopf. |
+| `Assets/RioKampf/Resources/RioGefuehlWerte.asset` | Effektstufe, Kugel-Kamera (an/aus, Pause, Flugdauer, Halten, Abstand), Zeitlupe beim letzten Kill, Vignette, Tiefenunschärfe, Hall-Takt. |
+| Jede Waffe in `Assets/RioWaffenrad/Daten/*.asset` | Neue Gruppen im Inspector: *Gewicht und Zweibein*, *Hitze*, *Leuchtspur*, *Zielfernrohr* (Wackeln, Atem, Zoomstufen), *Ballistik* (Tempo, Einschießen, Fall, Kugel-Kamera ab), *Gefühl* (Schütteln, FOV-Stoß, Haptik, Hülsen, Nachlade-Takt). |
+
+Die Ausgangswerte der Waffen stehen wie bisher als Vorlagen in
+`RioWaffenradWerkzeug.cs`; dieselbe Warnung wie oben gilt (**Kampfwerte aus
+Vorlagen setzen** überschreibt). Die beiden Werte-Assets legt
+**Tools → Rio → Kampf → Alles einrichten** nur an, wenn sie fehlen.
+
+### Aufbau
+
+| Datei | Rolle |
+|---|---|
+| `Assets/RioFigur/Scripts/RioFigurHaltung.cs` | Haltung, Eingabe dafür, Platz-Prüfung, Faktoren. |
+| `Assets/RioFigur/Scripts/RioFigurZweibein.cs` | Zweibein am MG-Modell, klappt im Liegen aus. |
+| `Assets/RioFigur/Scripts/RioFigurFernrohr.cs` | Wackeln, Atem, Zoomstufen, Bild (Vignette/Unschärfe). |
+| `Assets/RioKampf/Scripts/RioHaltungsWerte.cs`, `RioGefuehlWerte.cs` | Die beiden Werte-Assets. |
+| `Assets/RioKampf/Scripts/RioGeschosse.cs` | Fliegende Kugeln mit Fall, Bahn-Vorhersage, Einschießen. |
+| `Assets/RioKampf/Scripts/RioKugelKamera.cs` | Kugel-Kamera. |
+| `Assets/RioKampf/Scripts/RioZeitlupe.cs` | Eine Stelle für Zeitlupe; weicht dem Rad und dem Hitstop. |
+| `Assets/RioKampf/Scripts/RioLetzterKill.cs` | Zeitlupe beim letzten Kill. |
+| `Assets/RioKampf/Scripts/RioNachbearbeitung.cs` | Volume für Vignette und Tiefenunschärfe. |
+| `Assets/RioKampf/Scripts/RioOberflaeche.cs` | Material eines Colliders: Komponente, sonst geraten aus dem Namen. |
+| `Assets/RioKampf/Scripts/RioHuelsen.cs` | Hülsen. |
+| `Assets/RioKampf/Scripts/RioUmgebungsKlang.cs` | Hall je Umgebung. |
+| `Assets/RioKampf/Scripts/RioKampfHUD.Gefuehl.cs` | Haltungs-Icon, Hitze, Atem, Zoom, Meldungen, neue Touch-Knöpfe. |
+| `Assets/RioKampf/Scripts/RioTestgelaende.cs` | Testgelände (F9). |
+| `Assets/RioKampf/Klaenge/` | Neu: Zischen, Kill, Huelse, MagazinRaus, MagazinRein, Verschluss, AtemEin, AtemAus, ZoomKlick. |
+
+Geändert, nur ergänzt:
+
+| Datei | Was dazukam |
+|---|---|
+| `RioFigurSchuss.cs` | Haltungs- und Zweibein-Faktoren, Hitze, Leuchtspur-Takt, Ballistik, Kugel-Kamera, Material-Effekte, Licht-Blitz, Hülsen, Rauch, Nachlade-Klänge, Schütteln, Haptik je Waffe. |
+| `RioFigurWaffenwahl.cs` | Fernrohr, Schulterwechsel, Kugel-Kamera-Schalter, Status für das HUD. |
+| `RioDummy.cs` | Ragdoll und Zucken. |
+| `RioTrefferEffekte.cs` | Materialien, Blut, Rauch, Größe nach Entfernung. |
+| `RioKampfHUD.cs`, `RioKampfEingabe.cs`, `RioKampfStatus.cs` | Neue Anzeigen und Eingaben. |
+| `RioWaffenDaten.cs`, `RioWaffenKlasse.cs`, `RioWaffenrad.cs`, `RioWaffenradWerkzeug.cs`, `RioHaptik.cs` | Neue Felder, MG, Zeitlupe über `RioZeitlupe`, Haptik je Waffe. |
+| `RioFigurController.cs`, `RioFigurImport.cs`, `RioFigurAnimator.cs`, `RioFigurFussIK.cs`, `Tools/blender/figur_bewegung.py` | Neue Clips Hinlegen, Liegen, Robben, Aufstehen. Die abgenommenen Clips sind unverändert. |
+| `Assets/_Project/Scripts/Player/BlockCharacterController.cs` | `HaltungExtern`, `HaltungSetzen`, `Liegt`, `BewegungGesperrt`, `proneSpeed`, `proneDrehen`, `StehHoehe`, `WaffenTempoFaktor`. Gemeinsamer Ordner, **Felix Bescheid geben**. Ohne `RioFigurHaltung` wie vorher. |
+| `Assets/_Project/Scripts/Player/ThirdPersonCamera.cs` | `Senken`, `Schulter`, Blickgrenzen (`GierGrenze`, `GierMitte`, `NickenMin`/`NickenMax`), `Wackeln`, `Schuetteln()`, `FovStoss()`, `Uebernommen` (Kugel-Kamera), `BlickSetzen()`. Gemeinsamer Ordner, **Felix Bescheid geben**. Alles steht auf neutral, solange niemand es setzt. |
+
+### Annahmen, bitte bestätigen
+
+1. **Keine Mixamo-Clips.** Hinlegen, Liegen, Robben und Aufstehen sind wie
+   die anderen Clips der Figur in Blender gerechnet
+   (`figur_bewegung.py`), passend zum Skelett. Hocken nutzt den
+   vorhandenen Duck-Clip. Wer Mixamo will: Clips unter denselben Namen
+   tauschen.
+2. **Touch-Knöpfe im Kampf-HUD.** Haltung, Schulter, Atem und Zoom liegen
+   wie FEUER, ZIELEN und LADEN im Kampf-HUD. Der Stash
+   „Touch-Steuerung 04.12.“ ist nicht angefasst. Kommt er zurück, müssen
+   die Knöpfe zusammengelegt werden.
+3. **Testgelände im Meer nördlich der Stadt.** Wenn Felix die Karte
+   dorthin erweitert, `RioTestgelaende.Ursprung` verschieben.
+4. **Material-Erkennung nach Namen.** Ohne `RioOberflaeche`-Komponente
+   wird das Material aus dem Namen geraten: Objekt, Physik-Material,
+   Material oder Rigidbody („auto“, „holz“, „glas“, „sand“ …). Sonst gilt
+   Stein. Für die Karte am besten die Komponente setzen.
+5. **Kugel-Kamera ist an.** Taste K schaltet sie aus und merkt sich das.
+6. **Einschießen auf 100 m.** Dahinter hält man höher; das Fernrohr hat
+   keine Absehen-Striche.
+
+### Offen
+
+* Test auf dem Handy: 60 FPS, Haptik, Touch-Knöpfe mit echten Fingern.
+* Im Liegen sieht man die Nachlade-Animation nicht, weil die
+  Waffen-Ebenen dort aus sind. Nachgeladen wird trotzdem.
+* Töne sind weiter aus Code gerechnet. Die vorhandenen WAVs klingen
+  minimal anders, weil der Generator neu lief.
+* Die Kugel-Kamera rechnet die Bahn vor. Bewegt sich das Ziel in der
+  Flugzeit, kann sie trotz Fehlschuss starten oder bei einem Treffer
+  fehlen.
+* `Treffbar` wartet auf NPCs, die schießen.
+* MG und Scharfschütze in der Pistolenhaltung, solange es keine
+  Langwaffen-Haltungen gibt (im Liegen halten die Liege-Clips die Waffe).
 
 ## Nicht im Repo
 

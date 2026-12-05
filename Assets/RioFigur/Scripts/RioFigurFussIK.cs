@@ -56,6 +56,12 @@ namespace Rio.Figur
         float _links, _linksV, _rechts, _rechtsV, _becken, _beckenV;
         readonly RaycastHit[] _treffer = new RaycastHit[6];
 
+        /// <summary>
+        /// Aus, etwa im Liegen: dort liegen die Fuesse nicht auf, sondern
+        /// mit den Zehen hinten. Setzt RioFigurHaltung.
+        /// </summary>
+        public bool Aus { get; set; }
+
         void Awake()
         {
             _animator = GetComponent<Animator>();
@@ -68,6 +74,16 @@ namespace Rio.Figur
         {
             if (ebene != 0 || !_animator.isHuman) return;
             float dt = Time.deltaTime;
+            if (Aus)
+            {
+                _gewicht = 0f;
+                _links = _rechts = _becken = 0f;
+                _animator.SetIKPositionWeight(AvatarIKGoal.LeftFoot, 0f);
+                _animator.SetIKPositionWeight(AvatarIKGoal.RightFoot, 0f);
+                _animator.SetIKRotationWeight(AvatarIKGoal.LeftFoot, 0f);
+                _animator.SetIKRotationWeight(AvatarIKGoal.RightFoot, 0f);
+                return;
+            }
 
             // In der Luft gibt es keinen Boden, auf den die Fuesse sollen
             bool fliegt = _figur != null && _figur.Fliegt;

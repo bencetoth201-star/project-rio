@@ -15,6 +15,18 @@ namespace Rio.Kampf
     /// | Gamepad | RT | LT | X (West) |
     /// | Touch | Feuer-Knopf | Zielen-Knopf (umschalten) | Nachladen-Knopf |
     ///
+    /// Dazu seit den Haltungen:
+    ///
+    /// | | Atem anhalten | Zoomstufe | Schulter |
+    /// |---|---|---|---|
+    /// | Maus/Tastatur | Shift (im Anschlag) | Mausrad (im Anschlag) | X |
+    /// | Gamepad | linker Stick druecken (im Anschlag) | Steuerkreuz hoch | rechter Stick druecken |
+    /// | Touch | Atem-Knopf halten | Zoom-Knopf | Schulter-Knopf |
+    ///
+    /// Kugel-Kamera an/aus: K (gemerkt). Die Haltung (C, Z, B,
+    /// Haltungs-Knopf) liest RioFigurHaltung selbst,
+    /// den Knopf aus <see cref="TouchHaltung"/>.
+    ///
     /// Wird je Bild einmal gelesen, beim ersten Zugriff. Keine Speicher-
     /// anforderung.
     /// </summary>
@@ -26,7 +38,14 @@ namespace Rio.Kampf
         /// <summary>Zielen-Knopf auf dem Schirm eingeschaltet (setzt das HUD).</summary>
         public static bool TouchZielen;
 
-        static bool _touchNachladen, _touchTipp;
+        /// <summary>Haltungs-Knopf auf dem Schirm gehalten (setzt das HUD).</summary>
+        public static bool TouchHaltung;
+
+        /// <summary>Atem-Knopf auf dem Schirm gehalten (setzt das HUD).</summary>
+        public static bool TouchAtem;
+
+        static bool _touchNachladen, _touchTipp, _touchZoom, _touchSchulter;
+        static bool _atem, _zoom, _schulter, _kugelKamera;
         static int _bild = -1;
         static bool _feuer, _feuerVorher, _nachladen, _zielen;
 
@@ -34,6 +53,8 @@ namespace Rio.Kampf
         static void Zuruecksetzen()
         {
             TouchFeuer = TouchZielen = _touchNachladen = _touchTipp = false;
+            TouchHaltung = TouchAtem = _touchZoom = _touchSchulter = false;
+            _atem = _zoom = _schulter = _kugelKamera = false;
             _bild = -1;
             _feuer = _feuerVorher = _nachladen = _zielen = false;
         }
@@ -46,6 +67,24 @@ namespace Rio.Kampf
 
         /// <summary>Nachladen-Knopf auf dem Schirm getippt.</summary>
         public static void TouchNachladenDruecken() => _touchNachladen = true;
+
+        /// <summary>Zoom-Knopf auf dem Schirm getippt.</summary>
+        public static void TouchZoomDruecken() => _touchZoom = true;
+
+        /// <summary>Schulter-Knopf auf dem Schirm getippt.</summary>
+        public static void TouchSchulterDruecken() => _touchSchulter = true;
+
+        /// <summary>Atem anhalten gehalten (nur im Anschlag sinnvoll).</summary>
+        public static bool Atem { get { Lesen(); return _atem; } }
+
+        /// <summary>Naechste Zoomstufe in diesem Bild verlangt.</summary>
+        public static bool ZoomWechsel { get { Lesen(); return _zoom; } }
+
+        /// <summary>Schulterwechsel in diesem Bild verlangt.</summary>
+        public static bool SchulterWechsel { get { Lesen(); return _schulter; } }
+
+        /// <summary>Kugel-Kamera an- oder abschalten, in diesem Bild verlangt.</summary>
+        public static bool KugelKameraSchalter { get { Lesen(); return _kugelKamera; } }
 
         /// <summary>Abzug bzw. Schlag gehalten.</summary>
         public static bool Feuer { get { Lesen(); return _feuer; } }
@@ -94,6 +133,26 @@ namespace Rio.Kampf
             if (tasten != null && tasten.rKey.wasPressedThisFrame) laden = true;
             if (pad != null && pad.buttonWest.wasPressedThisFrame) laden = true;
             _nachladen = laden;
+
+            bool atem = TouchAtem;
+            if (tasten != null && tasten.leftShiftKey.isPressed) atem = true;
+            if (pad != null && pad.leftStickButton.isPressed) atem = true;
+            _atem = atem;
+
+            bool zoom = _touchZoom;
+            _touchZoom = false;
+            if (maus != null && Cursor.lockState == CursorLockMode.Locked
+                && Mathf.Abs(maus.scroll.ReadValue().y) > 0.01f) zoom = true;
+            if (pad != null && pad.dpad.up.wasPressedThisFrame) zoom = true;
+            _zoom = zoom;
+
+            bool schulter = _touchSchulter;
+            _touchSchulter = false;
+            if (tasten != null && tasten.xKey.wasPressedThisFrame) schulter = true;
+            if (pad != null && pad.rightStickButton.wasPressedThisFrame) schulter = true;
+            _schulter = schulter;
+
+            _kugelKamera = tasten != null && tasten.kKey.wasPressedThisFrame;
 
             bool zielen = TouchZielen;
             if (pad != null && pad.leftTrigger.ReadValue() > 0.5f) zielen = true;

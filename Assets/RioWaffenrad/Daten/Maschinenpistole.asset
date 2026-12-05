@@ -30,7 +30,7 @@ MonoBehaviour:
   salve: 3
   reichweite: 80
   schussabstand: 0.075
-  streuung: 1.4
+  streuung: 1.2
   streuungHuefte: 2
   streuungZuwachs: 0.22
   streuungMax: 4
@@ -54,5 +54,31 @@ MonoBehaviour:
   trefferTon: {fileID: 0}
   muendungsfeuer: {fileID: 0}
   blitzGroesse: 0.15
+  tempoFaktor: 1
+  zweibein: 0
+  zweibeinRuhe: 0.35
+  zweibeinGrenze: 28
+  hitzeJeSchuss: 0
+  hitzeAbbau: 0.25
+  ueberhitztPause: 2.5
+  leuchtspurAlle: {x: 2, y: 3}
+  wackeln: 0
+  wackelTakt: 0.32
+  atemDauer: 3
+  atemNachher: 1.6
+  atemNachherStaerke: 2.2
+  atemRuhe: 0.06
+  zoomStufen: []
+  ballistik: 0
+  muendungsTempo: 850
+  einschiessen: 100
+  fallFaktor: 1
+  kugelKameraAb: 0
+  schuetteln: 0.06
+  fovStoss: 0.25
+  haptikMs: 9
+  haptikStaerke: 90
+  huelsen: 1
+  ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
   automatisch: 0
   platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt.

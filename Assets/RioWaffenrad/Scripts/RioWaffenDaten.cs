@@ -132,6 +132,78 @@ namespace Rio.Waffenrad
         [Tooltip("Groesse des eingebauten Muendungsfeuers in Metern.")]
         public float blitzGroesse = 0.17f;
 
+        [Header("Gewicht und Zweibein")]
+        [Tooltip("Lauftempo mit dieser Waffe in der Hand, als Anteil - auch ohne "
+               + "Anschlag. Ein Maschinengewehr traegt sich schwer. Im Liegen ohne Wirkung.")]
+        [Range(0.3f, 1f)]
+        public float tempoFaktor = 1f;
+        [Tooltip("Zweibein am Lauf: klappt im Liegen aus.")]
+        public bool zweibein;
+        [Tooltip("Mit ausgeklapptem Zweibein: Streuung und Rueckstoss als Anteil, "
+               + "zusaetzlich zur Haltung.")]
+        [Range(0.05f, 1f)]
+        public float zweibeinRuhe = 0.35f;
+        [Tooltip("Mit Zweibein darf die Kamera hoechstens so weit zur Seite, Grad.")]
+        public float zweibeinGrenze = 28f;
+
+        [Header("Hitze")]
+        [Tooltip("Hitze je Schuss, Anteil von 1. 0: wird nicht heiss.")]
+        public float hitzeJeSchuss;
+        [Tooltip("So viel Hitze geht je Sekunde weg, wenn nicht geschossen wird.")]
+        public float hitzeAbbau = 0.25f;
+        [Tooltip("Ueberhitzt: so lange geht nichts, Sekunden.")]
+        public float ueberhitztPause = 2.5f;
+
+        [Header("Leuchtspur")]
+        [Tooltip("Jede wievielte Kugel leuchtet, zufaellig zwischen x und y. 1 und 1: jede.")]
+        public Vector2Int leuchtspurAlle = new Vector2Int(1, 1);
+
+        [Header("Zielfernrohr")]
+        [Tooltip("Wackeln im Anschlag, stehend, in Grad. Hocken und Liegen "
+               + "weniger (RioHaltungsWerte). 0: wackelt nicht.")]
+        public float wackeln;
+        [Tooltip("Wie schnell es wackelt (je Sekunde).")]
+        public float wackelTakt = 0.32f;
+        [Tooltip("Atem anhalten: so lange ruhig, Sekunden.")]
+        public float atemDauer = 3f;
+        [Tooltip("Danach so lange staerker wackeln, Sekunden ...")]
+        public float atemNachher = 1.6f;
+        [Tooltip("... und um so viel staerker.")]
+        public float atemNachherStaerke = 2.2f;
+        [Tooltip("Ruhig beim Luftanhalten: Anteil des Wackelns.")]
+        [Range(0f, 1f)]
+        public float atemRuhe = 0.06f;
+        [Tooltip("Weitere Zoomstufen (Anteil des Sichtfelds) nach 'zoom'. Leer: nur eine.")]
+        public float[] zoomStufen;
+
+        [Header("Ballistik")]
+        [Tooltip("Die Kugel fliegt und faellt, statt im selben Bild zu treffen.")]
+        public bool ballistik;
+        [Tooltip("Muendungsgeschwindigkeit, m/s.")]
+        public float muendungsTempo = 850f;
+        [Tooltip("Eingeschossen auf so viele Meter: dort trifft die Kugel die Mitte des Fadenkreuzes.")]
+        public float einschiessen = 100f;
+        [Tooltip("Schwerkraft als Anteil der echten. Mehr: der Fall ist schon auf kurze Distanz zu sehen.")]
+        public float fallFaktor = 1f;
+        [Tooltip("Kugel-Kamera bei Kopfschuss oder Kill ab so vielen Metern. 0: nie.")]
+        public float kugelKameraAb;
+
+        [Header("Gefuehl")]
+        [Tooltip("Kamera-Schuetteln je Schuss, 0 bis 1.")]
+        [Range(0f, 1f)]
+        public float schuetteln = 0.12f;
+        [Tooltip("Sichtfeld weitet sich je Schuss um so viel Grad.")]
+        public float fovStoss = 0.5f;
+        [Tooltip("Vibration je Schuss, Millisekunden.")]
+        public int haptikMs = 14;
+        [Tooltip("Vibration je Schuss, Staerke 1 bis 255.")]
+        [Range(1, 255)]
+        public int haptikStaerke = 120;
+        [Tooltip("Huelsen fliegen aus.")]
+        public bool huelsen = true;
+        [Tooltip("Nachladen: Magazin raus, rein, Verschluss - als Anteil der Nachladedauer.")]
+        public Vector3 ladeTakt = new Vector3(0.25f, 0.55f, 0.78f);
+
         [Tooltip("Alt: Feuert, solange der Abzug gehalten wird. Ersetzt durch "
                + "den Feuermodus; wird beim Anlegen umgerechnet.")]
         [HideInInspector]
@@ -153,6 +225,14 @@ namespace Rio.Waffenrad
 
         /// <summary>Etwas, das schiesst und in der Hand liegt.</summary>
         public bool IstSchusswaffe => InDerHand && !IstNahkampf && HatMunition;
+
+        /// <summary>Wie viele Zoomstufen es gibt (mindestens 1).</summary>
+        public int ZoomAnzahl => 1 + (zoomStufen != null ? zoomStufen.Length : 0);
+
+        /// <summary>Sichtfeld-Anteil der Zoomstufe i (0 ist 'zoom').</summary>
+        public float Zoom(int i) =>
+            i <= 0 || zoomStufen == null || zoomStufen.Length == 0
+                ? zoom : zoomStufen[Mathf.Min(i - 1, zoomStufen.Length - 1)];
 
         /// <summary>Feuermodus, mit dem alten Schalter "automatisch" verrechnet.</summary>
         public RioFeuermodus Modus => automatisch && feuermodus == RioFeuermodus.Einzel

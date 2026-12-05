@@ -64,6 +64,17 @@ namespace Rio.Waffenrad.Editor
             public float blitz = 0.17f;
             // Modell ausserhalb von RioOnline (Prefab-Pfad) und eigenes Modell fuers Bild
             public string modellPfad, bildPfad;
+
+            // Haltungen, MG, Scharfschuetze, Spielgefuehl (Dezember)
+            public float tempo = 1f, zweibeinRuhe = 0.35f, zweibeinGrenze = 28f;
+            public bool zweibein, ballistik, huelsen = true;
+            public float hitze, hitzeAbbau = 0.25f, hitzePause = 2.5f;
+            public Vector2Int spur = new Vector2Int(1, 1);
+            public float wackeln;
+            public float[] zoomStufen;
+            public float mTempo = 850f, einschiessen = 100f, kugelKamera;
+            public float schuetteln = 0.12f, fovStoss = 0.5f;
+            public int haptikMs = 14, haptikStaerke = 120;
         }
 
         const string Klaenge = "Assets/RioKampf/Klaenge/";
@@ -72,64 +83,76 @@ namespace Rio.Waffenrad.Editor
         {
             new Vorlage { datei = "Faust", name = "Faust", klasse = RioWaffenKlasse.Nahkampf,
                 schaden = 8f, schwer = 22f, combo = 3, schlag = 0.3f, taumeln = 0.35f, nahReich = 1.25f,
-                ton = "Schwung", trefferTon = "Schlag",
+                ton = "Schwung", trefferTon = "Schlag", huelsen = false,
                 hinweis = "Schlaege ueber Hand-IK statt eigener Animation; keine Deckung. Bild von Hand gezeichnet." },
             new Vorlage { datei = "Messer", name = "Messer", klasse = RioWaffenKlasse.Nahkampf,
                 modellPfad = "Assets/RioKampf/Modelle/Messer.prefab", bildPfad = "Assets/RioKampf/Modelle/Messer_Bild.prefab",
                 modellPlatzhalter = true,
                 schaden = 34f, combo = 3, schlag = 0.34f, taumeln = 0.15f, nahReich = 1.45f,
-                ton = "Messer_Schwung", trefferTon = "Messer_Treffer",
+                ton = "Messer_Schwung", trefferTon = "Messer_Treffer", huelsen = false,
                 hinweis = "Modell aus Code gebaut. Hiebe und Stich ueber Hand-IK statt eigener Animation." },
             new Vorlage { datei = "Pistole", name = "Pistole", klasse = RioWaffenKlasse.Pistole,
                 figurTeil = FigurPistole, modell = "pistole", magazin = 12, reserveMax = 240, startMag = 12, startRes = 48,
                 schaden = 24f, huefte = 2.5f, zuwachs = 0.5f, zuwachsMax = 3f, rueck = new Vector2(0.4f, 1.8f),
                 abfallAb = 30f, abfallBis = 80f, abfallRest = 0.6f, ton = "Pistole",
+                schuetteln = 0.10f, fovStoss = 0.4f, haptikMs = 12, haptikStaerke = 110,
                 hinweis = "Bild aus dem Modell gerechnet." },
             new Vorlage { datei = "SchwerePistole", name = "Schwere Pistole", klasse = RioWaffenKlasse.Pistole,
                 modell = "pistole", groesse = 1.15f, modellPlatzhalter = true,
                 magazin = 7, reserveMax = 70, startMag = 7, startRes = 21, abstand = 0.4f, streuung = 0.5f, laden = 2.3f,
                 schaden = 45f, huefte = 3.5f, zuwachs = 1.2f, zuwachsMax = 4f, rueck = new Vector2(0.8f, 3.5f),
                 abfallAb = 30f, abfallBis = 80f, abfallRest = 0.6f, ton = "SchwerePistole", blitz = 0.22f,
+                schuetteln = 0.24f, fovStoss = 1.1f, haptikMs = 24, haptikStaerke = 210,
                 hinweis = "Modell ist die Pistole, 15 % groesser." },
             new Vorlage { datei = "Maschinenpistole", name = "Maschinenpistole", klasse = RioWaffenKlasse.SMG,
                 modell = "maschinenpistole", magazin = 30, reserveMax = 300, startMag = 30, startRes = 90,
                 reichweite = 80f, abstand = 0.075f, streuung = 1.2f, laden = 2f, auto = true,
                 schaden = 14f, modus = RioFeuermodus.Auto, huefte = 2f, zuwachs = 0.22f, zuwachsMax = 4f, laufen = 1.5f,
                 rueck = new Vector2(0.5f, 0.7f), abfallAb = 15f, abfallBis = 50f, abfallRest = 0.5f,
-                zoom = 0.85f, zielTempo = 0.85f, ton = "MP", blitz = 0.15f, hinweis = Haltung },
+                zoom = 0.85f, zielTempo = 0.85f, ton = "MP", blitz = 0.15f, hinweis = Haltung,
+                spur = new Vector2Int(2, 3), schuetteln = 0.06f, fovStoss = 0.25f, haptikMs = 9, haptikStaerke = 90 },
             new Vorlage { datei = "Sturmgewehr", name = "Sturmgewehr", klasse = RioWaffenKlasse.Gewehr,
                 modell = "sturmgewehr", magazin = 30, reserveMax = 300, startMag = 30, startRes = 90,
                 reichweite = 150f, abstand = 0.085f, streuung = 0.7f, laden = 2.4f, auto = true,
                 schaden = 22f, modus = RioFeuermodus.Salve, salve = 3, huefte = 3f, zuwachs = 0.35f, zuwachsMax = 3.5f,
                 rueck = new Vector2(0.4f, 1.1f), abfallAb = 40f, abfallBis = 120f, abfallRest = 0.6f,
-                zoom = 0.7f, zielTempo = 0.75f, ton = "Sturmgewehr", blitz = 0.2f, hinweis = Haltung },
+                zoom = 0.7f, zielTempo = 0.75f, ton = "Sturmgewehr", blitz = 0.2f, hinweis = Haltung,
+                spur = new Vector2Int(2, 3), schuetteln = 0.10f, fovStoss = 0.4f, haptikMs = 12, haptikStaerke = 140 },
             new Vorlage { datei = "PumpSchrotflinte", name = "Pump-Schrotflinte", klasse = RioWaffenKlasse.Schrotflinte,
                 modell = "pump_shotgun", magazin = 8, reserveMax = 64, startMag = 8, startRes = 24,
                 reichweite = 40f, abstand = 0.8f, streuung = 3.5f, laden = 3f,
                 schaden = 11f, pellets = 8, huefte = 1.4f, zuwachs = 0f, zuwachsMax = 0f, laufen = 0.8f,
                 rueck = new Vector2(1f, 5f), abfallAb = 8f, abfallBis = 25f, abfallRest = 0.15f,
                 zoom = 0.85f, zielTempo = 0.8f, ton = "Schrot", blitz = 0.3f,
+                schuetteln = 0.38f, fovStoss = 1.8f, haptikMs = 38, haptikStaerke = 235,
                 hinweis = Haltung + " Nachladen fuellt das ganze Magazin auf einmal." },
             new Vorlage { datei = "Scharfschuetzengewehr", name = "Scharfschützengewehr", klasse = RioWaffenKlasse.Scharfschuetze,
                 modell = "scharfschuetzengewehr", magazin = 5, reserveMax = 40, startMag = 5, startRes = 15,
-                reichweite = 300f, abstand = 1.2f, streuung = 0.05f, laden = 3.2f,
+                reichweite = 900f, abstand = 1.2f, streuung = 0.05f, laden = 3.2f,
                 schaden = 95f, huefte = 60f, zuwachs = 1.5f, zuwachsMax = 2f, laufen = 3f, rueck = new Vector2(0.5f, 6f),
-                zoom = 0.22f, fernrohr = true, zielTempo = 0.55f, ton = "Scharf", blitz = 0.25f,
+                zoom = 0.22f, zoomStufen = new[] { 0.09f }, fernrohr = true, zielTempo = 0.55f, ton = "Scharf", blitz = 0.25f,
+                wackeln = 0.8f, ballistik = true, mTempo = 820f, einschiessen = 100f, kugelKamera = 80f,
+                schuetteln = 0.30f, fovStoss = 1.2f, haptikMs = 70, haptikStaerke = 255,
                 hinweis = Haltung + " Zielfernrohr als Bild-Overlay." },
             new Vorlage { datei = "Granate", name = "Granate", klasse = RioWaffenKlasse.Wurfwaffe, besitz = false,
                 magazin = 1, reserveMax = 10,
                 hinweis = "Kein Modell, kein Wurf. Bild von Hand gezeichnet. Nicht im Startsatz, das Feld bleibt grau." },
-            new Vorlage { datei = "Maschinengewehr", name = "Maschinengewehr", klasse = RioWaffenKlasse.Spezial,
+            new Vorlage { datei = "Maschinengewehr", name = "Maschinengewehr", klasse = RioWaffenKlasse.Schwer,
                 modell = "maschinengewehr", magazin = 100, reserveMax = 500, startMag = 100, startRes = 200,
-                reichweite = 120f, abstand = 0.09f, streuung = 1.6f, laden = 4.5f, auto = true,
-                schaden = 18f, modus = RioFeuermodus.Auto, huefte = 2f, zuwachs = 0.15f, zuwachsMax = 5f, laufen = 2f,
-                rueck = new Vector2(0.7f, 0.9f), abfallAb = 40f, abfallBis = 110f, abfallRest = 0.6f,
-                zoom = 0.8f, zielTempo = 0.65f, ton = "MG", blitz = 0.22f, hinweis = Haltung },
+                reichweite = 160f, abstand = 0.075f, streuung = 1.5f, laden = 5.5f, auto = true,
+                schaden = 18f, modus = RioFeuermodus.Auto, huefte = 2.2f, zuwachs = 0.18f, zuwachsMax = 5f, laufen = 2.5f,
+                rueck = new Vector2(0.8f, 1.2f), abfallAb = 50f, abfallBis = 140f, abfallRest = 0.6f,
+                zoom = 0.8f, zielTempo = 0.6f, ton = "MG", blitz = 0.22f,
+                tempo = 0.72f, zweibein = true, zweibeinRuhe = 0.3f, zweibeinGrenze = 28f,
+                hitze = 0.0125f, hitzeAbbau = 0.22f, hitzePause = 2.5f, spur = new Vector2Int(3, 5),
+                schuetteln = 0.09f, fovStoss = 0.3f, haptikMs = 10, haptikStaerke = 170,
+                hinweis = Haltung + " Zweibein aus Code am Modell." },
             new Vorlage { datei = "Raketenwerfer", name = "Raketenwerfer", klasse = RioWaffenKlasse.Spezial,
                 modell = "raketenwerfer", magazin = 1, reserveMax = 10, startMag = 1, startRes = 4,
                 reichweite = 200f, abstand = 1.5f, streuung = 0.3f, laden = 3.5f,
                 schaden = 150f, huefte = 3f, zuwachs = 0f, zuwachsMax = 0f, rueck = new Vector2(1f, 8f),
-                zoom = 0.75f, zielTempo = 0.6f, ton = "Rakete", blitz = 0.4f,
+                zoom = 0.75f, zielTempo = 0.6f, ton = "Rakete", blitz = 0.4f, huelsen = false,
+                schuetteln = 0.55f, fovStoss = 2.5f, haptikMs = 60, haptikStaerke = 255,
                 hinweis = Haltung + " Schiesst einen Strahl statt einer Rakete, keine Explosion." },
         };
 
@@ -280,6 +303,33 @@ namespace Rio.Waffenrad.Editor
                 d.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(v.modellPfad);
             d.modellIstPlatzhalter = v.modellPlatzhalter;
             d.platzhalter = v.hinweis;
+
+            // Klasse aus der Vorlage: das MG ist im Dezember von Spezial nach
+            // Schwer gewandert, und die Datei soll das mitbekommen.
+            d.klasse = v.klasse;
+            d.reichweite = v.reichweite;
+            d.schussabstand = v.abstand;
+            d.streuung = v.streuung;
+            d.nachladedauer = v.laden;
+            d.tempoFaktor = v.tempo;
+            d.zweibein = v.zweibein;
+            d.zweibeinRuhe = v.zweibeinRuhe;
+            d.zweibeinGrenze = v.zweibeinGrenze;
+            d.hitzeJeSchuss = v.hitze;
+            d.hitzeAbbau = v.hitzeAbbau;
+            d.ueberhitztPause = v.hitzePause;
+            d.leuchtspurAlle = v.spur;
+            d.wackeln = v.wackeln;
+            d.zoomStufen = v.zoomStufen;
+            d.ballistik = v.ballistik;
+            d.muendungsTempo = v.mTempo;
+            d.einschiessen = v.einschiessen;
+            d.kugelKameraAb = v.kugelKamera;
+            d.schuetteln = v.schuetteln;
+            d.fovStoss = v.fovStoss;
+            d.haptikMs = v.haptikMs;
+            d.haptikStaerke = v.haptikStaerke;
+            d.huelsen = v.huelsen;
         }
 
         [MenuItem("Tools/Rio/Waffenrad/Griff und Bild fuer Auswahl rechnen")]

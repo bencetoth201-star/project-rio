@@ -25,6 +25,25 @@ namespace Rio.Kampf
         float LadeAnteil { get; }
         /// <summary>Streuung in Grad, fuer die Luecke im Fadenkreuz.</summary>
         float Streuung { get; }
+
+        // ---- Haltungen, MG, Scharfschuetze
+
+        RioHaltung Haltung { get; }
+        /// <summary>Wie leicht die Figur zu treffen ist, 1 im Stand - fuer spaeteren NPC-Beschuss.</summary>
+        float Treffbar { get; }
+        /// <summary>Wann das Aufstehen zuletzt am fehlenden Platz scheiterte (Time.time).</summary>
+        float KeinPlatzSeit { get; }
+        /// <summary>Hitze des Laufs, 0 bis 1. Nur Waffen mit Hitze, sonst 0.</summary>
+        float Hitze { get; }
+        bool HatHitze { get; }
+        bool Ueberhitzt { get; }
+        /// <summary>Luft zum Anhalten, 0 bis 1. Nur Waffen, die wackeln.</summary>
+        float Atem { get; }
+        bool HatAtem { get; }
+        bool AtemAn { get; }
+        /// <summary>Zoomstufe im Zielfernrohr, ab 0, und wie viele es gibt.</summary>
+        int ZoomStufe { get; }
+        int ZoomStufen { get; }
     }
 
     public static class RioKampfStatus

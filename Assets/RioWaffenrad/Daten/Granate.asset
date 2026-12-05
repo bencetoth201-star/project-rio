@@ -54,5 +54,31 @@ MonoBehaviour:
   trefferTon: {fileID: 0}
   muendungsfeuer: {fileID: 0}
   blitzGroesse: 0.17
+  tempoFaktor: 1
+  zweibein: 0
+  zweibeinRuhe: 0.35
+  zweibeinGrenze: 28
+  hitzeJeSchuss: 0
+  hitzeAbbau: 0.25
+  ueberhitztPause: 2.5
+  leuchtspurAlle: {x: 1, y: 1}
+  wackeln: 0
+  wackelTakt: 0.32
+  atemDauer: 3
+  atemNachher: 1.6
+  atemNachherStaerke: 2.2
+  atemRuhe: 0.06
+  zoomStufen: []
+  ballistik: 0
+  muendungsTempo: 850
+  einschiessen: 100
+  fallFaktor: 1
+  kugelKameraAb: 0
+  schuetteln: 0.12
+  fovStoss: 0.5
+  haptikMs: 14
+  haptikStaerke: 120
+  huelsen: 1
+  ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
   automatisch: 0
   platzhalter: Kein Modell, kein Wurf. Bild von Hand gezeichnet. Nicht im Startsatz, das Feld bleibt grau.

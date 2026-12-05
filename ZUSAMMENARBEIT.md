@@ -201,6 +201,28 @@ Was euch beiden gehört und wo es deshalb knallen kann:
 - `Assets/RioHaeuser/`, `Assets/RioStrassen/` — die Modelle. Binärdateien,
   siehe Regel 5.
 
+**Für Felix, Stand 05.12.:** Bence hat für Haltungen, Scharfschütze und
+Spielgefühl in `Assets/_Project/Scripts/Player/` etwas ergänzt. Es wurde
+nichts umgebaut, die Liste steht in `UEBERGABE.md` unter „Haltungen, MG,
+Scharfschütze, Spielgefühl“.
+
+- **`ThirdPersonCamera.cs`:** statische Werte, die die Kampf-Skripte
+  setzen, nämlich `Senken`, `Schulter`, die Blickgrenzen, `Wackeln`,
+  `Schuetteln()`, `FovStoss()` und `Uebernommen`. Dazu kommt
+  `BlickSetzen()`. Solange niemand sie setzt, steht alles auf neutral.
+- **`BlockCharacterController.cs`:** `HaltungExtern`, `HaltungSetzen()`,
+  `Liegt`, `BewegungGesperrt`, `proneSpeed`, `proneDrehen`, `StehHoehe`
+  und `WaffenTempoFaktor`. Ohne die Figur-Haltung läuft das Ducken wie
+  vorher.
+- **Testgelände (F9):** Es liegt auf einem Plateau im Meer nördlich der
+  Stadt, bei (0, 20, 2620), innerhalb der WorldBounds. Wenn die Karte
+  dorthin wächst, verschiebt Bence es. Die Stelle ist
+  `RioTestgelaende.Ursprung`.
+- **Treffer-Effekte je Material:** Sie raten das Material aus dem Namen,
+  zum Beispiel „metal“, „holz“, „glas“, „sand“. Sonst gilt Stein. Wer
+  Weltobjekte genauer haben will, hängt `Rio.Kampf.RioOberflaeche` an den
+  Collider.
+
 Noch frei und für beide offen: Fahrzeuge, HUD, Missionen, Gegner, Ton.
 
 ---

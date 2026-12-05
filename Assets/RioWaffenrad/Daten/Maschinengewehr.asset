@@ -15,7 +15,7 @@ MonoBehaviour:
   anzeigeName: Maschinengewehr
   icon: {fileID: 21300000, guid: d56e0a89db1e65640a1fe52b6397360f, type: 3}
   iconIstPlatzhalter: 1
-  klasse: 7
+  klasse: 8
   prefab: {fileID: -7228637237372797408, guid: e5a6a84aae5e59a4ba461ccbbafed971, type: 3}
   figurTeil: 
   griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
@@ -28,22 +28,22 @@ MonoBehaviour:
   schaden: 18
   feuermodus: 1
   salve: 3
-  reichweite: 120
-  schussabstand: 0.09
-  streuung: 1.8
-  streuungHuefte: 2
-  streuungZuwachs: 0.15
+  reichweite: 160
+  schussabstand: 0.075
+  streuung: 1.5
+  streuungHuefte: 2.2
+  streuungZuwachs: 0.18
   streuungMax: 5
-  streuungLaufen: 2
-  nachladedauer: 4.5
+  streuungLaufen: 2.5
+  nachladedauer: 5.5
   pellets: 1
-  abfallAb: 40
-  abfallBis: 110
+  abfallAb: 50
+  abfallBis: 140
   abfallRest: 0.6
-  rueckstoss: {x: 0.7, y: 0.9}
+  rueckstoss: {x: 0.8, y: 1.2}
   zoom: 0.8
   zielfernrohr: 0
-  zielTempo: 0.65
+  zielTempo: 0.6
   nahReichweite: 1.4
   combo: 3
   schlagdauer: 0.36
@@ -54,5 +54,31 @@ MonoBehaviour:
   trefferTon: {fileID: 0}
   muendungsfeuer: {fileID: 0}
   blitzGroesse: 0.22
+  tempoFaktor: 0.72
+  zweibein: 1
+  zweibeinRuhe: 0.3
+  zweibeinGrenze: 28
+  hitzeJeSchuss: 0.0125
+  hitzeAbbau: 0.22
+  ueberhitztPause: 2.5
+  leuchtspurAlle: {x: 3, y: 5}
+  wackeln: 0
+  wackelTakt: 0.32
+  atemDauer: 3
+  atemNachher: 1.6
+  atemNachherStaerke: 2.2
+  atemRuhe: 0.06
+  zoomStufen: []
+  ballistik: 0
+  muendungsTempo: 850
+  einschiessen: 100
+  fallFaktor: 1
+  kugelKameraAb: 0
+  schuetteln: 0.09
+  fovStoss: 0.3
+  haptikMs: 10
+  haptikStaerke: 170
+  huelsen: 1
+  ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
   automatisch: 0
-  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt.
+  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Zweibein aus Code am Modell.

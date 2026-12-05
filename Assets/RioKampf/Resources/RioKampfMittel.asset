@@ -26,5 +26,14 @@ MonoBehaviour:
   treffer: {fileID: 8300000, guid: 2bb61dcc209e5dc4dbd8af19e98e18de, type: 3}
   kopftreffer: {fileID: 8300000, guid: 86127c4cce669bb48afd385a16fffbe3, type: 3}
   ziehen: {fileID: 8300000, guid: 68d12c35ab079e4448f7d77935bdb72b, type: 3}
+  zischen: {fileID: 8300000, guid: 635ac831527a3c847876d97acbf1d686, type: 3}
+  kill: {fileID: 8300000, guid: 5361c9315858608489a133db4346453c, type: 3}
+  huelse: {fileID: 8300000, guid: 55c8a00372299944d97fe431d45618dd, type: 3}
+  magazinRaus: {fileID: 8300000, guid: a7ac9a5963b6e154ab4d8271a0e8e70c, type: 3}
+  magazinRein: {fileID: 8300000, guid: 13c4090ad3b1e1e4891a8c827274a863, type: 3}
+  verschluss: {fileID: 8300000, guid: d8d1d2913b14fd84c96cf1623d33d3a5, type: 3}
+  atemEin: {fileID: 8300000, guid: 28a9455f7c11b4b468e54c1c581e3a93, type: 3}
+  atemAus: {fileID: 8300000, guid: b2694bf972e8d6841977e861f580dace, type: 3}
+  zoomKlick: {fileID: 8300000, guid: 5daa0f267eb3d704aa10061eea76a711, type: 3}
   dummyModell: {fileID: 919132149155446097, guid: 3fb940e29c1fd3a4e9911117087fb1d5, type: 3}
   dummyAnimator: {fileID: 9100000, guid: f8861948f216871458afd53044b36ad3, type: 2}

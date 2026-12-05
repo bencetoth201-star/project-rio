@@ -27,9 +27,15 @@ namespace Rio.Figur
     /// Ein Schuss legt keinen Speicher an: Strahlen in ein festes Feld,
     /// Effekte und Toene aus Vorraeten. Die Werte setzt beim Waffenwechsel
     /// RioFigurWaffenwahl aus der Waffendatei.
+    ///
+    /// Ausnahme Scharfschuetzengewehr (RioWaffenDaten.ballistik): dort
+    /// fliegt die Kugel wirklich, mit Kugelfall und eingeschossen auf
+    /// RioWaffenDaten.einschiessen Meter (<see cref="RioGeschosse"/>).
+    /// Getroffen wird erst beim Einschlag; trifft die vorab gerechnete
+    /// Bahn einen Kopf oder toedlich, fliegt die Kugel-Kamera mit.
     /// </summary>
     [DisallowMultipleComponent]
-    public class RioFigurSchuss : MonoBehaviour
+    public class RioFigurSchuss : MonoBehaviour, IRioSchuetze
     {
         [Header("Waffe")]
         [Tooltip("Reichweite in Metern. Darueber hinaus trifft nichts mehr.")]
@@ -99,6 +105,11 @@ namespace Rio.Figur
             set { feuermodus = value ? RioFeuermodus.Auto : RioFeuermodus.Einzel; }
         }
 
+        [Tooltip("Die Waffendatei in der Hand. Daraus kommen Hitze, Leuchtspur, "
+               + "Zweibein, Wackeln, Ballistik und Gefuehl; die Werte oben setzt "
+               + "die Waffenwahl wie bisher einzeln.")]
+        public RioWaffenDaten daten;
+
         [Tooltip("Muendung eines Modells, das nicht Teil der Figur ist. Leer: "
                + "die eingebaute Pistole, Muendung aus ihrem Gitter.")]
         public Transform muendungExtern;
@@ -134,8 +145,27 @@ namespace Rio.Figur
             get
             {
                 float basis = _waffe != null && _waffe.Zielt ? streuung : streuung * streuungHuefte;
-                return basis + _bluete + LaufStreuung();
+                return (basis + _bluete + LaufStreuung()) * HaltungsFaktor(true) * ZweibeinFaktor;
             }
+        }
+
+        RioFigurHaltung _haltung;
+        bool _haltungGesucht;
+
+        /// <summary>
+        /// Streuung (true) oder Rueckstoss (false) als Anteil, je nach
+        /// Haltung: hocken weniger, liegen am wenigsten. Ohne
+        /// RioFigurHaltung 1.
+        /// </summary>
+        public float HaltungsFaktor(bool streu)
+        {
+            if (!_haltungGesucht)
+            {
+                _haltung = GetComponentInParent<RioFigurHaltung>();
+                _haltungGesucht = _haltung != null || Time.frameCount > 2;
+            }
+            if (_haltung == null) return 1f;
+            return streu ? _haltung.Streuung : _haltung.Rueckstoss;
         }
 
         /// <summary>Wie weit das Nachladen ist, 0 bis 1.</summary>
@@ -144,6 +174,17 @@ namespace Rio.Figur
 
         /// <summary>Nach jedem Schuss, fuer Anzeige und Figur.</summary>
         public event System.Action Geschossen;
+
+        /// <summary>Hitze des Laufs, 0 bis 1 (nur Waffen mit Hitze).</summary>
+        public float Hitze { get; private set; }
+
+        /// <summary>Ueberhitzt: kurze Pause, in der nichts geht.</summary>
+        public bool Ueberhitzt => Time.time < _ueberhitztBis;
+
+        /// <summary>Zweibein steht (RioFigurZweibein): weniger Streuung und Rueckstoss.</summary>
+        public bool ZweibeinAusgeklappt { get; set; }
+
+        float ZweibeinFaktor => ZweibeinAusgeklappt && daten != null && daten.zweibein ? daten.zweibeinRuhe : 1f;
 
         RioFigurWaffe _waffe;
         Animator _animator;
@@ -171,6 +212,14 @@ namespace Rio.Figur
         int _salveRest;
         float _puffer = -99f;
         float _autoLadenAb = -1f;
+        float _ueberhitztBis = -99f;
+        int _bisSpur;
+
+        // Gefuehl: Licht am Muendungsfeuer, Rauch nach Dauerfeuer, Nachlade-Takt
+        Light _licht;
+        int _serie;
+        float _rauchBis = -99f, _rauchNaechster, _rauchStaerke;
+        int _ladeSchritt = 3;
 
         // Ein Feld fuer alle Strahlen: RaycastAll legte bei jedem Schuss
         // ein neues an und sortierte mit einem Delegaten.
@@ -300,14 +349,26 @@ namespace Rio.Figur
                 Verbergen();
             if (_eigenerBlitz != null && _eigenerBlitz.activeSelf && Time.time > _blitzBis)
                 _eigenerBlitz.SetActive(false);
+            if (_licht != null && _licht.enabled && Time.time > _blitzBis + 0.015f)
+                _licht.enabled = false;
+            Rauchen();
 
             // Der Zuwachs baut sich ab, sobald eine Weile nicht geschossen wird
             if (Time.time - _letzterSchuss > 0.12f)
                 _bluete = Mathf.MoveTowards(_bluete, 0f, streuungAbbau * Time.deltaTime);
 
+            // Hitze geht weg, sobald nicht geschossen wird
+            if (Hitze > 0f && Time.time - _letzterSchuss > 0.15f)
+                Hitze = Mathf.MoveTowards(Hitze, 0f,
+                    (daten != null ? daten.hitzeAbbau : 0.25f) * Time.deltaTime);
+
             if (_waffe == null || !_waffe.Gezogen) { _salveRest = 0; return; }
 
-            if (Laedt) return;
+            if (Laedt)
+            {
+                LadeKlaenge();
+                return;
+            }
             if (!_nachgefuellt)
             {
                 int fehlt = magazin - Schuesse;
@@ -410,6 +471,7 @@ namespace Rio.Figur
             if (!Muendung(out wo, out egal)) return;
 
             if (eigen) _eigenerBlitz.transform.position = wo;
+            if (_licht != null && _licht.enabled) _licht.transform.position = wo;
             if (_blitz == null || !_blitz.activeSelf) return;
             _blitz.transform.position = wo;
             if (_spur != null && _spur.enabled) _spur.SetPosition(0, wo);
@@ -419,6 +481,7 @@ namespace Rio.Figur
         public bool Schiessen()
         {
             if (Time.time < _naechsterSchuss) return false;
+            if (Ueberhitzt) return false;
             if (Schuesse <= 0)
             {
                 if (Reserve == 0)
@@ -460,37 +523,83 @@ namespace Rio.Figur
             Vector3 ziel = von + vorn * reichweite;
             bool jemand = false;
             int kugeln = Mathf.Max(1, pellets);
+            bool fliegt = daten != null && daten.ballistik;
+            bool spur = SpurJetzt();
+            // Eingeschossen: der Lauf zeigt so viel hoeher, dass die fallende
+            // Kugel auf daten.einschiessen Meter wieder die Visierlinie kreuzt
+            float hoch = fliegt
+                ? RioGeschosse.Einschiessen(daten.muendungsTempo, daten.fallFaktor, daten.einschiessen) : 0f;
             for (int k = 0; k < kugeln; k++)
             {
                 // Gleichmaessig im Kreis, nicht im Quadrat
                 Vector2 kreis = Random.insideUnitCircle * weite;
-                Vector3 richtung = blick * (Quaternion.Euler(-kreis.y, kreis.x, 0f) * Vector3.forward);
+                Vector3 richtung = blick * (Quaternion.Euler(-kreis.y - hoch, kreis.x, 0f) * Vector3.forward);
+
+                if (fliegt)
+                {
+                    // Kein Strahl: die Kugel fliegt, getroffen wird beim Einschlag
+                    int nummer = RioGeschosse.Abfeuern(this, von, richtung, daten.muendungsTempo,
+                                                       daten.fallFaktor, reichweite, spur);
+                    if (k == 0) KugelKamera(nummer, von, richtung);
+                    continue;
+                }
 
                 Vector3 ende = von + richtung * reichweite;
                 if (Strahl(von, richtung, out var hit))
                 {
                     ende = hit.point;
                     LetzterTreffer = Time.time;
-                    jemand |= Treffen(hit, richtung);
+                    jemand |= Treffen(hit, richtung, hit.distance);
                 }
                 if (k == 0) ziel = ende;
             }
             LetztesZiel = ziel;
 
             _bluete = Mathf.Min(_bluete + streuungZuwachs, streuungMax);
+            // Serie zaehlen: nach Dauerfeuer raucht der Lauf
+            _serie = Time.time - _letzterSchuss < schussabstand * 2.5f + 0.1f ? _serie + 1 : 1;
             _letzterSchuss = Time.time;
+
+            // Hitze: bei 1 ueberhitzt der Lauf und braucht eine Pause
+            if (daten != null && daten.hitzeJeSchuss > 0f)
+            {
+                Hitze = Mathf.Min(1f, Hitze + daten.hitzeJeSchuss);
+                if (Hitze >= 1f)
+                {
+                    _ueberhitztBis = Time.time + daten.ueberhitztPause;
+                    _salveRest = 0;
+                    var mittel = RioKampfMittel.Da;
+                    if (mittel != null) RioKlang.Spielen(mittel.zischen, transform.position + Vector3.up * 1.2f, 0.8f);
+                    RioHaptik.Stoss(120, 90);
+                }
+            }
             if (Schuesse <= 0 && Reserve != 0) _autoLadenAb = Time.time + 0.25f;
 
-            // Rueckstoss: im Anschlag etwas weniger, weil die Waffe an der Schulter liegt
-            float ruhig = _waffe != null && _waffe.Zielt ? 0.75f : 1f;
+            // Rueckstoss: im Anschlag etwas weniger, weil die Waffe an der Schulter liegt;
+            // hockend und liegend weniger (RioHaltungsWerte)
+            float ruhig = (_waffe != null && _waffe.Zielt ? 0.75f : 1f) * HaltungsFaktor(false) * ZweibeinFaktor;
             Rio.Player.ThirdPersonCamera.Rueckstoss(rueckstoss.y * ruhig,
                                                    Random.Range(-1f, 1f) * rueckstoss.x * ruhig);
 
-            Zeigen(ziel);
+            Zeigen(ziel, spur && !fliegt);
             Vector3 mund;
             if (!Muendung(out mund, out _)) mund = transform.position + Vector3.up * 1.4f;
             RioKlang.Spielen(ton, mund, lautstaerke);
-            RioHaptik.Kurz(schaden * kugeln >= 60f ? 22 : 10);
+            HuelseAuswerfen();
+            // Schwere Einzelschuesse (Scharfschuetze, Schrot) qualmen kurz
+            if (daten != null && daten.schuetteln >= 0.3f)
+            {
+                _rauchBis = Mathf.Max(_rauchBis, Time.time + 0.45f);
+                _rauchStaerke = Mathf.Max(_rauchStaerke, 0.5f);
+            }
+            if (daten != null)
+            {
+                // Gefuehl je Waffe: Schuetteln, Sichtfeld-Stoss, Vibration
+                Rio.Player.ThirdPersonCamera.Schuetteln(daten.schuetteln * ruhig);
+                Rio.Player.ThirdPersonCamera.FovStoss(daten.fovStoss * ruhig);
+                RioHaptik.Stoss(daten.haptikMs, daten.haptikStaerke);
+            }
+            else RioHaptik.Kurz(schaden * kugeln >= 60f ? 22 : 10);
             Geschossen?.Invoke();
             return true;
         }
@@ -517,12 +626,18 @@ namespace Rio.Figur
             return da;
         }
 
-        /// <summary>Schaden austeilen und Einschlag zeigen. Ob jemand getroffen wurde.</summary>
-        bool Treffen(in RaycastHit hit, Vector3 richtung)
+        /// <summary>Schadensabfall auf Distanz, als Anteil.</summary>
+        float Abfall(float weg) =>
+            abfallAb > 0f && abfallBis > abfallAb
+                ? Mathf.Lerp(1f, abfallRest, Mathf.InverseLerp(abfallAb, abfallBis, weg)) : 1f;
+
+        /// <summary>
+        /// Schaden austeilen und Einschlag zeigen. Ob jemand getroffen wurde.
+        /// weg: geflogene Strecke, fuer den Abfall.
+        /// </summary>
+        bool Treffen(in RaycastHit hit, Vector3 richtung, float weg)
         {
-            float faktor = 1f;
-            if (abfallAb > 0f && abfallBis > abfallAb)
-                faktor = Mathf.Lerp(1f, abfallRest, Mathf.InverseLerp(abfallAb, abfallBis, hit.distance));
+            float faktor = Abfall(weg);
 
             if (RioKampfRegeln.Finden(hit.collider, out var ziel, out _))
             {
@@ -540,12 +655,41 @@ namespace Rio.Figur
                     };
                     RioKampfRegeln.Austeilen(hit.collider, ref t);
                 }
-                RioTrefferEffekte.Koerper(hit.point, hit.normal, 0.8f);
+                RioTrefferEffekte.Koerper(hit.point, hit.normal, Mathf.Clamp(schaden * faktor / 40f, 0.6f, 1.6f));
                 return true;
             }
-            // Loecher nur in Festem; was sich bewegt, nimmt sie nicht mit
-            RioTrefferEffekte.Einschlag(hit.point, hit.normal, hit.rigidbody == null);
+            // Loecher nur in Festem; was sich bewegt, nimmt sie nicht mit.
+            // Effekt je Material (Stein, Metall, Holz, Erde, Glas)
+            RioTrefferEffekte.Einschlag(hit.point, hit.normal, hit.rigidbody == null,
+                                        RioOberflaeche.Von(hit.collider));
             return false;
+        }
+
+        // ------------------------------------------------ fliegende Kugeln
+
+        Transform IRioSchuetze.Wurzel => this != null ? _wurzel : null;
+
+        void IRioSchuetze.Eingeschlagen(in RaycastHit hit, Vector3 richtung, float weg)
+        {
+            if (this == null) return;   // Figur weg, Kugel war noch unterwegs
+            LetzterTreffer = Time.time;
+            Treffen(in hit, richtung, weg);
+        }
+
+        /// <summary>
+        /// Rechnet die Bahn vorab: Kopfschuss oder Kill auf Distanz? Dann
+        /// fliegt die Kugel-Kamera mit (wenn sie darf).
+        /// </summary>
+        void KugelKamera(int nummer, Vector3 von, Vector3 richtung)
+        {
+            if (nummer <= 0 || daten.kugelKameraAb <= 0f || !RioKugelKamera.Moeglich) return;
+            if (!RioGeschosse.Bahn(von, richtung, daten.muendungsTempo, daten.fallFaktor, reichweite,
+                                   _wurzel, out var hit, out float weg)) return;
+            if (weg < daten.kugelKameraAb) return;
+            if (!RioKampfRegeln.Finden(hit.collider, out var ziel, out var zone) || !ziel.Lebt) return;
+            bool kopf = zone == RioZone.Kopf;
+            bool kill = ziel is RioLeben l && schaden * Abfall(weg) * RioKampfRegeln.Faktor(zone) >= l.Leben;
+            if (kopf || kill) RioKugelKamera.Versuchen(nummer, weg / Mathf.Max(1f, daten.muendungsTempo));
         }
 
         /// <summary>Nachladen anstossen.</summary>
@@ -555,23 +699,103 @@ namespace Rio.Figur
             _ladenBis = Time.time + nachladedauer;
             _nachgefuellt = false;
             _salveRest = 0;
+            _ladeSchritt = 0;
             if (_animator != null) _animator.SetTrigger("Nachladen");
+            // Die Klaenge kommen im Takt (LadeKlaenge); fehlen sie, der alte Ton
             var mittel = RioKampfMittel.Da;
-            if (mittel != null) RioKlang.Spielen(mittel.nachladen, transform.position + Vector3.up * 1.2f, 0.7f);
+            if (mittel != null && mittel.magazinRaus == null)
+                RioKlang.Spielen(mittel.nachladen, transform.position + Vector3.up * 1.2f, 0.7f);
+        }
+
+        /// <summary>
+        /// Magazin raus, Magazin rein, Verschluss - zu den Anteilen der
+        /// Nachladezeit aus RioWaffenDaten.ladeTakt, passend zur Animation.
+        /// </summary>
+        void LadeKlaenge()
+        {
+            if (_ladeSchritt > 2) return;
+            var m = RioKampfMittel.Da;
+            if (m == null || m.magazinRaus == null) { _ladeSchritt = 3; return; }
+            Vector3 takt = daten != null ? daten.ladeTakt : new Vector3(0.25f, 0.55f, 0.78f);
+            if (LadeAnteil < takt[_ladeSchritt]) return;
+            var ton = _ladeSchritt == 0 ? m.magazinRaus : _ladeSchritt == 1 ? m.magazinRein : m.verschluss;
+            RioKlang.Spielen(ton, transform.position + Vector3.up * 1.2f, 0.6f);
+            _ladeSchritt++;
+        }
+
+        /// <summary>Rauch an der Muendung: nach einer Serie, beim Ueberhitzen, nach schweren Schuessen.</summary>
+        void Rauchen()
+        {
+            float pause = Mathf.Max(0.15f, schussabstand * 2.5f);
+            if (_serie > 0 && Time.time - _letzterSchuss > pause)
+            {
+                float viel = Mathf.Max(Hitze, _serie / 25f);
+                if (_serie >= 6 || Hitze > 0.35f)
+                {
+                    _rauchBis = Mathf.Max(_rauchBis, Time.time + Mathf.Lerp(0.8f, 2.2f, Mathf.Clamp01(viel)));
+                    _rauchStaerke = Mathf.Clamp01(viel);
+                }
+                _serie = 0;
+            }
+            if (Ueberhitzt)
+            {
+                _rauchBis = Mathf.Max(_rauchBis, Time.time + 0.4f);
+                _rauchStaerke = 1f;
+            }
+            if (Time.time >= _rauchBis)
+            {
+                _rauchStaerke = 0f;
+                return;
+            }
+            if (Time.time < _rauchNaechster) return;
+            _rauchNaechster = Time.time + 0.07f;
+            if (Muendung(out var wo, out var vorn)) RioTrefferEffekte.Rauch(wo, vorn, _rauchStaerke);
+        }
+
+        /// <summary>Huelse aus dem Auswurf, rechts an der Waffe, zur Seite und nach oben.</summary>
+        void HuelseAuswerfen()
+        {
+            if (daten == null || !daten.huelsen) return;
+            if (!Muendung(out var mund, out var vorn)) return;
+            var k = daten.klasse;
+            bool schrot = k == RioWaffenKlasse.Schrotflinte;
+            bool lang = k == RioWaffenKlasse.Scharfschuetze || k == RioWaffenKlasse.Schwer || k == RioWaffenKlasse.Gewehr;
+            float laenge = schrot ? 0.065f : (lang ? 0.05f : 0.022f);
+            float zurueck = k == RioWaffenKlasse.Pistole ? 0.1f : (k == RioWaffenKlasse.SMG ? 0.2f : 0.34f);
+            Vector3 rechts = _wurzel.right;
+            Vector3 wo = mund - vorn * zurueck + Vector3.up * 0.03f;
+            Vector3 tempo = rechts * Random.Range(1.6f, 2.4f) + Vector3.up * Random.Range(1.2f, 2f)
+                          - vorn * Random.Range(0.1f, 0.5f);
+            if (_cc != null) tempo += _cc.velocity;
+            RioHuelsen.Auswerfen(wo, tempo, laenge, schrot, _wurzel);
         }
 
         // ------------------------------------------------------ zeigen
-        void Zeigen(Vector3 ziel)
+        /// <summary>Leuchtspur nur jede n-te Kugel (MG: 3 bis 5). Zaehlt mit.</summary>
+        bool SpurJetzt()
+        {
+            if (--_bisSpur > 0) return false;
+            var alle = daten != null ? daten.leuchtspurAlle : new Vector2Int(1, 1);
+            _bisSpur = Random.Range(Mathf.Max(1, alle.x), Mathf.Max(1, alle.y) + 1);
+            return true;
+        }
+
+        void Zeigen(Vector3 ziel, bool mitSpur)
         {
             Vector3 wo, egal;
             if (!Muendung(out wo, out egal)) return;
 
             if (_spur == null) SpurBauen();
-            _spur.SetPosition(0, wo);
-            _spur.SetPosition(1, ziel);
-            _spur.enabled = true;
+            if (mitSpur)
+            {
+                _spur.SetPosition(0, wo);
+                _spur.SetPosition(1, ziel);
+                _spur.enabled = true;
+            }
+            else _spur.enabled = false;
 
             _blitzBis = Time.time + blitzdauer;
+            Aufblitzen(wo);
             if (muendungsfeuer != null)
             {
                 // Eigenes Muendungsfeuer der Waffe: einmal anlegen, dann nur zeigen
@@ -606,6 +830,31 @@ namespace Rio.Figur
                         * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             }
             _blitzBis = Time.time + blitzdauer;
+        }
+
+        /// <summary>
+        /// Licht am Muendungsfeuer: ein Punktlicht, das fuer die Dauer des
+        /// Blitzes die Umgebung anstrahlt. Eins je Figur, nicht je Schuss;
+        /// auf Effektstufe Niedrig keins.
+        /// </summary>
+        void Aufblitzen(Vector3 wo)
+        {
+            if (RioGefuehlWerte.Stufe == RioEffektStufe.Niedrig) return;
+            if (_licht == null)
+            {
+                var go = new GameObject("RioMuendungslicht");
+                go.transform.SetParent(transform, false);
+                _licht = go.AddComponent<Light>();
+                _licht.type = LightType.Point;
+                _licht.shadows = LightShadows.None;
+                _licht.color = feuerfarbe;
+                _licht.enabled = false;
+            }
+            float gross = Mathf.Clamp(blitzGroesse / 0.17f, 0.7f, 2.2f);
+            _licht.range = 5f + 2.5f * gross;
+            _licht.intensity = Random.Range(2.2f, 3.2f) * gross;
+            _licht.transform.position = wo;
+            _licht.enabled = true;
         }
 
         void Verbergen()

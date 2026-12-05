@@ -82,6 +82,13 @@ namespace Rio.Figur
         /// <summary>Gezogen oder weggesteckt, egal ob per Taste oder von aussen.</summary>
         public event System.Action<bool> GezogenGeaendert;
 
+        /// <summary>
+        /// Faktor auf beide Waffenebenen. Im Liegen 0: die Haltungen der
+        /// Ebenen sind fuer einen aufrechten Oberkoerper gerechnet, die
+        /// Liege-Clips halten die Waffe selbst. Setzt RioFigurHaltung.
+        /// </summary>
+        public float EbenenFaktor { get; set; } = 1f;
+
         bool _eigeneTeile = true;
 
         const string ParamZielen = "Zielen";
@@ -174,7 +181,7 @@ namespace Rio.Figur
             // Fehler.
             float ziel = Gezogen ? 1f : 0f;
             _gewicht = Mathf.MoveTowards(_gewicht, ziel, ebeneTempo * Time.deltaTime);
-            if (_ebene >= 0) animator.SetLayerWeight(_ebene, _gewicht);
+            if (_ebene >= 0) animator.SetLayerWeight(_ebene, _gewicht * EbenenFaktor);
 
             LinkerArm();
         }
@@ -215,7 +222,7 @@ namespace Rio.Figur
             // zusammen ausblenden, nicht der linke Arm allein stehen
             // bleiben.
             animator.SetLayerWeight(_ebeneLinks,
-                                    Mathf.Min(_gewichtLinks, _gewicht));
+                                    Mathf.Min(_gewichtLinks, _gewicht) * EbenenFaktor);
         }
 
         /// <summary>

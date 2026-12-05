@@ -23,8 +23,19 @@ namespace Rio.Player
         /// </summary>
         public static float ZielTempoFaktor = 1f;
 
+        /// <summary>
+        /// Lauftempo mit der Waffe in der Hand als Anteil, auch ohne
+        /// Anschlag - ein Maschinengewehr traegt sich schwer. Gesetzt von
+        /// der Waffenwahl (Bence, Haltungen und MG, Dezember).
+        /// </summary>
+        public static float WaffenTempoFaktor = 1f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ZielTempoZuruecksetzen() => ZielTempoFaktor = 1f;
+        static void ZielTempoZuruecksetzen()
+        {
+            ZielTempoFaktor = 1f;
+            WaffenTempoFaktor = 1f;
+        }
 
         [Header("Tempo")]
         // Abgestimmt, nicht gewaehlt. Weicht der Schub vom Tempo der
@@ -102,6 +113,28 @@ namespace Rio.Player
         /// </summary>
         public bool SchrittAbwarten { get; set; }
 
+        // ---- Haltungen (Bence, Dezember). Nur dazugekommen, nichts von
+        // oben geaendert: ohne RioFigurHaltung laeuft alles wie vorher.
+
+        /// <summary>
+        /// Die Haltung fuehrt jemand anderes (RioFigurHaltung): C und die
+        /// B-Taste ducken dann nicht mehr hier, sondern dort - mit Hinlegen
+        /// und der Pruefung, ob ueber dem Kopf Platz ist.
+        /// </summary>
+        public bool HaltungExtern { get; set; }
+
+        /// <summary>Bauchlage: robben statt gehen, kein Sprint, kein Sprung.</summary>
+        public bool Liegt { get; private set; }
+
+        /// <summary>Solange gesetzt, steht die Figur still (Hinlegen, Aufstehen).</summary>
+        public bool BewegungGesperrt { get; set; }
+
+        [Header("Liegen (gesetzt von RioFigurHaltung)")]
+        [Tooltip("Robben, m/s. Gehoert zum Clip Robben.")]
+        public float proneSpeed = 0.55f;
+        [Tooltip("So viele Grad je Sekunde dreht sich die Figur im Liegen hoechstens.")]
+        public float proneDrehen = 55f;
+
         CharacterController _controller;
         BlockCharacterRig _rig;
         Rio.Figur.RioFigurWaffe _waffe;
@@ -157,7 +190,24 @@ namespace Rio.Player
             // beim Ausweichen das Fadenkreuz mit und verliert sein Ziel.
             // Ohne Waffe bleibt es beim Drehen in die Laufrichtung.
             bool zielt = _waffe != null && _waffe.Zielt;
-            if (zielt && cameraTransform != null)
+            if (Liegt || BewegungGesperrt)
+            {
+                // Im Liegen dreht der Koerper langsam: im Anschlag zur
+                // Kamera, sonst in die Kriechrichtung. Beim Hinlegen und
+                // Aufstehen gar nicht.
+                float soll = transform.eulerAngles.y;
+                if (!BewegungGesperrt)
+                {
+                    if (zielt && cameraTransform != null)
+                        soll = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+                    else if (move.sqrMagnitude > 0.0001f)
+                        soll = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
+                }
+                float angle = Mathf.MoveTowardsAngle(transform.eulerAngles.y, soll, proneDrehen * dt);
+                transform.rotation = Quaternion.Euler(0f, angle, 0f);
+                _turnVelocity = 0f;
+            }
+            else if (zielt && cameraTransform != null)
             {
                 float blick = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
                 float angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, blick,
@@ -180,12 +230,12 @@ namespace Rio.Player
             if (_controller.isGrounded && _verticalSpeed < 0f)
                 _verticalSpeed = -2f;
 
-            if (JumpPressed() && _controller.isGrounded)
+            if (JumpPressed() && _controller.isGrounded && !Liegt && !BewegungGesperrt)
                 _verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
             _verticalSpeed += gravity * dt;
 
-            if (CrouchPressed()) Ducken(!Geduckt);
+            if (!HaltungExtern && CrouchPressed()) Ducken(!Geduckt);
 
             // Im Anschlag wird nicht gesprintet. Das ist keine Regel um
             // der Regel willen: die Beine kommen weiter aus der
@@ -196,6 +246,17 @@ namespace Rio.Player
                         : (SprintHeld() && !zielt) ? sprintSpeed : walkSpeed;
             // Im Anschlag langsamer, je nach Waffe (Scharfschuetze am meisten)
             if (zielt) speed *= ZielTempoFaktor;
+            // Haltungen: robben nur vorwaerts, im Anschlag liegend gar
+            // nicht; schwere Waffen bremsen im Stehen und Hocken.
+            if (Liegt) speed = zielt ? 0f : proneSpeed;
+            else speed *= WaffenTempoFaktor;
+            if (BewegungGesperrt) speed = 0f;
+            if (Liegt && move.sqrMagnitude > 0.0001f)
+            {
+                // Vorwaerts, wohin der Koerper zeigt; erst drehen, dann kriechen
+                move = transform.forward * Mathf.Clamp01(Vector3.Dot(transform.forward, move.normalized))
+                     * move.magnitude;
+            }
 
             // Die Richtung folgt der Eingabe sofort, das Tempo nicht.
             // Mit einem halb gedrueckten Stick ist das Ziel entsprechend
@@ -323,6 +384,31 @@ namespace Rio.Player
             // halber Hoehe ueber dem Fusspunkt.
             _controller.center = new Vector3(_stehMitte.x, h * 0.5f, _stehMitte.z);
         }
+
+        /// <summary>
+        /// Haltung von aussen setzen (RioFigurHaltung): Kollider auf
+        /// <paramref name="hoehe"/> Meter, Fuesse bleiben am Boden. Liegend
+        /// heisst robben und nicht springen. Prueft keinen Platz - das
+        /// macht, wer ruft.
+        /// </summary>
+        public void HaltungSetzen(bool geduckt, bool liegt, float hoehe)
+        {
+            if (_stehHoehe <= 0f)
+            {
+                _stehHoehe = _controller.height;
+                _stehMitte = _controller.center;
+            }
+            Geduckt = geduckt;
+            Liegt = liegt;
+            // Nie flacher als eine Kugel: sonst ragt die Kapsel unter die
+            // Fuesse, und die Figur schwebt.
+            float h = Mathf.Max(hoehe, _controller.radius * 2f + 0.02f);
+            _controller.height = h;
+            _controller.center = new Vector3(_stehMitte.x, h * 0.5f, _stehMitte.z);
+        }
+
+        /// <summary>Hoehe des Kolliders im Stand, in Metern.</summary>
+        public float StehHoehe => _stehHoehe > 0f ? _stehHoehe : _controller.height;
 
         static bool CrouchPressed()
         {
