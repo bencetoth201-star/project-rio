@@ -187,7 +187,7 @@ Nicht mehr nur ein Vorschlag — so läuft es inzwischen:
 | Wer | Gebiet | Ordner |
 |---|---|---|
 | **Felix** | Welt, Gelände, Straßen, Viertel, Häuserplaner | `Assets/_Project/Editor/World/` |
-| **Bence** | Spielfigur, Animationen, Waffen | `Assets/RioFigur/`, `Tools/blender/` |
+| **Bence** | Spielfigur, Animationen, Waffen, Waffenrad, Kampf | `Assets/RioFigur/`, `Assets/RioWaffenrad/`, `Assets/RioKampf/`, `Tools/blender/` |
 
 Diese beiden Ordner berühren sich nicht. Deshalb könnt ihr parallel
 arbeiten, ohne euch abzusprechen.

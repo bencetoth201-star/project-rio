@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23cad9069ca33594f867b8baef31d90c, type: 3}
+  m_Name: RioWaffenStart
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenSatz
+  faust: {fileID: 11400000, guid: d7410c37f3996cf4b86343acf4431244, type: 2}
+  waffen:
+  - waffe: {fileID: 11400000, guid: 44419f08caef11945a93c4bfc0af9cee, type: 2}
+    magazin: 12
+    reserve: 48
+  - waffe: {fileID: 11400000, guid: 0b82da1bd92a4ff44a4a1133b21acc35, type: 2}
+    magazin: 7
+    reserve: 21
+  - waffe: {fileID: 11400000, guid: 7232df31d0005e94f9c15cbd9eecbd7e, type: 2}
+    magazin: 30
+    reserve: 90
+  - waffe: {fileID: 11400000, guid: 00664611bd3b3614d8283b10b4ff7498, type: 2}
+    magazin: 30
+    reserve: 90
+  - waffe: {fileID: 11400000, guid: d6b11354d4d6ee447a9a97a67b3eb5c0, type: 2}
+    magazin: 8
+    reserve: 24
+  - waffe: {fileID: 11400000, guid: caf0613b314a9e449ac44c7abfc32e4e, type: 2}
+    magazin: 5
+    reserve: 15
+  - waffe: {fileID: 11400000, guid: 41909430f3a069144ac13c77d1a85630, type: 2}
+    magazin: 100
+    reserve: 200
+  - waffe: {fileID: 11400000, guid: a01d4581aa6fa0543b3b484b51334bbb, type: 2}
+    magazin: 1
+    reserve: 4
+  - waffe: {fileID: 11400000, guid: 846bd1bfc389ca345b5b1d75de7a1309, type: 2}
+    magazin: 0
+    reserve: 0
+  nochNichtImBesitz:
+  - {fileID: 11400000, guid: 1b0212ea9a1f1a646af2d0989eeb23be, type: 2}

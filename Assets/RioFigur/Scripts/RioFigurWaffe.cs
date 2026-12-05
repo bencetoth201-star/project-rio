@@ -58,6 +58,32 @@ namespace Rio.Figur
         /// </summary>
         public bool ZielenExtern { get; set; }
 
+        /// <summary>
+        /// Kein Anschlag, solange das gesetzt ist - etwa beim offenen
+        /// Waffenrad, wo Q zum Blaettern dient und sonst die Waffe hoebe.
+        /// Wer es setzt, nimmt es auch wieder zurueck.
+        /// </summary>
+        public bool ZielenGesperrt { get; set; }
+
+        /// <summary>
+        /// Ob mit dem Ziehen die eingebaute Pistole der Figur erscheint.
+        ///
+        /// Das Waffenrad legt andere Waffen als eigenes Modell in die Hand
+        /// (RioFigurWaffenwahl). Haltung und Ebenen bleiben dieselben, nur
+        /// die Pistole muss dann unsichtbar bleiben. Ohne Waffenrad steht
+        /// das immer auf true, und alles ist wie vorher.
+        /// </summary>
+        public bool EigeneTeileZeigen
+        {
+            get { return _eigeneTeile; }
+            set { _eigeneTeile = value; Zeigen(Gezogen); }
+        }
+
+        /// <summary>Gezogen oder weggesteckt, egal ob per Taste oder von aussen.</summary>
+        public event System.Action<bool> GezogenGeaendert;
+
+        bool _eigeneTeile = true;
+
         const string ParamZielen = "Zielen";
 
         int _ebene = -1;
@@ -134,7 +160,7 @@ namespace Rio.Figur
 
             if (ZiehenGedrueckt()) Ziehen(!Gezogen);
 
-            Zielt = Gezogen && (ZielenGehalten() || ZielenExtern);
+            Zielt = Gezogen && !ZielenGesperrt && (ZielenGehalten() || ZielenExtern);
 
             // Das Nachladen loest RioFigurSchuss aus, nicht dieses
             // Skript: dort steht, wie viel im Magazin ist, und ein
@@ -242,15 +268,17 @@ namespace Rio.Figur
         /// <summary>Waffe in die Hand oder weg.</summary>
         public void Ziehen(bool an)
         {
+            bool vorher = Gezogen;
             Gezogen = an;
             Zeigen(an);
             if (!an && animator != null) animator.SetBool(ParamZielen, false);
+            if (vorher != an) GezogenGeaendert?.Invoke(an);
         }
 
         void Zeigen(bool an)
         {
             foreach (var go in _teile)
-                if (go != null) go.SetActive(an);
+                if (go != null) go.SetActive(an && _eigeneTeile);
         }
 
         static bool ZiehenGedrueckt()

@@ -16,6 +16,16 @@ namespace Rio.Player
     [RequireComponent(typeof(CharacterController))]
     public class BlockCharacterController : MonoBehaviour
     {
+        /// <summary>
+        /// Lauftempo im Anschlag als Anteil, gesetzt von der Waffe in der
+        /// Hand. Unter 1 mischt der Laufbaum Schlendern und Gehen, die
+        /// Fuesse bleiben also stehen.
+        /// </summary>
+        public static float ZielTempoFaktor = 1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ZielTempoZuruecksetzen() => ZielTempoFaktor = 1f;
+
         [Header("Tempo")]
         // Abgestimmt, nicht gewaehlt. Weicht der Schub vom Tempo der
         // Animation ab, rutschen die Fuesse ueber den Boden - bei
@@ -184,6 +194,8 @@ namespace Rio.Player
             // dem Gehzyklus, den die Beine dann spielen.
             float speed = Geduckt ? crouchSpeed
                         : (SprintHeld() && !zielt) ? sprintSpeed : walkSpeed;
+            // Im Anschlag langsamer, je nach Waffe (Scharfschuetze am meisten)
+            if (zielt) speed *= ZielTempoFaktor;
 
             // Die Richtung folgt der Eingabe sofort, das Tempo nicht.
             // Mit einem halb gedrueckten Stick ist das Ziel entsprechend

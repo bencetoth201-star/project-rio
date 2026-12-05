@@ -1,3 +1,5 @@
+using Rio.Kampf;
+using Rio.Waffenrad;
 using UnityEngine;
 
 namespace Rio.Figur
@@ -17,6 +19,14 @@ namespace Rio.Figur
     /// Ein Strahl aus der Muendung ginge woanders hin, weil die Waffe
     /// neben der Kamera liegt - man traefe dann nicht, wohin man zielt.
     /// Zu sehen ist der Schuss trotzdem von der Muendung aus.
+    ///
+    /// Seit dem Kampfsystem: Schaden ueber <see cref="RioKampfRegeln"/>
+    /// mit Trefferzonen, Einzel-, Dauer- und Salvenfeuer, Schrot mit
+    /// Abfall auf Distanz, Streuung, die im Dauerfeuer und Laufen waechst,
+    /// Rueckstoss als Kamera-Ruck, Einschlag-Effekte, Ton und Haptik.
+    /// Ein Schuss legt keinen Speicher an: Strahlen in ein festes Feld,
+    /// Effekte und Toene aus Vorraeten. Die Werte setzt beim Waffenwechsel
+    /// RioFigurWaffenwahl aus der Waffendatei.
     /// </summary>
     [DisallowMultipleComponent]
     public class RioFigurSchuss : MonoBehaviour
@@ -46,8 +56,68 @@ namespace Rio.Figur
 
         public Color feuerfarbe = new Color(1f, 0.82f, 0.35f, 1f);
 
+        [Header("Schaden")]
+        [Tooltip("Schaden je Treffer am Koerper (je Kugel bei Schrot).")]
+        public float schaden = 25f;
+
+        public RioFeuermodus feuermodus = RioFeuermodus.Einzel;
+
+        [Tooltip("Schuss je Salve.")]
+        public int salve = 3;
+
+        [Tooltip("Kugeln je Schuss. Mehr als 1: Schrot.")]
+        public int pellets = 1;
+
+        [Tooltip("Ab hier (m) nimmt der Schaden ab. 0: kein Abfall.")]
+        public float abfallAb;
+        public float abfallBis;
+        [Range(0f, 1f)] public float abfallRest = 1f;
+
+        [Header("Streuung im Gebrauch")]
+        [Tooltip("Grad je Schuss dazu.")]
+        public float streuungZuwachs = 0.4f;
+        public float streuungMax = 3f;
+        [Tooltip("Grad dazu im Gehen.")]
+        public float streuungLaufen = 1.2f;
+        [Tooltip("So schnell baut sich der Zuwachs ab, Grad je Sekunde.")]
+        public float streuungAbbau = 7f;
+
+        [Header("Rueckstoss und Ton")]
+        [Tooltip("x zur Seite (zufaellig), y nach oben, in Grad.")]
+        public Vector2 rueckstoss = new Vector2(0.4f, 1.6f);
+        public AudioClip ton;
+        [Range(0f, 1f)] public float lautstaerke = 0.8f;
+        [Tooltip("Groesse des Muendungsfeuers in Metern.")]
+        public float blitzGroesse = 0.17f;
+        [Tooltip("Eigenes Muendungsfeuer. Leer: das eingebaute Viereck.")]
+        public GameObject muendungsfeuer;
+
+        /// <summary>Alter Schalter: Dauerfeuer ja/nein.</summary>
+        public bool automatisch
+        {
+            get { return feuermodus == RioFeuermodus.Auto; }
+            set { feuermodus = value ? RioFeuermodus.Auto : RioFeuermodus.Einzel; }
+        }
+
+        [Tooltip("Muendung eines Modells, das nicht Teil der Figur ist. Leer: "
+               + "die eingebaute Pistole, Muendung aus ihrem Gitter.")]
+        public Transform muendungExtern;
+
         /// <summary>Was gerade im Magazin ist.</summary>
         public int Schuesse { get; private set; }
+
+        /// <summary>
+        /// Schuss in Reserve. -1 heisst unbegrenzt - so war es vor dem
+        /// Waffenrad, und so bleibt es, solange niemand eine Zahl setzt.
+        /// Nachladen nimmt aus der Reserve; ist sie leer, geht es nicht.
+        /// </summary>
+        public int Reserve { get; set; } = -1;
+
+        /// <summary>
+        /// Abzug und Nachladetaste sperren, etwa solange das Waffenrad
+        /// offen ist - dort ist die Maus zum Waehlen da.
+        /// </summary>
+        public bool AbzugGesperrt { get; set; }
 
         /// <summary>Ob gerade nachgeladen wird.</summary>
         public bool Laedt { get { return Time.time < _ladenBis; } }
@@ -57,6 +127,23 @@ namespace Rio.Figur
 
         /// <summary>Wohin der letzte Schuss ging. Nur zum Ansehen.</summary>
         public Vector3 LetztesZiel { get; private set; }
+
+        /// <summary>Wie weit es gerade streut, in Grad - fuers Fadenkreuz.</summary>
+        public float AktuelleStreuung
+        {
+            get
+            {
+                float basis = _waffe != null && _waffe.Zielt ? streuung : streuung * streuungHuefte;
+                return basis + _bluete + LaufStreuung();
+            }
+        }
+
+        /// <summary>Wie weit das Nachladen ist, 0 bis 1.</summary>
+        public float LadeAnteil =>
+            Laedt ? 1f - (_ladenBis - Time.time) / Mathf.Max(0.01f, nachladedauer) : 0f;
+
+        /// <summary>Nach jedem Schuss, fuer Anzeige und Figur.</summary>
+        public event System.Action Geschossen;
 
         RioFigurWaffe _waffe;
         Animator _animator;
@@ -76,12 +163,25 @@ namespace Rio.Figur
 
         GameObject _blitz;
         LineRenderer _spur;
+        GameObject _eigenerBlitz, _eigenerBlitzVon;
+
+        CharacterController _cc;
+        float _bluete;
+        float _letzterSchuss = -99f;
+        int _salveRest;
+        float _puffer = -99f;
+        float _autoLadenAb = -1f;
+
+        // Ein Feld fuer alle Strahlen: RaycastAll legte bei jedem Schuss
+        // ein neues an und sortierte mit einem Delegaten.
+        readonly RaycastHit[] _treffer = new RaycastHit[24];
 
         void Awake()
         {
             _waffe = GetComponent<RioFigurWaffe>();
             _animator = GetComponent<Animator>();
             _wurzel = transform.root;
+            _cc = GetComponentInParent<CharacterController>();
             Schuesse = magazin;
             LetzterTreffer = -99f;
             if (_animator != null)
@@ -93,6 +193,12 @@ namespace Rio.Figur
         {
             wo = Vector3.zero;
             richtung = Vector3.forward;
+            if (muendungExtern != null)
+            {
+                wo = muendungExtern.position;
+                richtung = _wurzel != null ? _wurzel.forward : muendungExtern.forward;
+                return true;
+            }
             if (_hand == null) return false;
             if (!_gemessen && !Messen()) return false;
             wo = _hand.TransformPoint(_muendungLokal);
@@ -192,14 +298,97 @@ namespace Rio.Figur
         {
             if (_blitz != null && _blitz.activeSelf && Time.time > _blitzBis)
                 Verbergen();
+            if (_eigenerBlitz != null && _eigenerBlitz.activeSelf && Time.time > _blitzBis)
+                _eigenerBlitz.SetActive(false);
 
-            if (_waffe == null || !_waffe.Gezogen) return;
+            // Der Zuwachs baut sich ab, sobald eine Weile nicht geschossen wird
+            if (Time.time - _letzterSchuss > 0.12f)
+                _bluete = Mathf.MoveTowards(_bluete, 0f, streuungAbbau * Time.deltaTime);
+
+            if (_waffe == null || !_waffe.Gezogen) { _salveRest = 0; return; }
 
             if (Laedt) return;
-            if (!_nachgefuellt) { Schuesse = magazin; _nachgefuellt = true; }
+            if (!_nachgefuellt)
+            {
+                int fehlt = magazin - Schuesse;
+                if (Reserve >= 0)
+                {
+                    fehlt = Mathf.Min(fehlt, Reserve);
+                    Reserve -= fehlt;
+                }
+                Schuesse += Mathf.Max(0, fehlt);
+                _nachgefuellt = true;
+            }
 
-            if (NachladenGedrueckt()) Nachladen();
-            if (AbzugGedrueckt()) Schiessen();
+            if (AbzugGesperrt) { _salveRest = 0; _puffer = -99f; return; }
+
+            // Leer geschossen: kurz danach von selbst nachladen
+            if (_autoLadenAb > 0f && Time.time >= _autoLadenAb)
+            {
+                _autoLadenAb = -1f;
+                if (Schuesse <= 0) Nachladen();
+            }
+            if (RioKampfEingabe.Nachladen) Nachladen();
+
+            // Eine laufende Salve geht zu Ende, egal was der Finger macht
+            if (_salveRest > 0)
+            {
+                if (Time.time >= _naechsterSchuss)
+                {
+                    if (Schiessen()) _salveRest--;
+                    else _salveRest = 0;
+                    if (_salveRest == 0)
+                        _naechsterSchuss = Time.time + Mathf.Max(schussabstand * 3f, 0.25f);
+                }
+                return;
+            }
+
+            // Ein Druck kurz vor Ende der Pause geht nicht verloren
+            if (RioKampfEingabe.FeuerGedrueckt) _puffer = Time.time + 0.15f;
+            bool gedrueckt = Time.time <= _puffer;
+
+            switch (feuermodus)
+            {
+                case RioFeuermodus.Auto:
+                    if (RioKampfEingabe.Feuer || gedrueckt)
+                        if (Schiessen()) _puffer = -99f;
+                    break;
+                case RioFeuermodus.Salve:
+                    if (gedrueckt && Time.time >= _naechsterSchuss && Schiessen())
+                    {
+                        _puffer = -99f;
+                        _salveRest = Mathf.Max(0, salve - 1);
+                    }
+                    break;
+                default:
+                    if (gedrueckt && Time.time >= _naechsterSchuss)
+                    {
+                        Schiessen();
+                        _puffer = -99f;
+                    }
+                    break;
+            }
+        }
+
+        float LaufStreuung()
+        {
+            if (_cc == null) return 0f;
+            Vector3 v = _cc.velocity;
+            v.y = 0f;
+            return streuungLaufen * Mathf.Clamp(v.magnitude / 1.7f, 0f, 1.5f);
+        }
+
+        /// <summary>Magazin von aussen setzen, beim Waffenwechsel.</summary>
+        public void MagazinSetzen(int schuesse)
+        {
+            Schuesse = Mathf.Clamp(schuesse, 0, magazin);
+        }
+
+        /// <summary>Laufendes Nachladen abbrechen, ohne aufzufuellen.</summary>
+        public void NachladenAbbrechen()
+        {
+            _ladenBis = -99f;
+            _nachgefuellt = true;
         }
 
         /// <summary>
@@ -214,67 +403,161 @@ namespace Rio.Figur
         /// </summary>
         void LateUpdate()
         {
-            if (_blitz == null || !_blitz.activeSelf) return;
+            bool eigen = _eigenerBlitz != null && _eigenerBlitz.activeSelf;
+            if ((_blitz == null || !_blitz.activeSelf) && !eigen) return;
 
             Vector3 wo, egal;
             if (!Muendung(out wo, out egal)) return;
 
+            if (eigen) _eigenerBlitz.transform.position = wo;
+            if (_blitz == null || !_blitz.activeSelf) return;
             _blitz.transform.position = wo;
             if (_spur != null && _spur.enabled) _spur.SetPosition(0, wo);
         }
 
-        /// <summary>Einen Schuss, wenn einer drin ist.</summary>
-        public void Schiessen()
+        /// <summary>Einen Schuss, wenn einer drin ist. Ob geschossen wurde.</summary>
+        public bool Schiessen()
         {
-            if (Time.time < _naechsterSchuss) return;
-            if (Schuesse <= 0) { Nachladen(); return; }
+            if (Time.time < _naechsterSchuss) return false;
+            if (Schuesse <= 0)
+            {
+                if (Reserve == 0)
+                {
+                    _naechsterSchuss = Time.time + 0.3f;
+                    var mittel = RioKampfMittel.Da;
+                    if (mittel != null) RioKlang.Spielen(mittel.leer, transform.position + Vector3.up, 0.6f);
+                }
+                else Nachladen();
+                return false;
+            }
 
             _naechsterSchuss = Time.time + schussabstand;
             Schuesse--;
             if (_animator != null) _animator.SetTrigger("Schiessen");
 
             var kamera = Camera.main;
-            Vector3 von, richtung;
+            Vector3 von, vorn;
+            Quaternion blick;
             if (kamera != null)
             {
                 von = kamera.transform.position;
-                richtung = kamera.transform.forward;
-            }
-            else if (!Muendung(out von, out richtung))
-            {
-                return;
-            }
+                vorn = kamera.transform.forward;
+                blick = kamera.transform.rotation;
 
-            float weite = _waffe.Zielt ? streuung : streuung * streuungHuefte;
-            richtung = Quaternion.Euler(Random.Range(-weite, weite),
-                                        Random.Range(-weite, weite), 0f) * richtung;
-
-            Vector3 ziel = von + richtung * reichweite;
-            var treffer = Physics.RaycastAll(von, richtung, reichweite, ~0,
-                                             QueryTriggerInteraction.Ignore);
-            System.Array.Sort(treffer,
-                              delegate (RaycastHit a, RaycastHit b)
-                              { return a.distance.CompareTo(b.distance); });
-            for (int i = 0; i < treffer.Length; i++)
+                // Der Strahl beginnt auf Hoehe der Figur, nicht an der
+                // Kamera. Sonst traefe er, was zwischen Kamera und Figur
+                // steht - einen Dummy hinter dem eigenen Ruecken.
+                float vor = Vector3.Dot(_wurzel.position + Vector3.up * 1.4f - von, vorn);
+                if (vor > 0f) von += vorn * vor;
+            }
+            else if (Muendung(out von, out vorn))
             {
-                // Durch die eigene Schulter schiesst niemand.
-                if (treffer[i].collider.transform.IsChildOf(_wurzel)) continue;
-                ziel = treffer[i].point;
-                LetzterTreffer = Time.time;
-                break;
+                blick = Quaternion.LookRotation(vorn);
+            }
+            else return false;
+
+            float weite = AktuelleStreuung;
+            Vector3 ziel = von + vorn * reichweite;
+            bool jemand = false;
+            int kugeln = Mathf.Max(1, pellets);
+            for (int k = 0; k < kugeln; k++)
+            {
+                // Gleichmaessig im Kreis, nicht im Quadrat
+                Vector2 kreis = Random.insideUnitCircle * weite;
+                Vector3 richtung = blick * (Quaternion.Euler(-kreis.y, kreis.x, 0f) * Vector3.forward);
+
+                Vector3 ende = von + richtung * reichweite;
+                if (Strahl(von, richtung, out var hit))
+                {
+                    ende = hit.point;
+                    LetzterTreffer = Time.time;
+                    jemand |= Treffen(hit, richtung);
+                }
+                if (k == 0) ziel = ende;
             }
             LetztesZiel = ziel;
 
+            _bluete = Mathf.Min(_bluete + streuungZuwachs, streuungMax);
+            _letzterSchuss = Time.time;
+            if (Schuesse <= 0 && Reserve != 0) _autoLadenAb = Time.time + 0.25f;
+
+            // Rueckstoss: im Anschlag etwas weniger, weil die Waffe an der Schulter liegt
+            float ruhig = _waffe != null && _waffe.Zielt ? 0.75f : 1f;
+            Rio.Player.ThirdPersonCamera.Rueckstoss(rueckstoss.y * ruhig,
+                                                   Random.Range(-1f, 1f) * rueckstoss.x * ruhig);
+
             Zeigen(ziel);
+            Vector3 mund;
+            if (!Muendung(out mund, out _)) mund = transform.position + Vector3.up * 1.4f;
+            RioKlang.Spielen(ton, mund, lautstaerke);
+            RioHaptik.Kurz(schaden * kugeln >= 60f ? 22 : 10);
+            Geschossen?.Invoke();
+            return true;
+        }
+
+        /// <summary>Naechster Treffer entlang des Strahls, ohne die eigene Figur.</summary>
+        bool Strahl(Vector3 von, Vector3 richtung, out RaycastHit naechster)
+        {
+            naechster = default;
+            int n = Physics.RaycastNonAlloc(von, richtung, _treffer, reichweite, ~0,
+                                            QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            bool da = false;
+            for (int i = 0; i < n; i++)
+            {
+                // Durch die eigene Schulter schiesst niemand.
+                if (_treffer[i].collider.transform.IsChildOf(_wurzel)) continue;
+                if (_treffer[i].distance < best)
+                {
+                    best = _treffer[i].distance;
+                    naechster = _treffer[i];
+                    da = true;
+                }
+            }
+            return da;
+        }
+
+        /// <summary>Schaden austeilen und Einschlag zeigen. Ob jemand getroffen wurde.</summary>
+        bool Treffen(in RaycastHit hit, Vector3 richtung)
+        {
+            float faktor = 1f;
+            if (abfallAb > 0f && abfallBis > abfallAb)
+                faktor = Mathf.Lerp(1f, abfallRest, Mathf.InverseLerp(abfallAb, abfallBis, hit.distance));
+
+            if (RioKampfRegeln.Finden(hit.collider, out var ziel, out _))
+            {
+                if (ziel.Lebt)
+                {
+                    var t = new RioTreffer
+                    {
+                        schaden = schaden * faktor,
+                        art = RioTrefferArt.Schuss,
+                        punkt = hit.point,
+                        normale = hit.normal,
+                        richtung = richtung,
+                        taumeln = 0.12f,
+                        quelle = _wurzel.gameObject,
+                    };
+                    RioKampfRegeln.Austeilen(hit.collider, ref t);
+                }
+                RioTrefferEffekte.Koerper(hit.point, hit.normal, 0.8f);
+                return true;
+            }
+            // Loecher nur in Festem; was sich bewegt, nimmt sie nicht mit
+            RioTrefferEffekte.Einschlag(hit.point, hit.normal, hit.rigidbody == null);
+            return false;
         }
 
         /// <summary>Nachladen anstossen.</summary>
         public void Nachladen()
         {
-            if (Laedt || Schuesse >= magazin) return;
+            if (Laedt || Schuesse >= magazin || Reserve == 0) return;
             _ladenBis = Time.time + nachladedauer;
             _nachgefuellt = false;
+            _salveRest = 0;
             if (_animator != null) _animator.SetTrigger("Nachladen");
+            var mittel = RioKampfMittel.Da;
+            if (mittel != null) RioKlang.Spielen(mittel.nachladen, transform.position + Vector3.up * 1.2f, 0.7f);
         }
 
         // ------------------------------------------------------ zeigen
@@ -288,9 +571,26 @@ namespace Rio.Figur
             _spur.SetPosition(1, ziel);
             _spur.enabled = true;
 
+            _blitzBis = Time.time + blitzdauer;
+            if (muendungsfeuer != null)
+            {
+                // Eigenes Muendungsfeuer der Waffe: einmal anlegen, dann nur zeigen
+                if (_eigenerBlitzVon != muendungsfeuer)
+                {
+                    if (_eigenerBlitz != null) Destroy(_eigenerBlitz);
+                    _eigenerBlitz = Instantiate(muendungsfeuer);
+                    _eigenerBlitzVon = muendungsfeuer;
+                }
+                _eigenerBlitz.transform.SetPositionAndRotation(wo, Quaternion.LookRotation(ziel - wo));
+                _eigenerBlitz.SetActive(false);
+                _eigenerBlitz.SetActive(true);
+                return;
+            }
+
             if (_blitz == null) BlitzBauen();
             _blitz.SetActive(true);
             _blitz.transform.position = wo;
+            _blitz.transform.localScale = new Vector3(blitzGroesse, blitzGroesse, 1f);
 
             // Zur Kamera gedreht, nicht in Schussrichtung. Ein Blitz,
             // der entlang des Laufs steht, ist von der Seite ein
@@ -355,29 +655,5 @@ namespace Rio.Figur
             _spur.enabled = false;
         }
 
-        // ------------------------------------------------------ Tasten
-        static bool AbzugGedrueckt()
-        {
-            // Nicht schiessen, solange der Zeiger frei ist: der erste
-            // Klick ins Fenster faengt ihn wieder ein und soll nicht
-            // zugleich einen Schuss ausloesen.
-            if (Cursor.lockState != CursorLockMode.Locked) return false;
-#if ENABLE_INPUT_SYSTEM
-            var maus = UnityEngine.InputSystem.Mouse.current;
-            return maus != null && maus.leftButton.wasPressedThisFrame;
-#else
-            return Input.GetMouseButtonDown(0);
-#endif
-        }
-
-        static bool NachladenGedrueckt()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var t = UnityEngine.InputSystem.Keyboard.current;
-            return t != null && t.rKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.R);
-#endif
-        }
     }
 }

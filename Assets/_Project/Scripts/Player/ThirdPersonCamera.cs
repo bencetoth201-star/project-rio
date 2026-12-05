@@ -20,6 +20,70 @@ namespace Rio.Player
     /// </summary>
     public class ThirdPersonCamera : MonoBehaviour
     {
+        /// <summary>
+        /// Maus und rechter Stick drehen die Kamera nicht, solange das
+        /// gesetzt ist - etwa beim offenen Waffenrad, wo beide zum Waehlen
+        /// gebraucht werden. Wer es setzt, nimmt es auch wieder zurueck.
+        /// </summary>
+        public static bool BlickGesperrt;
+
+        /// <summary>
+        /// Sichtfeld im Anschlag als Anteil des normalen (Zoom). Setzt die
+        /// Waffe; 1 heisst kein Zoom, 0,25 ist ein Zielfernrohr.
+        /// </summary>
+        public static float ZielFovFaktor = 1f;
+
+        /// <summary>
+        /// Zielhilfe: Faktor auf die Empfindlichkeit (unter 1 bremst das
+        /// Fadenkreuz am Gegner) und ein leichter Zug zum Ziel, Grad je
+        /// Sekunde (x gieren, y nicken). Setzt RioZielhilfe.
+        /// </summary>
+        public static float Verlangsamung = 1f;
+        public static Vector2 Zug;
+
+        /// <summary>
+        /// Schusswaffe gezogen, aber nicht im Anschlag: die Kamera rueckt
+        /// ein Stueck an die Schulter. Sonst liegt das Fadenkreuz in der
+        /// Bildmitte genau auf dem Hinterkopf der Figur, und man sieht
+        /// nicht, worauf man aus der Huefte schiesst. Setzt die Waffenwahl.
+        /// </summary>
+        public static bool Bereit;
+
+        // Rueckstoss: Ziel des Rucks und der Ruck selbst, in Grad (x seitlich, y hoch)
+        static Vector2 _stossZiel, _stoss;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Zuruecksetzen()
+        {
+            BlickGesperrt = false;
+            ZielFovFaktor = 1f;
+            Verlangsamung = 1f;
+            Zug = Vector2.zero;
+            Bereit = false;
+            _stossZiel = _stoss = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Rueckstoss eines Schusses: die Kamera ruckt hoch und zur Seite
+        /// und stellt sich weich wieder zurueck. Der Schuss geht dorthin,
+        /// wohin die Kamera schaut - im Dauerfeuer klettert man also, wenn
+        /// man nicht gegenhaelt.
+        /// </summary>
+        public static void Rueckstoss(float hoch, float seite)
+        {
+            _stossZiel.x += seite;
+            _stossZiel.y = Mathf.Min(_stossZiel.y + hoch, 9f);
+        }
+
+        [Header("Rueckstoss")]
+        [Tooltip("Wie schnell der Ruck kommt (je Sekunde).")]
+        public float stossTempo = 38f;
+        [Tooltip("Wie schnell er sich zurueckstellt (je Sekunde).")]
+        public float stossErholung = 7f;
+
+        float _fovNormal = -1f;
+        Camera _kamera;
+
         [Header("Ziel")]
         public Transform target;
         public Vector3 targetOffset = new Vector3(0f, 1.45f, 0f);
@@ -52,6 +116,14 @@ namespace Rio.Player
         [Tooltip("Sekunden fuer das Heranrucken und zurueck.")]
         public float zielBlende = 0.16f;
 
+        [Tooltip("Mit gezogener Schusswaffe: so weit (0 bis 1) rueckt die "
+               + "Kamera schon ohne Anschlag zur Schulter. Nur Lage und "
+               + "Abstand, kein Zoom.")]
+        [Range(0f, 1f)] public float bereitAnteil = 0.6f;
+
+        [Tooltip("Sekunden fuer das Ruecken zur Schulter beim Ziehen.")]
+        public float bereitBlende = 0.3f;
+
         [Tooltip("Blickgrenze nach oben im Anschlag. Weiter als im Gehen, "
                + "damit man ueber sich schiessen kann.")]
         public float zielMinPitch = -58f;
@@ -69,6 +141,7 @@ namespace Rio.Player
         float _yaw;
         float _pitch = 14f;
         float _zielBlend;
+        float _bereit;
         Rio.Figur.RioFigurWaffe _waffe;
         readonly RaycastHit[] _hits = new RaycastHit[12];
 
@@ -77,6 +150,8 @@ namespace Rio.Player
 
         void Start()
         {
+            _kamera = GetComponent<Camera>();
+            if (_kamera != null) _fovNormal = _kamera.fieldOfView;
             _yaw = transform.eulerAngles.y;
             if (lockCursor) SetCursor(true);
         }
@@ -108,14 +183,23 @@ namespace Rio.Player
             // und am Ende langsamer sein als in der Mitte.
             float t = Mathf.SmoothStep(0f, 1f, _zielBlend);
 
+            // Lage an der Schulter: im Anschlag ganz, mit gezogener Waffe
+            // zum Teil. Empfindlichkeit, Zoom und Blickgrenzen bleiben bei t.
+            _bereit = Mathf.MoveTowards(_bereit, Bereit ? 1f : 0f,
+                                        Time.deltaTime / Mathf.Max(bereitBlende, 0.0001f));
+            float lage = Mathf.Max(t, Mathf.SmoothStep(0f, 1f, _bereit) * bereitAnteil);
+
             float empfindlich = Mathf.Lerp(mouseSensitivity, zielEmpfindlichkeit, t);
-            Vector3 versatz = Vector3.Lerp(targetOffset, zielVersatz, t);
-            float abstand = Mathf.Lerp(distance, zielAbstand, t);
+            // Im Zielfernrohr dreht derselbe Mausweg weniger, sonst ist
+            // bei vierfachem Zoom kein Ziel zu halten.
+            empfindlich *= Mathf.Lerp(1f, Mathf.Max(0.2f, ZielFovFaktor), t) * Verlangsamung;
+            Vector3 versatz = Vector3.Lerp(targetOffset, zielVersatz, lage);
+            float abstand = Mathf.Lerp(distance, zielAbstand, lage);
             float unten = Mathf.Lerp(minPitch, zielMinPitch, t);
             float oben = Mathf.Lerp(maxPitch, zielMaxPitch, t);
 
             Mouse mouse = Mouse.current;
-            if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
+            if (!BlickGesperrt && mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 _yaw += delta.x * empfindlich;
@@ -123,7 +207,7 @@ namespace Rio.Player
             }
 
             Gamepad pad = Gamepad.current;
-            if (pad != null)
+            if (!BlickGesperrt && pad != null)
             {
                 // Am Stick wirkt der Anschlag im selben Verhaeltnis wie an
                 // der Maus, sonst zielt es sich mit dem Pad anders.
@@ -134,9 +218,27 @@ namespace Rio.Player
                 _pitch -= stick.y * stickSensitivity * anteil * Time.deltaTime;
             }
 
+            if (!BlickGesperrt)
+            {
+                _yaw += Zug.x * Time.deltaTime;
+                _pitch -= Zug.y * Time.deltaTime;
+            }
+
             _pitch = Mathf.Clamp(_pitch, unten, oben);
 
-            Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            // Rueckstoss: der Ruck folgt seinem Ziel schnell, das Ziel
+            // laeuft langsam auf null zurueck. So kommt der Ruck hart und
+            // geht weich.
+            float dt = Time.deltaTime;
+            _stossZiel = Vector2.Lerp(_stossZiel, Vector2.zero, 1f - Mathf.Exp(-stossErholung * dt));
+            _stoss = Vector2.Lerp(_stoss, _stossZiel, 1f - Mathf.Exp(-stossTempo * dt));
+
+            // Zoom im Anschlag
+            if (_kamera != null && _fovNormal > 0f)
+                _kamera.fieldOfView = _fovNormal * Mathf.Lerp(1f, ZielFovFaktor, t);
+
+            Quaternion rotation = Quaternion.Euler(Mathf.Clamp(_pitch - _stoss.y, -80f, 80f),
+                                                   _yaw + _stoss.x, 0f);
             // Der Versatz dreht nur um die Hochachse mit. Nimmt man die
             // volle Drehung, wandert die Schulter beim Blick nach oben
             // nach unten aus dem Bild.

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: PumpSchrotflinte
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Pump-Schrotflinte
+  icon: {fileID: 21300000, guid: 78a484c5198837e47b3561a77204a332, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 4
+  prefab: {fileID: -4498683218240474314, guid: b883c2281f18dc04f95275bcbcb6d07b, type: 3}
+  figurTeil: 
+  griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
+  griffDrehung: {x: 298.21387, y: 343.8881, z: 290.80084}
+  griffGroesse: 1
+  muendung: {x: 7.3525463e-11, y: 0.020423675, z: 0.622}
+  modellIstPlatzhalter: 0
+  magazin: 8
+  reserveMax: 64
+  schaden: 11
+  feuermodus: 0
+  salve: 3
+  reichweite: 40
+  schussabstand: 0.8
+  streuung: 2.5
+  streuungHuefte: 1.4
+  streuungZuwachs: 0
+  streuungMax: 0
+  streuungLaufen: 0.8
+  nachladedauer: 3
+  pellets: 8
+  abfallAb: 8
+  abfallBis: 25
+  abfallRest: 0.15
+  rueckstoss: {x: 1, y: 5}
+  zoom: 0.85
+  zielfernrohr: 0
+  zielTempo: 0.8
+  nahReichweite: 1.4
+  combo: 3
+  schlagdauer: 0.36
+  schwererSchaden: 0
+  taumeln: 0.2
+  ton: {fileID: 8300000, guid: 00ed5e607aed505418e85c8cbe24a8d9, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 0}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.3
+  automatisch: 0
+  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Nachladen fuellt das ganze Magazin auf einmal.

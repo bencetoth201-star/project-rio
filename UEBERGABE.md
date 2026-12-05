@@ -253,18 +253,30 @@ ob ein Standfuß sein Ziel verfehlt. Alles außer dem Bremsweg muss 0 sein.
 
 Gemessen im Play Mode mit einer Messfahrt (Tasten simuliert, 18 s:
 Anlaufen, Gehen, Anhalten, Sprint, Kurve, Sprung, Sprung im Gehen),
-Rutschen des Fußballens, solange er am Boden ist, Median:
+Rutschen des Fußballens, solange er am Boden ist:
 
 | | vorher | jetzt |
 |---|---|---|
-| Gehen | 0,185 m/s | 0,05 m/s |
-| Sprinten | 0,34 m/s | 0,20 m/s |
-| Abbremsen / Landen / Stehen | — | 0,01 / 0,00 / 0,00 m/s |
-| seitlich je Schritt | 6–7 cm | 0,2–0,3 cm |
+| Gehen, je Bodenkontakt | 4–5 cm vor, 6–7 cm seitlich | 0,3–0,8 cm vor, 0 seitlich |
+| Sprinten, je Bodenkontakt | 4–5 cm vor, 4–6 cm seitlich | 0,3–1,3 cm vor, 0 seitlich |
+| Gehen / Sprinten, Median | 0,185 / 0,34 m/s | 0,02 / 0,05 m/s |
+| Abbremsen / Landen / Stehen, Median | — | 0,02 / 0,00 / 0,00 m/s |
 
-Das seitliche Rutschen war ein alter Fehler in `Gang.fuss`: der
-Standfuß lief entlang seiner nach außen gedrehten Richtung statt gerade
-nach hinten. Kurvenneigung im Sprint bis 9°, im Gehen 2°.
+Zwei alte Fehler, beide in `figur_bewegung.py`:
+
+* Seitlich: der Standfuß lief entlang seiner nach außen gedrehten
+  Richtung statt gerade nach hinten (`Gang.fuss`).
+* Nach vorn: mit gehobener Ferse kippte der Fuß um einen Punkt am Boden
+  statt um das Gelenk zur Zehe, das 4,45 cm höher liegt
+  (`knoechel_bei`, `BALLEN_HOCH`). Beim Abrollen wanderte das Gelenk
+  dadurch 2,6 cm vor und 0,9 cm runter; beim Sprint, der ganz auf dem
+  Ballen läuft, während des ganzen Bodenkontakts.
+
+Im Generator selbst steht der Ballen jetzt über den ganzen Bodenkontakt
+still (gemessen mit 200 Bildern je Zyklus). Was im Spiel bleibt, ist das
+Abheben und Aufsetzen. Waffen-Clips sind davon nicht berührt: dort stehen
+die Füße flach, und für flache Füße rechnet `knoechel_bei` wie vorher.
+Kurvenneigung im Sprint bis 9°, im Gehen 2°.
 
 Die Haare schwingen absichtlich nicht mit: jede Frisur bräuchte dafür ein
 eigenes gehäutetes Netz, also einen SkinnedMeshRenderer mehr je Passant.
@@ -294,19 +306,306 @@ Für Android zu teuer, siehe `RioFigurFeder`.
 1. Im Anschlag laufen die Beine bei seitwärts/rückwärts trotzdem vorwärts
    (die Grundebene kennt keine Richtung). Bewusst verschoben.
 2. Touch-Steuerung fehlt; Laufen und Flugmodus gehen nur mit Tastatur oder
-   Gamepad.
+   Gamepad. Bewusst zurückgestellt, bis das Spiel steht. Eine fertige,
+   am Tablet getestete Fassung liegt bei Bence im Git-Stash
+   „Touch-Steuerung 04.12.“, die Anleitung dazu im Stash in
+   `TOUCH_STEUERUNG.md`.
 3. Fadenkreuz ist noch `OnGUI`, für Mobile gehört es auf ein Canvas.
 4. Beim Nachladen bleibt das Magazin in der Waffe (nur die Hand bewegt sich).
 5. Sprung und Landung laufen im Spiel (Messfahrt), aber noch nicht mit
    eigenen Augen auf dem Telefon angesehen.
-6. Beim Abheben schleift der Ballen in Gehen und Sprinten noch 4–5 cm nach
-   vorn, bevor er frei ist (Schwungbeginn in `Gang.fuss`). War schon vor
-   dem 04.12. so; nicht angefasst, weil Gehen/Sprinten abgenommen sind.
+6. Beim Abheben streift die Zehenspitze im Gehen noch etwa 4 cm knapp
+   (unter 6 mm) über den Boden, bevor sie frei ist. Sie berührt ihn
+   nicht; wer mehr Abstand will, hebt den Schwung in `Gang.fuss` früher an.
 7. Die Figur schwebt 3 cm über dem Boden (Skin des CharacterControllers).
    FussIK setzt die Füße trotzdem auf den echten Boden.
 8. Auf der Stelle drehen hat keinen eigenen Clip; die Füße drehen mit.
 9. In scharfen Sprintkurven verliert der CharacterController kurz den
    Boden, die Figur zeigt dann einen Bruchteil einer Sekunde „Springen“.
+
+## Waffenrad (Bence)
+
+Stand 04.12.2026, erste Fassung. Im Editor mit Tastatur, Gamepad und
+simuliertem Touch getestet, **auf dem Handy noch nicht** (kein Gerät
+angeschlossen). Ein APK der SampleScene baut fehlerfrei (IL2CPP, ARM64,
+95 MB, rund 9 Minuten) nach `Builds/PROJECT_RIO_Waffenrad.apk`.
+
+Achtung beim Bauen: der Build schreibt nebenbei in fünf Einstellungsdateien
+(`Mobile_RPAsset`, `UniversalRenderPipelineGlobalSettings`,
+`GraphicsSettings`, `ProjectSettings`, `UnityConnectSettings` — dort
+schaltet er sogar Unity Connect ein). Das ist kein Teil der Arbeit; vor dem
+Commit mit `git checkout --` zurücksetzen.
+
+### Bedienung
+
+| | Öffnen | Wählen | Blättern in der Klasse | Bestätigen |
+|---|---|---|---|---|
+| Tastatur/Maus | Tab halten | Maus schieben | Mausrad oder Q/E | Tab loslassen |
+| Gamepad | LB halten | rechter Stick | Steuerkreuz links/rechts | LB loslassen |
+| Touch | Waffenknopf oben rechts halten | Finger wischen | zweiter Finger auf ‹ › | Finger heben |
+
+Kurz tippen (unter 0,18 s) wechselt zur zuletzt benutzten Waffe. Solange
+das Rad offen ist: Zeitlupe 0,3×, Welt unscharf und abgedunkelt, Kamera,
+Abzug und Zielen gesperrt. Graue Felder (nicht im Besitz) lassen sich
+nicht wählen. **Faust** heißt: Waffe weg. **G** zieht wie bisher, und zwar
+die zuletzt benutzte Schusswaffe.
+
+### Aufbau
+
+Eigenes Modul in `Assets/RioWaffenrad/`, Namensraum `Rio.Waffenrad`. Es
+kennt die Figur nicht; die Verbindung macht ein Adapter auf Seite der
+Figur, über Ereignisse.
+
+| Datei | Rolle |
+|---|---|
+| `Scripts/RioWaffenDaten.cs` | **Eine Waffe** als ScriptableObject: Name, Bild, Klasse, Munition, Modell, Griff, Mündung, Schusswerte, Platzhalter-Vermerk. |
+| `Scripts/RioWaffenSatz.cs` | Startausrüstung: welche Waffen man hat, mit wie viel Munition, und welche grau dastehen. |
+| `Scripts/RioWaffenInventar.cs` | Was der Spieler trägt; Ereignis `Gewechselt`. |
+| `Scripts/RioWaffenrad.cs` | Das Rad selbst: Oberfläche, Eingabe, Zeitlupe, Unschärfe. Legt sich beim Start selbst an, keine Szene muss angefasst werden. Ereignis `OffenGeaendert`. |
+| `Scripts/RioHaptik.cs` | Kurzer Vibrationsimpuls (Android über JNI, Gamepad über Rumble). |
+| `Editor/RioWaffenradWerkzeug.cs` | Menüs unter **Tools → Rio → Waffenrad**. |
+| `Daten/`, `Icons/`, `Resources/RioWaffenStart.asset` | Die zehn Waffen, ihre Bilder, der Startsatz. |
+| `Assets/RioFigur/Scripts/RioFigurWaffenwahl.cs` | **Adapter**: hört auf beide Ereignisse, legt das Modell an den rechten Handknochen und gibt `RioFigurSchuss` Werte und Munition der Waffe. |
+
+Keine Allokationen pro Bild (gemessen: 0 Byte über 100 Bilder, Rad zu,
+offen mit Stick, offen mit Finger).
+
+### Neue Waffe ohne Code
+
+1. Modell nach `Assets/RioOnline/Modelle/waffen/` legen, aufgebaut wie die
+   anderen: Lauf nach +Z, oben +Y, Ursprung am Abzug.
+2. Projektfenster → **Create → Rio → Waffe**, Felder ausfüllen (Klasse,
+   Munition, Prefab = das Modell).
+3. Datei markieren, **Tools → Rio → Waffenrad → Griff und Bild fuer Auswahl
+   rechnen**. Das setzt Griff, Mündung und ein Platzhalter-Bild.
+4. In `Resources/RioWaffenStart` unter „Waffen“ eintragen (oder unter
+   „Noch nicht im Besitz“).
+
+Ein eigenes Bild: ins Feld `icon` ziehen und `iconIstPlatzhalter` aus.
+Dann überschreibt es kein Menü mehr. **Tools → Rio → Waffenrad →
+Platzhalter auflisten** schreibt in die Konsole, was noch fehlt.
+
+### Platzhalter
+
+* **Alle Bilder.** Aus den Modellen gerechnete Umrisse, Faust und
+  Granate von Hand gezeichnet.
+* **Haltung:** alle Langwaffen (MP, Gewehr, Schrotflinte,
+  Scharfschützengewehr, MG, Raketenwerfer) hängen in der Pistolenhaltung
+  an einer Hand. Eigene Haltungen und Animationen fehlen.
+* Schwere Pistole: Modell ist die Pistole, 15 % größer.
+* ~~Schrotflinte ohne Schrotkugeln, Scharfschützengewehr ohne Zoom, Faust
+  ohne Angriff~~ — seit 05.12. erledigt, siehe Abschnitt Kampf.
+* Raketenwerfer: ein Strahl, keine Rakete, keine Explosion.
+* Granate: kein Modell, kein Wurf, nicht im Startsatz (Feld grau).
+
+### Annahmen, bitte bestätigen
+
+1. Modul heißt `RioWaffenrad` statt „WeaponWheel“, wie der Rest des
+   Projekts auf Deutsch.
+2. Faust = keine Waffe in der Hand.
+3. Die Zeitlupe gilt für alles (`Time.timeScale`), auch für Passanten und
+   Physik. Der Ton wird nicht verlangsamt.
+4. Der Waffenknopf hat seinen eigenen Platz oben rechts. Kommt die
+   Touch-Steuerung aus dem Stash zurück, muss deren Knopf „WAFFE“ weg
+   oder auf das Rad umgestellt werden, sonst gibt es zwei.
+5. Blättern mit Q: solange das Rad offen ist, zielt Q nicht.
+
+### Eingriffe in bestehende Skripte
+
+Alle nur zusätzlich; ohne Waffenrad verhält sich alles wie vorher.
+
+| Datei | Was dazukam |
+|---|---|
+| `RioFigurWaffe.cs` | `EigeneTeileZeigen` (eingebaute Pistole ein/aus), `ZielenGesperrt`, Ereignis `GezogenGeaendert`. |
+| `RioFigurSchuss.cs` | `automatisch` (Dauerfeuer), `muendungExtern`, `Reserve` (−1 = unbegrenzt wie bisher), `AbzugGesperrt`, `MagazinSetzen`, `NachladenAbbrechen`. |
+| `RioFigurVisier.cs` | Munitionsanzeige zeigt die Reserve, wenn es eine gibt. |
+| `Assets/_Project/Scripts/Player/ThirdPersonCamera.cs` | `BlickGesperrt` (gemeinsamer Ordner, **Felix Bescheid geben**). |
+
+## Kampf (Bence)
+
+Stand 05.12.2026, MVP. Im Editor im Play Mode getestet — mit simuliertem
+Gamepad, Touch und Tastatur, gemessen statt geschätzt (Tabelle unten).
+**Auf dem Handy noch nicht.** Baut auf Waffenrad, Waffendaten und dem
+Pistolen-System auf; nichts davon ist ersetzt.
+
+### Ausprobieren
+
+1. Einmal **Tools → Rio → Kampf → Alles einrichten** (ist schon gelaufen;
+   nur nach Änderungen an den Vorlagen nötig). Legt Bilder, Töne,
+   Materialien, das Messer und `Resources/RioKampfMittel` an, ergänzt das
+   Messer im Startsatz und setzt die Kampfwerte aller Waffen.
+2. Play, **F7**: vor der Figur steht ein Schießstand. Noch einmal F7 baut
+   ihn ab. Geht nur im Editor und in Entwicklungs-Builds.
+3. Waffe über das Rad wählen, schießen, schlagen.
+
+Der Schießstand, in Blickrichtung der Figur:
+
+| Abstand | Was | Wofür |
+|---|---|---|
+| 2 m, weit links und rechts | zwei Dummys | Messer, Faust |
+| 8 m | Zielscheibe | Pistole, Schrot |
+| 12 m | zwei Dummys | Zonen (Kopf, Brust, Beine) |
+| 16–18 m | Zielscheibe, davor ein Dummy, der quer läuft | Mitziehen, Salve |
+| 35 m | Zielscheibe und Dummy | Gewehr, Schrot-Abfall |
+| 60 m | Zielscheibe und Dummy | Scharfschütze |
+
+Verdeckt ein Haus ein fernes Ziel, rückt es zur Mitte und dann in
+5-m-Schritten näher (höchstens bis 20 m). Dummys haben 100 Lebenspunkte,
+Scheiben 150; beide stehen nach 2–3 s wieder auf. Die Lebensleiste hängt
+darüber. Der innere Kreis einer Scheibe zählt als Kopf.
+
+### Steuerung
+
+| | Feuer / Schlag | Zielen | Nachladen |
+|---|---|---|---|
+| Maus/Tastatur | linke Maustaste (Zeiger gefangen) | rechte Maustaste oder Q halten | R |
+| Gamepad | RT | LT | X |
+| Touch | FEUER / SCHLAG unten rechts | ZIELEN (schaltet um) | LADEN |
+
+* Messer und Faust: jedes Tippen ist der nächste Schlag der Combo (3
+  Schläge, der letzte macht ×1,25). Faust **halten** (ab 0,28 s) = schwerer
+  Schlag.
+* **F6** schaltet die Zielhilfe ab und wieder an (bleibt gespeichert). Mit
+  der Maus ist sie ohnehin aus.
+* Leeres Magazin lädt nach 0,25 s von selbst nach.
+
+### Was fertig ist
+
+* **Zentrales Waffen-System:** `RioFigurWaffenwahl` rüstet aus, was im
+  Rad gewählt ist: Modell an den Handknochen, Haltung über die
+  Waffen-Ebenen des Animators, alle Werte aus `RioWaffenDaten`. Wechsel:
+  0,15 s wegstecken + 0,15 s ziehen, Abzug und Schläge solange gesperrt.
+* **Schaden:** Interface `IVerwundbar`, Trefferzonen über
+  `RioTrefferzone` am Collider: Kopf ×2, Körper ×1, Glieder ×0,7.
+  `RioLeben` ist die fertige Umsetzung für Dummys, Scheiben und später
+  NPCs.
+* **Schusswaffen:** Hitscan vom Kamerazentrum, Mündungsfeuer am Lauf.
+  Feuermodi Einzel, Auto, Salve. Schrot: 8 Kugeln mit Streuung und
+  Schadensabfall auf Distanz (Abfall gibt es auch bei den anderen Waffen,
+  nur weiter draußen). Zielen: Zoom, weniger Streuung, langsamer gehen.
+  Scharfschütze mit Fernrohr-Bild; die eigene Figur wird darin
+  ausgeblendet. Rückstoß als Kamera-Ruck, der sich weich zurückstellt.
+  Streuung wächst im Dauerfeuer und beim Laufen.
+* **Kamera aus der Hüfte:** mit gezogener Schusswaffe rückt die Kamera ein
+  Stück an die Schulter. Vorher lag das Fadenkreuz genau auf dem
+  Hinterkopf der Figur.
+* **Feedback:** Funken und Staub am Einschlag, Einschusslöcher (die
+  letzten 64), Treffermarker im Fadenkreuz (Kopf größer mit Ring, tödlich
+  mit Erdbraun-Rand), Treffer- und Kopftreffer-Ton, Haptik am Handy und
+  Rumble am Pad.
+* **Zielhilfe light** (`RioZielhilfe`): bremst das Fadenkreuz in der Nähe
+  eines Gegners und zieht im Anschlag leicht zum Ziel. Scheiben zieht sie
+  nicht an.
+* **Messer:** Combo aus zwei Hieben und einem Stich, kleiner Schritt nach
+  vorn, Ausrichten auf das nächste Ziel (bis 75° neben der Blickrichtung),
+  Hitstop 50 ms, Ton, Haptik.
+* **Faust:** links, rechts, links; schwerer Schlag beim Halten. Wenig
+  Schaden, Gegner taumeln; der schwere stößt sie zurück. Hitstop 30 ms,
+  beim schweren 70 ms.
+* **HUD** in den Rio-Farben: Fadenkreuz (Lücke wächst mit der Streuung),
+  Munition oben rechts (Magazin pulsiert, wenn es knapp wird, Ladebalken,
+  „Nachladen“ / „Keine Munition“), Fernrohr, Touch-Knöpfe.
+
+Gemessen im Editor:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Zonen | Pistole (24): Kopf 48, Körper 24. MP (14) am Bein: 9,8 |
+| Schrot | 8 Kugeln; 10,8 je Kugel auf 8 m, 1,7 auf 35 m |
+| Sturmgewehr | Salve von genau 3 Schuss |
+| MP | rund 13 Schuss/s; Streuung 2,8° → 4,6° nach 0,8 s Dauerfeuer |
+| Scharfschütze | Zoom auf 22 % (FOV 13°), Figur ausgeblendet |
+| Wechsel | 0,3 s, Abzug in der Zeit gesperrt; bei offenem Rad ebenso |
+| Messer | 34 / 34 / 42,5, Schritt nach vorn, Hitstop |
+| Faust | 8 / 8 / 10, schwer 22 mit Taumeln und Rückstoß |
+| Zielhilfe | Bremse 0,74 bei 2° daneben; im Anschlag 2° → 0,04° in 1,3 s |
+| Touch | FEUER schießt, ZIELEN schaltet um, LADEN lädt |
+| Speicher | **0 Byte je Schuss** (MP 20 Schuss, Schrot mit Löchern), 0 Byte je Bild für HUD und Zielhilfe |
+
+### Aufbau
+
+Eigenes Modul `Assets/RioKampf/`, Namensraum `Rio.Kampf`. Die Seite der
+Figur bleibt in `Assets/RioFigur/`.
+
+| Datei | Rolle |
+|---|---|
+| `Scripts/IVerwundbar.cs` | Interface, Zonen, `RioTreffer`, `RioKampfRegeln` (Faktoren, `Austeilen`, Ereignis `Getroffen`). |
+| `Scripts/RioTrefferzone.cs` | Zone an einem Collider. |
+| `Scripts/RioLeben.cs` | Lebenspunkte, Taumeln, Ereignisse; Liste `Alle` für Zielhilfe und Nahkampf. |
+| `Scripts/RioKampfEingabe.cs` | Feuer/Zielen/Nachladen aus Maus, Pad und Touch, einmal je Bild gelesen. |
+| `Scripts/RioKampfStatus.cs` | Was das HUD über den Spieler wissen muss (Interface). |
+| `Scripts/RioKampfHUD.cs` | Fadenkreuz, Treffermarker, Munition, Fernrohr, Touch-Knöpfe. Legt sich selbst an. |
+| `Scripts/RioZielhilfe.cs` | Zielhilfe. |
+| `Scripts/RioTrefferEffekte.cs` | Funken, Staub, Löcher: drei Partikelsysteme, `Emit` statt Instanzen. |
+| `Scripts/RioKlang.cs` | 12 AudioSources im Pool. |
+| `Scripts/RioHitstop.cs` | Kurzer Treffer-Stopp über `Time.timeScale`; verträgt sich mit der Zeitlupe des Rads. |
+| `Scripts/RioKampfMittel.cs` | Asset in `Resources/`: Materialien, Bilder, Töne, Dummy-Modell. |
+| `Scripts/RioSchiessstand.cs`, `RioDummy.cs`, `RioZielscheibe.cs`, `RioLebensleiste.cs` | Testbereich. |
+| `Editor/RioKampfWerkzeug.cs` | Menüs unter **Tools → Rio → Kampf**. |
+| `Assets/RioFigur/Scripts/RioFigurWaffenwahl.cs` | Das zentrale Waffen-System (siehe oben). |
+| `Assets/RioFigur/Scripts/RioFigurSchuss.cs` | Schießen: Strahl, Zonen, Streuung, Rückstoß, Munition. |
+| `Assets/RioFigur/Scripts/RioFigurNahkampf.cs` | Messer und Faust: Combo, Schritt, Ausrichten, Treffer-Check per `OverlapSphere`, Schläge über Hand-IK. |
+
+Eine NPC-Figur wird verwundbar, indem sie `RioLeben` bekommt und an den
+Knochen Collider mit `RioTrefferzone` — so wie `RioDummy.ZonenBauen`.
+
+### Werte ändern
+
+Jede Waffe in `Assets/RioWaffenrad/Daten/*.asset`, im Inspector unter
+*Schuss*, *Zielen*, *Nahkampf*, *Ton und Bild*. Die Ausgangswerte stehen
+als Vorlagen in `RioWaffenradWerkzeug.cs`. **Achtung:** **Tools → Rio →
+Kampf → Kampfwerte aus Vorlagen setzen** überschreibt alle Waffen. Wer im
+Inspector feinjustiert hat, ändert danach die Vorlage mit oder lässt das
+Menü weg.
+
+### Platzhalter
+
+* **Alle Töne** sind aus Code gerechnet (`Assets/RioKampf/Klaenge/`).
+  Echte Aufnahmen unter demselben Namen ablegen, oder in die Felder `ton`
+  / `trefferTon` der Waffe und in `RioKampfMittel` ziehen.
+* **Messer-Modell** aus Code gebaut (Klinge und Griff).
+* **Schläge und Ziehen/Wegstecken** laufen über Hand-IK und das Ein- und
+  Ausblenden der Waffen-Ebenen, nicht über eigene Clips. Die abgenommenen
+  Waffen-Clips sind unverändert.
+* Langwaffen weiter in der Pistolenhaltung; keine Deckung, kein Blocken.
+* Raketenwerfer: Strahl statt Rakete, keine Explosion. Granate: kein Wurf.
+* Dummys: das Figurmodell, einfarbig. Sie schießen nicht zurück.
+* Mündungsfeuer: das eingebaute Licht, je Waffe skaliert. Ein eigenes
+  Prefab kann ins Feld `muendungsfeuer`.
+
+### Annahmen, bitte bestätigen
+
+1. `IVerwundbar` statt „IDamageable“, wie der Rest auf Deutsch.
+2. Mit gezogener Schusswaffe rückt die Kamera zu 60 % an die Schulter
+   (`ThirdPersonCamera.bereitAnteil`), damit man aus der Hüfte sieht,
+   worauf man schießt.
+3. Scharfschütze aus der Hüfte streut 6° — mit Absicht, man soll das
+   Fernrohr nehmen.
+4. Die Touch-Knöpfe FEUER, ZIELEN, LADEN liegen im Kampf-HUD. Die
+   Touch-Steuerung im Stash hat eigene Knöpfe; kommt sie zurück, muss ein
+   Satz weg.
+5. Zielhilfe an für Pad und Touch, aus, sobald die Maus bewegt wird.
+6. F6 und F7 sind Entwickler-Tasten.
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was dazukam |
+|---|---|
+| `RioFigurSchuss.cs` | Kampfwerte, Feuermodi, Kugeln, Abfall, Streuung, Rückstoß, Zonen, Strahl ohne Allokation, Auto-Nachladen. Eingabe über `RioKampfEingabe` (dieselben Tasten). |
+| `RioFigurWaffenwahl.cs` | Ist jetzt das zentrale Waffen-System: Wechsel in Phasen, Nahkampf, Fernrohr, Status fürs HUD. Schaltet `RioFigurVisier` ab (das HUD macht jetzt `RioKampfHUD`). |
+| `RioFigurWaffe.cs` | `ZielenGesperrt`. |
+| `RioWaffenDaten.cs`, `RioWaffenradWerkzeug.cs`, `RioWaffenrad.cs` | Kampffelder, Vorlagen samt Messer, Zeitlupe verträgt Hitstop. |
+| `Assets/_Project/Scripts/Player/ThirdPersonCamera.cs` | `ZielFovFaktor` (Zoom), `Verlangsamung` und `Zug` (Zielhilfe), `Rueckstoss()`, `Bereit` (Schulter mit gezogener Waffe). Gemeinsamer Ordner, **Felix Bescheid geben**. Ohne Waffe verhält sie sich wie vorher. |
+| `Assets/_Project/Scripts/Player/BlockCharacterController.cs` | `ZielTempoFaktor` (langsamer im Anschlag). Gemeinsamer Ordner, **Felix Bescheid geben**. |
+
+### Offen
+
+* Test auf dem Handy: 60 FPS auf Mittelklasse-Android, Haptik, Touch mit
+  echten Fingern.
+* Echte Töne, Messer-Modell, Schlag- und Zieh-Animationen,
+  Langwaffen-Haltungen.
+* NPCs, die zurückschießen; Treffer-Reaktionen (Ragdoll).
+* Rakete als Geschoss mit Explosion, Granate.
 
 ## Nicht im Repo
 

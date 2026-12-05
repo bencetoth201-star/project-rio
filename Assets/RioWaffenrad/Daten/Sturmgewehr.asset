@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: Sturmgewehr
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Sturmgewehr
+  icon: {fileID: 21300000, guid: 924cf2a57f4641746ad79801672f21d3, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 3
+  prefab: {fileID: 5667013153806688822, guid: da1c9d1fc77098e4781cf1b881b8c77a, type: 3}
+  figurTeil: 
+  griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
+  griffDrehung: {x: 298.21387, y: 343.8881, z: 290.80084}
+  griffGroesse: 1
+  muendung: {x: 5.478368e-11, y: 0.023897078, z: 0.645}
+  modellIstPlatzhalter: 0
+  magazin: 30
+  reserveMax: 300
+  schaden: 22
+  feuermodus: 2
+  salve: 3
+  reichweite: 150
+  schussabstand: 0.11
+  streuung: 0.9
+  streuungHuefte: 3
+  streuungZuwachs: 0.35
+  streuungMax: 3.5
+  streuungLaufen: 1.2
+  nachladedauer: 2.4
+  pellets: 1
+  abfallAb: 40
+  abfallBis: 120
+  abfallRest: 0.6
+  rueckstoss: {x: 0.4, y: 1.1}
+  zoom: 0.7
+  zielfernrohr: 0
+  zielTempo: 0.75
+  nahReichweite: 1.4
+  combo: 3
+  schlagdauer: 0.36
+  schwererSchaden: 0
+  taumeln: 0.2
+  ton: {fileID: 8300000, guid: 61b9be557dbc1674a98d8207f105c21b, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 0}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.2
+  automatisch: 0
+  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt.

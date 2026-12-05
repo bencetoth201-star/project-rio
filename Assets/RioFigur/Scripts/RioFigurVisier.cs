@@ -170,9 +170,11 @@ namespace Rio.Figur
                 _schrift.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
             }
 
+            // Mit Waffenrad gibt es eine Reserve; dann steht sie hinter dem
+            // Strich. Ohne (Reserve -1) wie vorher die Magazingroesse.
             string text = _schuss.Laedt
                 ? "nachladen ..."
-                : _schuss.Schuesse + " / " + _schuss.magazin;
+                : _schuss.Schuesse + " / " + (_schuss.Reserve >= 0 ? _schuss.Reserve : _schuss.magazin);
             var r = new Rect(Screen.width - 190f, Screen.height - 62f, 170f, 30f);
 
             var alt = _schrift.normal.textColor;

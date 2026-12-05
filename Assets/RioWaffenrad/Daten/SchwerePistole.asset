@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: SchwerePistole
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Schwere Pistole
+  icon: {fileID: 21300000, guid: 8d8f9230ac37ea845a174f17fc9063de, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 1
+  prefab: {fileID: -5777274111690383302, guid: 987ac9537f158f34d97c3785b89ffda2, type: 3}
+  figurTeil: 
+  griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
+  griffDrehung: {x: 298.21387, y: 343.8881, z: 290.80084}
+  griffGroesse: 1.15
+  muendung: {x: 5.3274808e-11, y: 0.04751652, z: 0.1135}
+  modellIstPlatzhalter: 1
+  magazin: 7
+  reserveMax: 70
+  schaden: 45
+  feuermodus: 0
+  salve: 3
+  reichweite: 120
+  schussabstand: 0.4
+  streuung: 0.5
+  streuungHuefte: 3.5
+  streuungZuwachs: 1.2
+  streuungMax: 4
+  streuungLaufen: 1.2
+  nachladedauer: 2.3
+  pellets: 1
+  abfallAb: 30
+  abfallBis: 80
+  abfallRest: 0.6
+  rueckstoss: {x: 0.8, y: 3.5}
+  zoom: 0.8
+  zielfernrohr: 0
+  zielTempo: 0.8
+  nahReichweite: 1.4
+  combo: 3
+  schlagdauer: 0.36
+  schwererSchaden: 0
+  taumeln: 0.2
+  ton: {fileID: 8300000, guid: 1301c6b61d9101041a79bf8ff17b4182, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 0}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.22
+  automatisch: 0
+  platzhalter: Modell ist die Pistole, 15 % groesser.

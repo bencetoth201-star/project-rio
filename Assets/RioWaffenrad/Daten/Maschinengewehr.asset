@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: Maschinengewehr
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Maschinengewehr
+  icon: {fileID: 21300000, guid: d56e0a89db1e65640a1fe52b6397360f, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 7
+  prefab: {fileID: -7228637237372797408, guid: e5a6a84aae5e59a4ba461ccbbafed971, type: 3}
+  figurTeil: 
+  griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
+  griffDrehung: {x: 298.21387, y: 343.8881, z: 290.80084}
+  griffGroesse: 1
+  muendung: {x: -3.880511e-11, y: 0.022000005, z: 0.78}
+  modellIstPlatzhalter: 0
+  magazin: 100
+  reserveMax: 500
+  schaden: 18
+  feuermodus: 1
+  salve: 3
+  reichweite: 120
+  schussabstand: 0.09
+  streuung: 1.8
+  streuungHuefte: 2
+  streuungZuwachs: 0.15
+  streuungMax: 5
+  streuungLaufen: 2
+  nachladedauer: 4.5
+  pellets: 1
+  abfallAb: 40
+  abfallBis: 110
+  abfallRest: 0.6
+  rueckstoss: {x: 0.7, y: 0.9}
+  zoom: 0.8
+  zielfernrohr: 0
+  zielTempo: 0.65
+  nahReichweite: 1.4
+  combo: 3
+  schlagdauer: 0.36
+  schwererSchaden: 0
+  taumeln: 0.2
+  ton: {fileID: 8300000, guid: d4c064d888aeb0e45a727c5ed64148dc, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 0}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.22
+  automatisch: 0
+  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt.

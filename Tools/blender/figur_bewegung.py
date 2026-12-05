@@ -42,6 +42,11 @@ BALLEN_VOR = 0.135
 FERSE_HINTER = 0.088
 KNOECHEL_HOCH = M.KNOECHEL
 
+# Hoehe des Gelenks zwischen Fuss und Zehe ueber dem Boden, so wie es
+# figur_bauen.skelett() setzt: auf der Linie vom Knoechel zum Fussende
+# (80 % der Fusslaenge, 3 cm hoch), BALLEN_VOR vor dem Knoechel. 4,45 cm.
+BALLEN_HOCH = M.KNOECHEL + (0.030 - M.KNOECHEL) * BALLEN_VOR / (M.FUSS_LAENGE * 0.80)
+
 # Waffe: wohin der Lauf in der Ruhelage der Hand zeigt (figur_waffen).
 LAUF_RUHE = Vector((-0.8812, 0.1312, 0.4542))
 OBEN_RUHE = Vector((-0.1679, -0.9849, -0.0412))
@@ -372,14 +377,27 @@ def knoechel_bei(boden, nicken, gieren):
     die Figur ueber ihn hinwegfaehrt. fuss_auf_boden misst entlang der
     Fussrichtung; ein gedrehter Fuss wanderte damit schraeg ueber den
     Boden, wenn die Figur geradeaus faehrt.
+
+    Zehen hoch (nicken > 0): der Fuss kippt um die Ferse, und zwar um
+    ihren Punkt am Boden - die Ferse ist starr, ihre Sohle bleibt liegen.
+
+    Ferse hoch (nicken < 0): der Fuss kippt um das Gelenk zur Zehe, nicht
+    um einen Punkt am Boden darunter. Die Zehe knickt dabei um denselben
+    Winkel zurueck und bleibt flach liegen; nur das Gelenk ist beiden
+    Knochen gemeinsam. Bis Dezember lag der Drehpunkt am Boden, 4,45 cm
+    unter dem Gelenk. Bei 36 Grad Abrollen wanderte das Gelenk damit
+    2,6 cm nach vorn und 0,9 cm nach unten, und mit ihm Zehen und
+    Sohlenspitze - im Spiel 4-5 cm Schleifen bei jedem Schritt, beim
+    Sprinten, das ganz auf dem Ballen laeuft, ueber den ganzen Bodenkontakt.
     """
     w = math.radians(nicken)
     if nicken >= 0.0:
-        dreh, vf = -FERSE_HINTER, FERSE_HINTER
+        dreh, dreh_z, vf = -FERSE_HINTER, 0.0, FERSE_HINTER
     else:
-        dreh, vf = BALLEN_VOR, -BALLEN_VOR
-    f = dreh + vf * math.cos(w) - KNOECHEL_HOCH * math.sin(w)
-    z = vf * math.sin(w) + KNOECHEL_HOCH * math.cos(w)
+        dreh, dreh_z, vf = BALLEN_VOR, BALLEN_HOCH, -BALLEN_VOR
+    vz = KNOECHEL_HOCH - dreh_z
+    f = dreh + vf * math.cos(w) - vz * math.sin(w)
+    z = dreh_z + vf * math.sin(w) + vz * math.cos(w)
     return Vector((boden.x, boden.y, 0.0)) + (rz(gieren) @ VORN) * f + Vector((0, 0, z))
 
 
@@ -391,17 +409,7 @@ def fuss_auf_boden(boden_punkt, nicken, seite_x, gieren=0.0):
     Fuss dreht um den Ballen; nicken > 0: Zehen hoch, er dreht um die
     Ferse. So bleibt der Punkt, der den Boden beruehrt, wo er ist.
     """
-    w = math.radians(nicken)
-    if nicken >= 0.0:
-        drehpunkt = boden_punkt - FERSE_HINTER
-        vf, vz = FERSE_HINTER, KNOECHEL_HOCH
-    else:
-        drehpunkt = boden_punkt + BALLEN_VOR
-        vf, vz = -BALLEN_VOR, KNOECHEL_HOCH
-    f = drehpunkt + vf * math.cos(w) - vz * math.sin(w)
-    z = vf * math.sin(w) + vz * math.cos(w)
-    richtung = rz(gieren) @ VORN
-    return Vector((seite_x, 0.0, 0.0)) + richtung * f + Vector((0, 0, z))
+    return knoechel_bei(bodenpunkt(seite_x, boden_punkt, gieren), nicken, gieren)
 
 
 # ======================================================================

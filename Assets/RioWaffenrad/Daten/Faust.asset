@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: Faust
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Faust
+  icon: {fileID: 21300000, guid: 23fdf5d26fea8914c9041318a43d2c99, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 0
+  prefab: {fileID: 0}
+  figurTeil: 
+  griffPosition: {x: 0, y: 0, z: 0}
+  griffDrehung: {x: 0, y: 0, z: 0}
+  griffGroesse: 1
+  muendung: {x: 0, y: 0, z: 0}
+  modellIstPlatzhalter: 0
+  magazin: 0
+  reserveMax: 0
+  schaden: 8
+  feuermodus: 0
+  salve: 3
+  reichweite: 120
+  schussabstand: 0.17
+  streuung: 0.6
+  streuungHuefte: 5
+  streuungZuwachs: 0.4
+  streuungMax: 3
+  streuungLaufen: 1.2
+  nachladedauer: 2.1
+  pellets: 1
+  abfallAb: 0
+  abfallBis: 0
+  abfallRest: 1
+  rueckstoss: {x: 0.4, y: 1.6}
+  zoom: 0.8
+  zielfernrohr: 0
+  zielTempo: 0.8
+  nahReichweite: 1.25
+  combo: 3
+  schlagdauer: 0.3
+  schwererSchaden: 22
+  taumeln: 0.35
+  ton: {fileID: 8300000, guid: 3fcca7c09a87e2a42947d932c6878b80, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 8300000, guid: ea0b1389cf75c5e4dbb931e62d2ea27f, type: 3}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.17
+  automatisch: 0
+  platzhalter: Schlaege ueber Hand-IK statt eigener Animation; keine Deckung. Bild von Hand gezeichnet.

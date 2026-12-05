@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aca699ae7e0afb4895a5eb167715902, type: 3}
+  m_Name: Raketenwerfer
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenDaten
+  anzeigeName: Raketenwerfer
+  icon: {fileID: 21300000, guid: fd16e94e489429349beb0c47893ce63c, type: 3}
+  iconIstPlatzhalter: 1
+  klasse: 7
+  prefab: {fileID: 4219496833684925970, guid: 9f2e0fba9ab8a9240a7902460c694ae9, type: 3}
+  figurTeil: 
+  griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
+  griffDrehung: {x: 298.21387, y: 343.8881, z: 290.80084}
+  griffGroesse: 1
+  muendung: {x: -7.6397555e-11, y: -1.4551915e-11, z: 0.78}
+  modellIstPlatzhalter: 0
+  magazin: 1
+  reserveMax: 10
+  schaden: 150
+  feuermodus: 0
+  salve: 3
+  reichweite: 200
+  schussabstand: 1.5
+  streuung: 0.3
+  streuungHuefte: 3
+  streuungZuwachs: 0
+  streuungMax: 0
+  streuungLaufen: 1.2
+  nachladedauer: 3.5
+  pellets: 1
+  abfallAb: 0
+  abfallBis: 0
+  abfallRest: 1
+  rueckstoss: {x: 1, y: 8}
+  zoom: 0.75
+  zielfernrohr: 0
+  zielTempo: 0.6
+  nahReichweite: 1.4
+  combo: 3
+  schlagdauer: 0.36
+  schwererSchaden: 0
+  taumeln: 0.2
+  ton: {fileID: 8300000, guid: e6c599017074dae4f86bc76c25469b1e, type: 3}
+  lautstaerke: 0.8
+  trefferTon: {fileID: 0}
+  muendungsfeuer: {fileID: 0}
+  blitzGroesse: 0.4
+  automatisch: 0
+  platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Schiesst einen Strahl statt einer Rakete, keine Explosion.
