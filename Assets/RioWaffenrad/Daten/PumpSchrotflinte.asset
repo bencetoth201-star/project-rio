@@ -80,5 +80,11 @@ MonoBehaviour:
   haptikStaerke: 235
   huelsen: 1
   ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
+  zielhilfeKegel: 5
+  zielhilfeBremse: 0.22
+  zielhilfeZug: 0.15
+  zielhilfeEinrasten: 0
+  zielhilfeReichweite: 25
+  zielhilfeNurImAnschlag: 0
   automatisch: 0
   platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Nachladen fuellt das ganze Magazin auf einmal.

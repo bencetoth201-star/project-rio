@@ -80,5 +80,11 @@ MonoBehaviour:
   haptikStaerke: 120
   huelsen: 0
   ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
+  zielhilfeKegel: 70
+  zielhilfeBremse: 0
+  zielhilfeZug: 0
+  zielhilfeEinrasten: 0
+  zielhilfeReichweite: 2
+  zielhilfeNurImAnschlag: 0
   automatisch: 0
   platzhalter: Schlaege ueber Hand-IK statt eigener Animation; keine Deckung. Bild von Hand gezeichnet.

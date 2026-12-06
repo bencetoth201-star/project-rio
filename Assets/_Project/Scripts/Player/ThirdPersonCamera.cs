@@ -85,6 +85,16 @@ namespace Rio.Player
         /// </summary>
         public static bool Uebernommen;
 
+        /// <summary>
+        /// Wie schnell der Spieler im letzten Bild selbst gedreht hat (Maus,
+        /// Finger, Stick), Grad je Sekunde (x gieren, y nicken). Ohne
+        /// Zug der Zielhilfe, Rueckstoss und Wackeln; die Bremse
+        /// (Verlangsamung) steckt schon drin. Liest die Zielhilfe: sie
+        /// zieht nur mit, solange der Spieler selbst zielt oder dreht.
+        /// Zusatz von Bence (Zielhilfe), Felix Bescheid.
+        /// </summary>
+        public static Vector2 EigeneDrehung;
+
         static float _trauma, _fovStoss;
 
         /// <summary>Schuetteln, 0 bis 1 dazu. Klingt von selbst ab.</summary>
@@ -110,6 +120,7 @@ namespace Rio.Player
             NickenMax = 90f;
             Wackeln = Vector2.zero;
             Uebernommen = false;
+            EigeneDrehung = Vector2.zero;
             _trauma = _fovStoss = 0f;
         }
 
@@ -279,6 +290,7 @@ namespace Rio.Player
             float unten = Mathf.Lerp(minPitch, zielMinPitch, t);
             float oben = Mathf.Lerp(maxPitch, zielMaxPitch, t);
 
+            float eigenGieren = _yaw, eigenNicken = _pitch;
             Mouse mouse = Mouse.current;
             if (!BlickGesperrt && mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
@@ -298,6 +310,9 @@ namespace Rio.Player
                 _yaw += stick.x * stickSensitivity * anteil * Time.deltaTime;
                 _pitch -= stick.y * stickSensitivity * anteil * Time.deltaTime;
             }
+
+            if (Time.deltaTime > 0f)
+                EigeneDrehung = new Vector2(_yaw - eigenGieren, eigenNicken - _pitch) / Time.deltaTime;
 
             if (!BlickGesperrt)
             {

@@ -81,5 +81,11 @@ MonoBehaviour:
   haptikStaerke: 255
   huelsen: 1
   ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
+  zielhilfeKegel: 2.5
+  zielhilfeBremse: 0.2
+  zielhilfeZug: 0
+  zielhilfeEinrasten: 0
+  zielhilfeReichweite: 500
+  zielhilfeNurImAnschlag: 1
   automatisch: 0
   platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Zielfernrohr als Bild-Overlay.

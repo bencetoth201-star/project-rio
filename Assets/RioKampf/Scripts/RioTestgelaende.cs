@@ -65,6 +65,7 @@ namespace Rio.Kampf
             {
                 var t = Keyboard.current;
                 if (t != null && t.f9Key.wasPressedThisFrame) Umschalten();
+                if (t != null && t.f8Key.wasPressedThisFrame) ZumParcours();
             }
         }
 
@@ -87,6 +88,27 @@ namespace Rio.Kampf
             _hatRueckweg = true;
             Bauen();
             Versetzen(spieler, Ursprung + new Vector3(-1f, 0.1f, 0f), Quaternion.LookRotation(Vector3.right));
+        }
+
+        /// <summary>Stand des Zielhilfe-Parcours, links neben den Bahnen.</summary>
+        public static readonly Vector3 ParcoursStand = new Vector3(20f, 0.1f, 28f);
+
+        /// <summary>
+        /// F8: an den Zielhilfe-Parcours (baut das Gelaende, falls noetig).
+        /// Zurueck wie immer mit F9.
+        /// </summary>
+        public static void ZumParcours()
+        {
+            var spieler = Spieler();
+            if (spieler == null) return;
+            if (!_hatRueckweg)
+            {
+                _rueckPos = spieler.position;
+                _rueckDreh = spieler.rotation;
+                _hatRueckweg = true;
+            }
+            Bauen();
+            Versetzen(spieler, Ursprung + ParcoursStand, Quaternion.LookRotation(Vector3.right));
         }
 
         static Transform Spieler()
@@ -197,6 +219,65 @@ namespace Rio.Kampf
             Klotz("Durchlass_Decke", new Vector3(6f, 0.95f, 17f), new Vector3(4f, 0.3f, 3f), Erdbraun);
             Klotz("Durchlass_Pfosten1", new Vector3(6f, 0.4f, 15.3f), new Vector3(4f, 0.8f, 0.4f), Erdbraun);
             Klotz("Durchlass_Pfosten2", new Vector3(6f, 0.4f, 18.7f), new Vector3(4f, 0.8f, 0.4f), Erdbraun);
+
+            Parcours(zurueck);
+        }
+
+        /// <summary>
+        /// Zielhilfe-Parcours (F8): ein stehender Dummy, drei laufende in
+        /// verschiedenen Entfernungen und Tempi, und einer hinter einer
+        /// Mauer - auf den darf die Zielhilfe nicht helfen.
+        /// </summary>
+        void Parcours(Quaternion zurueck)
+        {
+            var t = transform;
+            Vector3 s = ParcoursStand;
+            Klotz("Parcours_Stand", new Vector3(s.x, 0.01f, s.z), new Vector3(0.3f, 0.02f, 8f), Sandbeige, false);
+            var tafel = new Vector3(s.x + 6f, 1.2f, s.z - 7f);
+            Tafel("Parcours_Tafel", "ZIELHILFE  (F6: Aus / Leicht / Normal)", tafel,
+                  new Vector3(tafel.x - s.x, 0f, tafel.z - s.z), 0.6f);
+
+            RioDummy.Bauen(t, Punkt(s.x + 10f, s.z - 3f), zurueck, false);              // 10 m, steht
+            var gehen = RioDummy.Bauen(t, Punkt(s.x + 12f, s.z + 3f), zurueck, true);    // 12 m, geht
+            gehen.tempo = 1.4f;
+            gehen.strecke = 8f;
+            var rennen = RioDummy.Bauen(t, Punkt(s.x + 25f, s.z), zurueck, true);        // 25 m, rennt
+            rennen.tempo = 3.2f;
+            rennen.strecke = 8f;
+            var weit = RioDummy.Bauen(t, Punkt(s.x + 40f, s.z - 2f), zurueck, true);     // 40 m, laeuft
+            weit.tempo = 2.2f;
+            weit.strecke = 6f;
+
+            // Mauer mit Dummy dahinter: im Kegel, aber nicht zu sehen
+            // (so weit links, dass der gehende Dummy nicht durch die Sichtlinie laeuft)
+            Klotz("Parcours_Mauer", new Vector3(s.x + 16f, 1.6f, s.z + 12f), new Vector3(0.6f, 3.2f, 6f), Putz)
+                .gameObject.AddComponent<RioOberflaeche>().material = RioMaterial.Stein;
+            RioDummy.Bauen(t, Punkt(s.x + 19f, s.z + 13.5f), zurueck, false);
+        }
+
+        /// <summary>Schild mit Schrift; blick: in welche Richtung man draufschaut.</summary>
+        void Tafel(string name, string text, Vector3 lage, Vector3 blick, float g)
+        {
+            var dreh = Quaternion.LookRotation(blick.normalized);
+            Klotz(name, lage + dreh * new Vector3(0f, 0f, 0.08f), new Vector3(0.62f * text.Length * g * 0.5f, 0.9f * g * 2f, 0.1f),
+                  Dunkelgruen).localRotation = dreh;
+            var go = new GameObject(name + "_Text");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = lage;
+            go.transform.localRotation = dreh;
+            var tm = go.AddComponent<TextMesh>();
+            var schrift = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (schrift != null)
+            {
+                tm.font = schrift;
+                go.GetComponent<MeshRenderer>().sharedMaterial = schrift.material;
+            }
+            tm.text = text;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontSize = 64;
+            tm.characterSize = 0.1f * g;
+            tm.color = Sandbeige;
         }
 
         /// <summary>Punkt auf dem Plateau: voraus (x) und seitlich (z).</summary>

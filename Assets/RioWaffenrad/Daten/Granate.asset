@@ -80,5 +80,11 @@ MonoBehaviour:
   haptikStaerke: 120
   huelsen: 1
   ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
+  zielhilfeKegel: 0
+  zielhilfeBremse: 0
+  zielhilfeZug: 0
+  zielhilfeEinrasten: 0
+  zielhilfeReichweite: 0
+  zielhilfeNurImAnschlag: 0
   automatisch: 0
   platzhalter: Kein Modell, kein Wurf. Bild von Hand gezeichnet. Nicht im Startsatz, das Feld bleibt grau.

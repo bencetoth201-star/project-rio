@@ -210,6 +210,8 @@ Scharfschütze, Spielgefühl“.
   setzen, nämlich `Senken`, `Schulter`, die Blickgrenzen, `Wackeln`,
   `Schuetteln()`, `FovStoss()` und `Uebernommen`. Dazu kommt
   `BlickSetzen()`. Solange niemand sie setzt, steht alles auf neutral.
+  Für die Zielhilfe kam `EigeneDrehung` dazu: Die Kamera schreibt hinein,
+  wie schnell der Spieler selbst dreht, und die Zielhilfe liest es nur.
 - **`BlockCharacterController.cs`:** `HaltungExtern`, `HaltungSetzen()`,
   `Liegt`, `BewegungGesperrt`, `proneSpeed`, `proneDrehen`, `StehHoehe`
   und `WaffenTempoFaktor`. Ohne die Figur-Haltung läuft das Ducken wie

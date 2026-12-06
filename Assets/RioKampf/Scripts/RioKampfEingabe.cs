@@ -3,6 +3,9 @@ using UnityEngine.InputSystem;
 
 namespace Rio.Kampf
 {
+    /// <summary>Womit gespielt wird.</summary>
+    public enum RioEingabeGeraet { Unbekannt = -1, Touch = 0, Pad = 1, Maus = 2 }
+
     /// <summary>
     /// Feuern, Zielen, Nachladen - von Maus und Tastatur, Gamepad und den
     /// Touch-Knoepfen des HUD, an einer Stelle zusammengefasst. Wer
@@ -105,9 +108,68 @@ namespace Rio.Kampf
         public static bool ZielenExtern { get { Lesen(); return _zielen; } }
 
         /// <summary>Ob zuletzt mit der Maus geschaut wurde (fuer die Zielhilfe).</summary>
-        public static bool MitMaus { get; private set; }
+        public static bool MitMaus { get { Lesen(); return _geraet == RioEingabeGeraet.Maus; } }
 
-        static float _mausZuletzt = -99f;
+        /// <summary>
+        /// Womit zuletzt gespielt wurde: Finger, Gamepad oder Maus. Die
+        /// Zielhilfe richtet ihre Staerke danach. Ohne Eingabe: Touch auf
+        /// dem Telefon, sonst Gamepad, wenn eines steckt, sonst Maus.
+        /// </summary>
+        public static RioEingabeGeraet Geraet { get { Lesen(); return _geraet; } }
+
+        /// <summary>
+        /// Zum Testen: dieses Geraet gilt, egal was benutzt wird.
+        /// Unbekannt: selbst bestimmen.
+        /// </summary>
+        public static RioEingabeGeraet GeraetFest = RioEingabeGeraet.Unbekannt;
+
+        static RioEingabeGeraet _geraet = RioEingabeGeraet.Unbekannt;
+        static float _mausZuletzt = -99f, _padZuletzt = -99f, _touchZuletzt = -99f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void GeraetZuruecksetzen()
+        {
+            _geraet = GeraetFest = RioEingabeGeraet.Unbekannt;
+            _mausZuletzt = _padZuletzt = _touchZuletzt = -99f;
+        }
+
+        static bool PadBenutzt(Gamepad pad)
+        {
+            if (pad == null) return false;
+            return pad.leftStick.ReadValue().sqrMagnitude > 0.06f
+                || pad.rightStick.ReadValue().sqrMagnitude > 0.06f
+                || pad.leftTrigger.ReadValue() > 0.3f || pad.rightTrigger.ReadValue() > 0.3f
+                || pad.buttonSouth.isPressed || pad.buttonEast.isPressed
+                || pad.buttonWest.isPressed || pad.buttonNorth.isPressed
+                || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed
+                || pad.dpad.ReadValue().sqrMagnitude > 0.25f || pad.startButton.isPressed;
+        }
+
+        static void GeraetBestimmen(Mouse maus, Gamepad pad)
+        {
+            float jetzt = Time.unscaledTime;
+            if (maus != null && (maus.delta.ReadValue().sqrMagnitude > 0.5f || maus.leftButton.isPressed
+                                 || maus.rightButton.isPressed)) _mausZuletzt = jetzt;
+            if (PadBenutzt(pad)) _padZuletzt = jetzt;
+            var schirm = Touchscreen.current;
+            if (schirm != null && schirm.press.isPressed) _touchZuletzt = jetzt;
+
+            if (GeraetFest != RioEingabeGeraet.Unbekannt)
+            {
+                _geraet = GeraetFest;
+                return;
+            }
+            float best = Mathf.Max(_mausZuletzt, Mathf.Max(_padZuletzt, _touchZuletzt));
+            if (best < 0f)
+            {
+                // Noch nichts benutzt
+                _geraet = Application.isMobilePlatform || schirm != null ? RioEingabeGeraet.Touch
+                        : pad != null ? RioEingabeGeraet.Pad : RioEingabeGeraet.Maus;
+                return;
+            }
+            _geraet = best == _touchZuletzt ? RioEingabeGeraet.Touch
+                    : best == _padZuletzt ? RioEingabeGeraet.Pad : RioEingabeGeraet.Maus;
+        }
 
         static void Lesen()
         {
@@ -158,8 +220,7 @@ namespace Rio.Kampf
             if (pad != null && pad.leftTrigger.ReadValue() > 0.5f) zielen = true;
             _zielen = zielen;
 
-            if (maus != null && maus.delta.ReadValue().sqrMagnitude > 0.5f) _mausZuletzt = Time.unscaledTime;
-            MitMaus = Time.unscaledTime - _mausZuletzt < 1.5f;
+            GeraetBestimmen(maus, pad);
         }
     }
 }

@@ -129,6 +129,7 @@ namespace Rio.Kampf
             bool rad = RioWaffenrad.IstOffen;
 
             Touch(st, rad);
+            Optionen(rad);
 
             if (st == null)
             {
@@ -144,7 +145,11 @@ namespace Rio.Kampf
             bool kugel = RioKugelKamera.Aktiv;
             bool kreuz = st.Schusswaffe && !st.ImFernrohr && !st.Wechselt && !rad && !kugel;
             Zeigen(_kreuz, kreuz);
-            if (kreuz) Kreuz(st.Streuung);
+            if (kreuz)
+            {
+                Kreuz(st.Streuung);
+                KreuzFarbe(RioZielhilfe.AufZiel);
+            }
 
             Marker();
 
@@ -487,11 +492,14 @@ namespace Rio.Kampf
                 bool waagrecht = i < 2;
                 _striche[i] = Flaeche("Strich", _kreuz, null, strichFarbe);
                 _striche[i].sizeDelta = waagrecht ? new Vector2(strich, dicke) : new Vector2(dicke, strich);
+                _kreuzBilder[i] = _striche[i].GetComponent<Image>();
             }
             var punktRand = Flaeche("PunktRand", _kreuz, null, randFarbe);
             punktRand.sizeDelta = new Vector2(dicke + 2f, dicke + 2f);
             var punkt = Flaeche("Punkt", _kreuz, null, strichFarbe);
             punkt.sizeDelta = new Vector2(dicke, dicke);
+            _kreuzBilder[4] = punkt.GetComponent<Image>();
+            KreuzFarbe(0f);
             _kreuz.gameObject.SetActive(false);
 
             // Treffermarker
@@ -581,6 +589,7 @@ namespace Rio.Kampf
             _laden = KnopfBauen("Nachladen", "LADEN", new Vector2(-150f, 420f), 112f, 20);
 
             GefuehlBauen();
+            OptionenBauen();
         }
 
         Knopf KnopfBauen(string name, string text, Vector2 wo, float groesse, int schrift)

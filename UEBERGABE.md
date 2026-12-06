@@ -465,8 +465,9 @@ darüber. Der innere Kreis einer Scheibe zählt als Kopf.
 * Messer und Faust: jedes Tippen ist der nächste Schlag der Combo (3
   Schläge, der letzte macht ×1,25). Faust **halten** (ab 0,28 s) = schwerer
   Schlag.
-* **F6** schaltet die Zielhilfe ab und wieder an (bleibt gespeichert). Mit
-  der Maus ist sie ohnehin aus.
+* **F6** schaltet die Zielhilfe durch: Aus, Leicht, Normal (bleibt
+  gespeichert). Mit der Maus ist sie aus. Mehr unter „Zielhilfe
+  (Aim-Assist)“.
 * Leeres Magazin lädt nach 0,25 s von selbst nach.
 
 ### Was fertig ist
@@ -493,11 +494,10 @@ darüber. Der innere Kreis einer Scheibe zählt als Kopf.
   letzten 64), Treffermarker im Fadenkreuz (Kopf größer mit Ring, tödlich
   mit Erdbraun-Rand), Treffer- und Kopftreffer-Ton, Haptik am Handy und
   Rumble am Pad.
-* **Zielhilfe light** (`RioZielhilfe`): bremst das Fadenkreuz in der Nähe
-  eines Gegners und zieht im Anschlag leicht zum Ziel. Scheiben zieht sie
-  nicht an.
+* **Zielhilfe** (`RioZielhilfe`): seit 05.12. ausgebaut, siehe
+  „Zielhilfe (Aim-Assist)“. Scheiben zieht sie nicht an.
 * **Messer:** Combo aus zwei Hieben und einem Stich, kleiner Schritt nach
-  vorn, Ausrichten auf das nächste Ziel (bis 75° neben der Blickrichtung),
+  vorn, Ausrichten auf das nächste Ziel (jetzt über die Zielhilfe: 2 m, 70°),
   Hitstop 50 ms, Ton, Haptik.
 * **Faust:** links, rechts, links; schwerer Schlag beim Halten. Wenig
   Schaden, Gegner taumeln; der schwere stößt sie zurück. Hitstop 30 ms,
@@ -518,7 +518,7 @@ Gemessen im Editor:
 | Wechsel | 0,3 s, Abzug in der Zeit gesperrt; bei offenem Rad ebenso |
 | Messer | 34 / 34 / 42,5, Schritt nach vorn, Hitstop |
 | Faust | 8 / 8 / 10, schwer 22 mit Taumeln und Rückstoß |
-| Zielhilfe | Bremse 0,74 bei 2° daneben; im Anschlag 2° → 0,04° in 1,3 s |
+| Zielhilfe | neu gemessen, siehe „Zielhilfe (Aim-Assist)“ |
 | Touch | FEUER schießt, ZIELEN schaltet um, LADEN lädt |
 | Speicher | **0 Byte je Schuss** (MP 20 Schuss, Schrot mit Löchern), 0 Byte je Bild für HUD und Zielhilfe |
 
@@ -584,8 +584,9 @@ Menü weg.
 4. Die Touch-Knöpfe FEUER, ZIELEN, LADEN liegen im Kampf-HUD. Die
    Touch-Steuerung im Stash hat eigene Knöpfe; kommt sie zurück, muss ein
    Satz weg.
-5. Zielhilfe an für Pad und Touch, aus, sobald die Maus bewegt wird.
-6. F6 und F7 sind Entwickler-Tasten.
+5. Zielhilfe voll für Touch, schwächer am Pad, aus mit der Maus (zuletzt
+   benutztes Gerät zählt).
+6. F6 bis F10 sind Entwickler-Tasten.
 
 ### Eingriffe in bestehende Skripte
 
@@ -876,6 +877,238 @@ Geändert, nur ergänzt:
 * `Treffbar` wartet auf NPCs, die schießen.
 * MG und Scharfschütze in der Pistolenhaltung, solange es keine
   Langwaffen-Haltungen gibt (im Liegen halten die Liege-Clips die Waffe).
+
+## Zielhilfe (Aim-Assist) (Bence)
+
+Stand 05.12.2026, MVP. Baut auf Waffenrad, Kampf und Haltungen auf. Die
+alte „Zielhilfe light“ ist darin aufgegangen (dieselbe Klasse
+`RioZielhilfe`). Im Editor im Play Mode getestet, mit simuliertem Gamepad
+und simuliertem Finger. Der Finger läuft über den Maus-Weg der Kamera:
+Genau diese Rechnung nimmt der Touch-Blick aus dem Stash. **Auf dem Handy
+noch nicht**, denn der Touch-Blick liegt im Stash (siehe Offen).
+
+Grundidee: Die Hilfe soll helfen, nicht spielen. Sie bremst, zieht ein
+wenig mit und rastet beim Zielen ein, alles weich und nie auf den Kopf.
+
+### Ausprobieren
+
+1. Play, dann **F8**: Die Figur steht am Zielhilfe-Parcours auf dem
+   Testgelände, 20 m voraus und 28 m links vom Schießstand (zurück mit
+   F9). Geht nur im Editor und in Entwicklungs-Builds.
+2. Pistole oder MP wählen und zielen.
+3. Stufe wechseln und vergleichen: **F6**, Knopf **OPTIONEN** oben links
+   (mit Touch immer da, mit Maus nach Escape) oder am Pad **Start** und
+   dann Steuerkreuz links/rechts.
+4. Debug: In der Scene-Ansicht mit Gizmos an zeigen Ringe den Kegel bei
+   5 m, 15 m und der Reichweite. Eine Linie mit Kugeln markiert das
+   aktuelle Ziel (Körper und Kopf), cyan heißt, es rastet gerade ein.
+5. Überall sonst: **Test-Bots** (unten).
+
+### Test-Bots
+
+Puppen zum Ausprobieren von Waffen und Zielhilfe, wo man gerade steht,
+auch mitten in der Stadt. Nur im Editor und in Entwicklungs-Builds.
+
+| | Bot dazu | Alle weg |
+|---|---|---|
+| Tastatur | **F10** (der Reihe nach: steht, geht, rennt) | Shift+F10 |
+| Maus | Escape, dann Knopf **BOT +** oben links neben OPTIONEN | im Optionsfeld ALLE WEG |
+| Touch | Knopf **BOT +**, oder im Optionsfeld STEHT / GEHT / RENNT | im Optionsfeld ALLE WEG |
+| Gamepad | Start (Optionsfeld), dann **Y** | – |
+
+| Art | Abstand | Tempo | Strecke |
+|---|---|---|---|
+| steht | 10 m | – | – |
+| geht | 14 m | 1,4 m/s | 8 m hin und her |
+| rennt | 22 m | 3,2 m/s | 10 m hin und her |
+
+Die Bots erscheinen in Blickrichtung auf dem Boden (auf Höhe des Spielers,
+nicht auf Dächern). Steht eine Wand davor, erscheinen sie davor. Jeder
+weitere steht etwas versetzt. Sie laufen quer zur Blickrichtung, stehen
+nach dem Tod nach 3 s wieder auf und haben `RioZiel`, also wirkt die
+Zielhilfe auf sie. Höchstens 12 auf einmal, sonst verschwindet der
+älteste. Ein Klick auf einen HUD-Knopf löst keinen Schuss aus: Der Zeiger
+bleibt frei, bis die Maustaste los ist.
+
+Getestet in der Stadt: Abstände 10 / 14 / 22 m, Höhe auf 3 cm genau am
+Boden. F10, Shift+F10, BOT +, die Feld-Knöpfe und Pad-Y gehen. Aus 14
+werden 12, die Zielhilfe greift, ein getöteter Bot steht nach 3 s wieder
+auf, ein gehaltener Klick auf BOT + schießt nicht.
+
+Laufende Bots gehen geradeaus ohne Kollision. An Hängen oder Wänden
+können sie schweben oder durch etwas laufen; für Tests auf ebener Straße
+reicht es.
+
+| Ziel | Entfernung | Bewegung |
+|---|---|---|
+| steht | 10 m | – |
+| geht | 12 m | 1,4 m/s, 8 m hin und her |
+| rennt | 25 m | 3,2 m/s, 8 m hin und her |
+| läuft weit | 40 m | 2,2 m/s, 6 m hin und her |
+| hinter der Mauer | 19 m, links | steht im Kegel, ist aber nicht zu sehen: keine Hilfe |
+
+### Wie es wirkt
+
+**Stärke = Stufe × Gerät.** Es zählt das Gerät, das zuletzt benutzt
+wurde. Vorgabe ist Normal; die Stufe wird in den PlayerPrefs gespeichert
+(`RioZielhilfeStufe`).
+
+| | Touch | Gamepad | Maus/Tastatur |
+|---|---|---|---|
+| Normal | 1,0 | 0,6 | aus |
+| Leicht | 0,5 | 0,3 | aus |
+| Aus | aus | aus | aus |
+
+* **Ziele:** Nur was die Komponente `RioZiel` hat (Körper- und Kopfpunkt);
+  die Dummys haben sie. Alle stehen in der Liste `RioZiel.Alle`, gesucht
+  wird nicht in der Szene. Zählen nur Ziele, die leben, in Reichweite und
+  im Kegel um die Bildmitte liegen. Gewählt wird nach Winkel zur
+  Körperachse (Hüfte bis Kopf) und Entfernung. Nur die besten drei
+  bekommen einen Sicht-Strahl, also keine Hilfe durch Wände.
+* **Bremse:** Liegt das Fadenkreuz nah am Ziel, dreht die Kamera
+  langsamer, zum Rand des Kegels weich auslaufend. Gebremst wird nur, was
+  schneller als das Ziel oder gegen es dreht. Wer einem laufenden Ziel
+  nachführt, wird nicht gebremst, sonst hebt die Bremse das Mitziehen auf.
+* **Mitziehen:** Läuft das Ziel, dreht die Kamera einen Teil seiner
+  Bewegung mit. Das passiert nur, solange man zielt oder selbst dreht, und
+  nur hinterher, nie voraus (sonst schießt es zusammen mit dem eigenen
+  Vorhalten übers Ziel).
+* **Einrasten:** Beim Drücken von ZIELEN dreht die Kamera in 0,15 s weich
+  auf den Körper des besten Ziels. Bei Leicht und am Pad geht sie nur
+  einen Teil des Wegs. Sie rastet nie auf den Kopf und nicht, wenn das
+  Kreuz schon auf dem Ziel liegt (wer auf den Kopf zielt, bleibt dort).
+* **Nahkampf:** Messer und Faust drehen die Figur beim Schlag zum Gegner
+  in 2 m (bis 70° neben dem Blick). Bei Leicht geschieht das langsamer,
+  mit Maus oder Aus gar nicht.
+* **Hocken und Liegen:** gleiche Stärke wie im Stehen.
+* **Fadenkreuz:** wird weich sandbeige (#D8C3A0), solange es auf einem
+  gültigen Ziel liegt.
+
+### Werte einstellen
+
+| Wo | Was |
+|---|---|
+| Jede Waffe in `Assets/RioWaffenrad/Daten/*.asset`, Gruppe **Zielhilfe (Aim-Assist)** | **Kegel** in Grad (0 = keine Hilfe), **Bremse** (0,45 heißt 45 % langsamer), **Zug** (Anteil der Zielbewegung), **Einrasten** an/aus, **Reichweite** (0 = Reichweite der Waffe), **Nur im Anschlag**. Die Werte gelten für Normal am Touch; Leicht und Pad rechnen sich daraus. Im Play Mode sofort wirksam und bleibt gespeichert. |
+| `RioZielhilfe` am Objekt `RioKampfHUD` (entsteht beim Start) | Faktoren für Leicht/Normal und Touch/Gamepad/Maus, Zielbreite, kleinster Kegel, Gewicht der Entfernung, Trefferradius (ab wann das Kreuz „drauf“ ist), Mitziehen ab welcher Drehung, höchster Zug, Einrast-Dauer, Glätten. Darunter Live-Werte: Ziel, Stufe, Gerät, Stärke, Winkel, Kegel, Bremse, Zug, Einrasten. Im Play Mode live änderbar; dauerhaft als Vorgabe in `RioZielhilfe.cs`. |
+| `RioWaffenradWerkzeug.cs`, `ZielhilfeSetzen` | Ausgangswerte je Klasse (Tabelle unten). **Kampfwerte aus Vorlagen setzen** überschreibt die Assets. |
+
+| Klasse | Kegel | Bremse | Zug | Einrasten | Reichweite |
+|---|---|---|---|---|---|
+| Pistole | 6° | 0,45 | 0,42 | ja | 50 m |
+| MP | 6° | 0,45 | 0,42 | ja | 45 m |
+| Gewehr | 4,5° | 0,35 | 0,30 | ja | 90 m |
+| Schwer (MG) | 4,5° | 0,32 | 0,28 | ja | 90 m |
+| Schrotflinte | 5° | 0,22 | 0,15 | nein | 25 m |
+| Scharfschütze | 2,5° | 0,20 | – | nein | 500 m, nur im Zielfernrohr |
+| Spezial | 3° | 0,15 | – | nein | 150 m |
+| Nahkampf | 70° | – | – | – | 2 m (Ausrichten beim Schlag) |
+| Wurf, Sonstiges | aus | | | | |
+
+Im Zielfernrohr wird der Kegel mit dem Zoom kleiner, wie das Bild.
+
+### Gemessen
+
+Funktion (Pistole, Dummy in 10 m):
+
+| Was | Ergebnis |
+|---|---|
+| Einrasten Normal Touch | 3,9° → 0° in 0,16 s, höchstens 0,22° je Bild |
+| Einrasten Leicht / Pad | 4,1° → 2,1° (halber Weg) / 4,1° → 1,7° |
+| Kreuz schon auf dem Kopf | kein Einrasten |
+| 4° neben dem Kopf | rastet auf den Körper, Kopf bleibt 1,9° daneben |
+| Bremse Normal Touch | 0,55 auf dem Körper, 0,65 bei 1,5°, 0,85 bei 3°, ab 5° keine |
+| Bremse sonst | Leicht 0,78, Pad 0,73, Maus und Aus 1,0; gehockt 0,55 wie stehend |
+| Mitziehen ohne eigene Eingabe, nur gezielt | Normal: Kamera folgt 39 % der Zielbewegung, Aus: 0 |
+| Dummy hinter der Mauer | kein Ziel, keine Bremse, kein Einrasten |
+| Totes Ziel | sofort kein Ziel mehr, nach dem Aufstehen wieder |
+| Stufe | gespeichert und nach Neuladen gleich; F6: Normal → Aus → Leicht |
+| Fadenkreuz | #D8C3A0 auf dem Ziel, weiß daneben |
+| Speicher | 0 Byte je Bild (Zielhilfe und HUD, je 300 Aufrufe) |
+| Messer, Dummy 34° daneben | Normal dreht die Figur 32° hin, Aus 0° |
+
+Treffen mit dem Finger (simuliert, Pistole, je 2 × 6 s im Anschlag).
+„Geübt“ hält das Ziel gut vor, „Anfänger“ reagiert langsamer und hält
+wenig vor. Beide zittern und dosieren 15 % ungenau. „Auf dem Ziel“ heißt
+höchstens 20 cm neben der Körperachse.
+
+| Spieler, Ziel | Aus | Leicht | Normal |
+|---|---|---|---|
+| Geübt, geht 12 m: auf dem Ziel | 78 % | 84 % | 95 % |
+| Geübt, geht 12 m: mittlerer Fehler | 0,60° | 0,49° | 0,28° |
+| Geübt, rennt 25 m: auf dem Ziel | 27 % | 37 % | 42 % |
+| Anfänger, geht 12 m: auf dem Ziel | 5 % | 27 % | 78 % |
+| Anfänger, geht 12 m: Treffer | 1 | 7 | 29 |
+| Anfänger, rennt 25 m: Treffer | 0 | 1 | 10 |
+| Anteil Mitziehen an der Drehung | – | 9–19 % | 22–34 % |
+
+Dasselbe am Stick (mit Totzone):
+
+| Spieler, Ziel | Aus | Leicht | Normal Pad | Normal Touch |
+|---|---|---|---|---|
+| Geübt, geht 12 m: auf dem Ziel | 75 % | 84 % | 86 % | 88 % |
+| Geübt, geht 12 m: mittlerer Fehler | 0,66° | 0,50° | 0,45° | 0,39° |
+| Geübt, rennt 25 m: Trefferquote | 50 % | 50 % | 54 % | 60 % |
+| Anfänger, geht 12 m: auf dem Ziel | 5 % | 24 % | 40 % | 59 % |
+| Anfänger, geht 12 m: Treffer | 1 | 3 | 14 | 21 |
+| Anfänger, rennt 25 m: Treffer | 0 | 1 | 2 | 6 |
+| Anteil Mitziehen an der Drehung | – | 10–20 % | 13–20 % | 22–31 % |
+
+Den Rest der Drehung macht der Spieler selbst. Ohne die Regel „Bremse
+nicht beim Nachführen“ war die Hilfe beim laufenden Ziel sogar
+schlechter als Aus; ohne „nur hinterher“ schoss Normal beim rennenden Ziel
+übers Ziel.
+
+### Aufbau
+
+| Datei | Rolle |
+|---|---|
+| `Assets/RioKampf/Scripts/RioZiel.cs` | Neu: markiert ein Ziel, Körper- und Kopfpunkt, Liste `Alle`. |
+| `Assets/RioKampf/Scripts/RioZielhilfe.cs` | Neu geschrieben: Stufen, Gerät, Zielsuche, Bremse, Mitziehen, Einrasten, Gizmos. |
+| `Assets/RioKampf/Scripts/RioKampfHUD.Optionen.cs` | Neu: Optionsfeld (Zielhilfe, Kugel-Kamera, Test-Bots), Knopf BOT +, Farbe des Fadenkreuzes. |
+| `Assets/RioKampf/Scripts/RioTestBots.cs` | Neu: Test-Bots erzeugen und entfernen. |
+
+Geändert, nur ergänzt:
+
+| Datei | Was dazukam |
+|---|---|
+| `RioWaffenDaten.cs`, `RioWaffenradWerkzeug.cs` | Gruppe *Zielhilfe (Aim-Assist)*, Ausgangswerte je Klasse. |
+| `RioKampfEingabe.cs` | `Geraet` (Touch, Pad, Maus: zuletzt benutzt). `MitMaus` heißt jetzt „zuletzt Maus“. |
+| `RioDummy.cs` | Bekommt `RioZiel` mit Kopf- und Brustzone. |
+| `RioFigurNahkampf.cs` | Ausrichten über `RioZiel.Alle` und die Zielhilfe-Werte der Waffe. |
+| `RioKampfHUD.cs`, `RioKampfHUD.Gefuehl.cs` | Optionen, Fadenkreuzfarbe, Meldung beim Umschalten. |
+| `RioTestgelaende.cs` | Parcours und F8. |
+| `Assets/_Project/Scripts/Player/ThirdPersonCamera.cs` | `EigeneDrehung` (wie schnell der Spieler selbst dreht, in Grad/s). Gemeinsamer Ordner, **Felix Bescheid geben**. `Verlangsamung` und `Zug` gab es schon. |
+
+### Annahmen, bitte bestätigen
+
+1. **Fadenkreuzfarbe auch bei Aus und mit Maus.** Sie ist nur Anzeige
+   und keine Hilfe.
+2. **Gerät = zuletzt benutzt.** Ohne Eingabe gilt am Handy Touch, sonst
+   das Pad, wenn eins da ist, sonst die Maus.
+3. **Nahkampf-Ausrichten gehört jetzt zur Zielhilfe.** Mit Maus oder bei
+   Aus richtet sich die Figur nicht mehr aus (vorher immer). Die
+   Reichweite ist 2 m, der Winkel 70° statt 75°.
+4. **Touch-Blick.** Er liegt im Stash „Touch-Steuerung 04.12.“. Geprüft,
+   ohne ihn anzuwenden: Seine drei Kamera-Zeilen lassen sich ohne
+   Konflikt in die heutige `ThirdPersonCamera` einfügen. Sie landen
+   zwischen Maus und Stick und drehen mit `empfindlich`, also wirken
+   Bremse und Mitziehen auch mit dem Finger. Der Finger beachtet
+   `BlickGesperrt` (offenes Rad) noch nicht; das gehört beim Zurückholen
+   dazu.
+5. **Zielscheiben haben kein `RioZiel`.** Auf die zielt man selbst.
+
+### Offen
+
+* **Test auf dem Handy mit echten Daumen.** Die Zahlen oben sind
+  simuliert. Dafür muss der Touch-Blick aus dem Stash zurück, und der ist
+  laut Absprache zurückgestellt. Am einfachsten geht es dann mit der
+  Unity-Remote-App (der Fix dafür liegt im selben Stash): Handy per USB,
+  Play, am Rechner F8, auf dem Handy zielen und die Stufen im Optionsfeld
+  vergleichen. Im Build selbst gibt es keine F-Tasten.
+* Gegner und NPCs brauchen `RioZiel` (Brust- und Kopfknochen), sobald es
+  sie gibt.
+* Werte nach dem Handy-Test nachstellen, vor allem Schrotflinte und
+  Spezial (kaum getestet).
 
 ## Nicht im Repo
 

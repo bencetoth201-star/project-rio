@@ -83,6 +83,7 @@ namespace Rio.Figur
         float _druck = -1f;
         float _gewicht;
         Vector3 _ausrichtZiel;
+        float _ausrichtStaerke;
         bool _hatZiel;
 
         readonly Collider[] _nah = new Collider[24];
@@ -216,9 +217,12 @@ namespace Rio.Figur
                 richtung.y = 0f;
                 if (richtung.sqrMagnitude > 0.0001f)
                 {
+                    // Aufs Ziel so schnell, wie die Zielhilfe-Stufe sagt
+                    // (Leicht: langsamer, nur ein Teil des Wegs im Schwung)
+                    float tempo = _hatZiel ? 16f * Mathf.Clamp(_ausrichtStaerke, 0.2f, 1f) : 16f;
                     var soll = Quaternion.LookRotation(richtung);
                     _wurzel.rotation = Quaternion.Slerp(_wurzel.rotation, soll,
-                                                        1f - Mathf.Exp(-16f * Time.deltaTime));
+                                                        1f - Mathf.Exp(-tempo * Time.deltaTime));
                 }
             }
 
@@ -328,15 +332,24 @@ namespace Rio.Figur
             RioHitstop.Ausloesen(_schwer ? stoppSchwer : (_messer ? stoppMesser : stoppFaust));
         }
 
-        /// <summary>Naechstes Lebendige in Reichweite und vor dem Blick.</summary>
+        /// <summary>
+        /// Naechstes Ziel in Reichweite und vor dem Blick: die Zielhilfe im
+        /// Nahkampf. Reichweite und Winkel aus der Waffe (Gruppe Zielhilfe,
+        /// 2 m), wie stark aus RioZielhilfe.Staerke - Stufe Aus oder Maus:
+        /// gar nicht, dann schlaegt die Figur in Blickrichtung.
+        /// </summary>
         bool ZielSuchen(out Vector3 wo)
         {
             wo = Vector3.zero;
-            float reich = _daten.nahReichweite + ausrichtZugabe;
+            _ausrichtStaerke = RioZielhilfe.Staerke;
+            if (_ausrichtStaerke <= 0f) return false;
+            float reich = _daten.zielhilfeReichweite > 0f ? _daten.zielhilfeReichweite
+                        : _daten.nahReichweite + ausrichtZugabe;
+            float winkelGrenze = _daten.zielhilfeKegel > 0f ? _daten.zielhilfeKegel : ausrichtWinkel;
             Vector3 blick = Blickrichtung();
             float best = float.MaxValue;
             bool da = false;
-            var alle = RioLeben.Alle;
+            var alle = RioZiel.Alle;
             for (int i = 0; i < alle.Count; i++)
             {
                 var l = alle[i];
@@ -346,7 +359,7 @@ namespace Rio.Figur
                 float d = weg.magnitude;
                 if (d > reich || d < 0.01f) continue;
                 float winkel = Vector3.Angle(blick, weg);
-                if (winkel > ausrichtWinkel) continue;
+                if (winkel > winkelGrenze) continue;
                 float wert = d + winkel * 0.02f;
                 if (wert < best)
                 {

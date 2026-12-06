@@ -330,6 +330,41 @@ namespace Rio.Waffenrad.Editor
             d.haptikMs = v.haptikMs;
             d.haptikStaerke = v.haptikStaerke;
             d.huelsen = v.huelsen;
+            ZielhilfeSetzen(d);
+        }
+
+        /// <summary>
+        /// Zielhilfe je Klasse: Pistole und MP am staerksten, Gewehr und MG
+        /// mittel, Schrot leicht, Scharfschuetze nur eine schwache Bremse im
+        /// Zielfernrohr, Nahkampf richtet beim Schlag auf Gegner in 2 m aus.
+        /// Die Zahlen gelten fuer die Stufe Normal mit Touch; Leicht und das
+        /// Gamepad nehmen davon einen Anteil (RioZielhilfe).
+        /// </summary>
+        static void ZielhilfeSetzen(RioWaffenDaten d)
+        {
+            switch (d.klasse)
+            {
+                //                                  Kegel  Bremse Zug   Einrasten Weite  nur Anschlag
+                case RioWaffenKlasse.Pistole:        Z(d, 6f,   0.45f, 0.42f, true,  50f,  false); break;
+                case RioWaffenKlasse.SMG:            Z(d, 6f,   0.45f, 0.42f, true,  45f,  false); break;
+                case RioWaffenKlasse.Gewehr:         Z(d, 4.5f, 0.35f, 0.30f, true,  90f,  false); break;
+                case RioWaffenKlasse.Schwer:         Z(d, 4.5f, 0.32f, 0.28f, true,  90f,  false); break;
+                case RioWaffenKlasse.Schrotflinte:   Z(d, 5f,   0.22f, 0.15f, false, 25f,  false); break;
+                case RioWaffenKlasse.Scharfschuetze: Z(d, 2.5f, 0.20f, 0f,    false, 500f, true);  break;
+                case RioWaffenKlasse.Spezial:        Z(d, 3f,   0.15f, 0f,    false, 150f, false); break;
+                case RioWaffenKlasse.Nahkampf:       Z(d, 70f,  0f,    0f,    false, 2f,   false); break;
+                default:                             Z(d, 0f,   0f,    0f,    false, 0f,   false); break;
+            }
+        }
+
+        static void Z(RioWaffenDaten d, float kegel, float bremse, float zug, bool einrasten, float weite, bool nurAnschlag)
+        {
+            d.zielhilfeKegel = kegel;
+            d.zielhilfeBremse = bremse;
+            d.zielhilfeZug = zug;
+            d.zielhilfeEinrasten = einrasten;
+            d.zielhilfeReichweite = weite;
+            d.zielhilfeNurImAnschlag = nurAnschlag;
         }
 
         [MenuItem("Tools/Rio/Waffenrad/Griff und Bild fuer Auswahl rechnen")]

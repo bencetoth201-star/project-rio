@@ -80,5 +80,11 @@ MonoBehaviour:
   haptikStaerke: 210
   huelsen: 1
   ladeTakt: {x: 0.25, y: 0.55, z: 0.78}
+  zielhilfeKegel: 6
+  zielhilfeBremse: 0.45
+  zielhilfeZug: 0.42
+  zielhilfeEinrasten: 1
+  zielhilfeReichweite: 50
+  zielhilfeNurImAnschlag: 0
   automatisch: 0
   platzhalter: Modell ist die Pistole, 15 % groesser.

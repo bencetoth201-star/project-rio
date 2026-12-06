@@ -204,6 +204,31 @@ namespace Rio.Waffenrad
         [Tooltip("Nachladen: Magazin raus, rein, Verschluss - als Anteil der Nachladedauer.")]
         public Vector3 ladeTakt = new Vector3(0.25f, 0.55f, 0.78f);
 
+        [Header("Zielhilfe (Aim-Assist)")]
+        [Tooltip("Erfassungskegel um das Fadenkreuz, Grad (bei normalem Sichtfeld; "
+               + "im Zoom schrumpft er mit). Bei Nahkampf: so weit neben dem Blick "
+               + "wird ausgerichtet. 0: keine Zielhilfe.")]
+        [Range(0f, 90f)]
+        public float zielhilfeKegel = 5f;
+        [Tooltip("Verlangsamung: so viel langsamer dreht die Kamera genau auf dem Ziel "
+               + "(0,4 = 40 %). Zum Rand des Kegels weniger.")]
+        [Range(0f, 0.8f)]
+        public float zielhilfeBremse = 0.35f;
+        [Tooltip("Mitziehen: so viel der Bewegung des Ziels macht die Kamera mit "
+               + "(0,4 = 40 %), nur solange der Spieler zielt oder dreht.")]
+        [Range(0f, 0.8f)]
+        public float zielhilfeZug = 0.3f;
+        [Tooltip("Beim Druecken von Zielen sanft auf den Koerper des naechsten Ziels drehen.")]
+        public bool zielhilfeEinrasten = true;
+        [Tooltip("Ziele bis zu so vielen Metern. 0: Reichweite der Waffe. Nahkampf: "
+               + "bis hierhin wird beim Schlag ausgerichtet.")]
+        public float zielhilfeReichweite;
+        [Tooltip("Nur im Anschlag (Scharfschuetze: nur im Zielfernrohr).")]
+        public bool zielhilfeNurImAnschlag;
+
+        /// <summary>Wie weit die Zielhilfe sucht, in Metern.</summary>
+        public float ZielhilfeWeite => zielhilfeReichweite > 0f ? zielhilfeReichweite : reichweite;
+
         [Tooltip("Alt: Feuert, solange der Abzug gehalten wird. Ersetzt durch "
                + "den Feuermodus; wird beim Anlegen umgerechnet.")]
         [HideInInspector]

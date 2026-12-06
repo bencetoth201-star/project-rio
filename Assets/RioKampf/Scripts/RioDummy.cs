@@ -38,6 +38,7 @@ namespace Rio.Kampf
         Transform _modell;
         Animator _animator;
         Collider[] _zonen;
+        Transform _kopfZone, _koerperZone;
         Vector3 _start, _richtung;
         float _weg;
         int _seite = 1;
@@ -101,6 +102,13 @@ namespace Rio.Kampf
                         ?? d._animator.GetBoneTransform(HumanBodyBones.UpperChest)
                         ?? d._animator.GetBoneTransform(HumanBodyBones.Spine);
                 leben.zielpunkt = ziel;
+
+                // Ziel fuer die Zielhilfe: Rumpf-Mitte und Kopfkugel, genau
+                // dort, wo die Trefferzonen sitzen
+                var zielhilfe = go.AddComponent<RioZiel>();
+                zielhilfe.koerper = d._koerperZone != null ? d._koerperZone : ziel;
+                zielhilfe.kopf = d._kopfZone;
+                if (d._kopfZone != null) zielhilfe.kopfVersatz = Vector3.zero;
             }
             else
             {
@@ -111,6 +119,7 @@ namespace Rio.Kampf
                 kapsel.AddComponent<RioTrefferzone>().zone = RioZone.Koerper;
                 d._modell = kapsel.transform;
                 d._zonen = new[] { kapsel.GetComponent<Collider>() };
+                go.AddComponent<RioZiel>().koerper = kapsel.transform;
             }
 
             go.AddComponent<RioLebensleiste>();
@@ -152,13 +161,20 @@ namespace Rio.Kampf
             Transform B(HumanBodyBones b) => a.GetBoneTransform(b);
 
             var kopf = B(HumanBodyBones.Head);
-            if (kopf != null) liste.Add(Kugel(kopf, kopf.position + Vector3.up * 0.09f, 0.13f, RioZone.Kopf));
+            if (kopf != null)
+            {
+                liste.Add(Kugel(kopf, kopf.position + Vector3.up * 0.09f, 0.13f, RioZone.Kopf));
+                _kopfZone = liste[liste.Count - 1].transform;
+            }
 
             var becken = B(HumanBodyBones.Hips);
             var hals = B(HumanBodyBones.Neck) ?? kopf;
             var ruecken = B(HumanBodyBones.Spine) ?? becken;
             if (becken != null && hals != null)
+            {
                 liste.Add(Kapsel(ruecken, becken.position + Vector3.up * 0.05f, hals.position, 0.17f, RioZone.Koerper));
+                _koerperZone = liste[liste.Count - 1].transform;
+            }
 
             Glied(liste, B(HumanBodyBones.LeftUpperArm), B(HumanBodyBones.LeftLowerArm), 0.065f);
             Glied(liste, B(HumanBodyBones.LeftLowerArm), B(HumanBodyBones.LeftHand), 0.055f);

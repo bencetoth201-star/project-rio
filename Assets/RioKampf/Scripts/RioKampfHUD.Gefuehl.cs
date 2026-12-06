@@ -265,6 +265,11 @@ namespace Rio.Kampf
                 _kugelGemerkt = RioKugelKamera.GeschaltetUm;
                 Melden(RioKugelKamera.Eingeschaltet ? TextKugelAn : TextKugelAus);
             }
+            if (RioZielhilfe.GeschaltetUm > _zielhilfeGemerkt + 0.01f)
+            {
+                _zielhilfeGemerkt = RioZielhilfe.GeschaltetUm;
+                Melden(TextZielhilfe[(int)RioZielhilfe.Stufe]);
+            }
 
             float alter = Time.unscaledTime - _meldungAb;
             bool an = alter < 1.6f;
