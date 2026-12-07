@@ -57,7 +57,8 @@ namespace Rio.Figur.Editor
                                       "WaffeSchiessen", "WaffeSchiessenHueft",
                                       "WaffeGehen", "WaffeRueckwaerts",
                                       "WaffeLinks", "WaffeRechts",
-                                      "Liegen", "Robben", "Hinlegen", "Aufstehen" })
+                                      "Liegen", "Robben", "Hinlegen", "Aufstehen", "Handy",
+                                      "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark" })
             {
                 if (clips.ContainsKey(n)) continue;
                 Debug.LogError($"[Rio] Clip '{n}' fehlt in {Modell}. Erst den "
@@ -260,6 +261,8 @@ namespace Rio.Figur.Editor
             Weg(ducken, laufen, 0.22f, Wenn("Geduckt", false));
 
             WaffenEbene(ac, clips);
+            HandyEbene(ac, clips);
+            SelfieEbene(ac, clips);
 
             AssetDatabase.SaveAssets();
 
@@ -290,7 +293,7 @@ namespace Rio.Figur.Editor
                     + $"(Ueberblenden ab {anlaufEnde:F3}), Laufen ({TempoSchlendern}/"
                     + $"{TempoGehen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken, "
                     + $"Hinlegen, Liegen/Robben ({TempoRobben} m/s), Aufstehen. "
-                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks.");
+                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks und die Ebene Handy.");
         }
 
         /// <summary>
@@ -342,6 +345,96 @@ namespace Rio.Figur.Editor
                 name = "WaffeLinks",
                 stateMachine = Zustaende(ac, clips, "WaffeLinks"),
                 avatarMask = Maske(ac, "RioLinkerArm", true),
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                defaultWeight = 0f,
+            });
+        }
+
+        /// <summary>
+        /// Ebene Handy (Bence, Ingame-Handy): rechter Arm und Kopf halten das
+        /// Handy vor die Brust, alles andere - Rumpf, linker Arm, Beine -
+        /// kommt weiter aus der Grundebene. Die Figur kann damit gehen.
+        /// Liegt zuoberst, damit sie eine gezogene Waffe ueberdeckt (die
+        /// steckt RioHandyInHand ohnehin weg). Gewicht 0; hochgezogen wird
+        /// zur Laufzeit von Rio.Handy.RioHandyInHand.
+        /// </summary>
+        static void HandyEbene(AnimatorController ac,
+                               Dictionary<string, AnimationClip> clips)
+        {
+            var sm = new AnimatorStateMachine
+            {
+                name = "Handy",
+                hideFlags = HideFlags.HideInHierarchy,
+            };
+            AssetDatabase.AddObjectToAsset(sm, ac);
+            var halten = sm.AddState("Handy");
+            halten.motion = clips["Handy"];
+            sm.defaultState = halten;
+
+            var maske = new AvatarMask { name = "RioHandyArm" };
+            foreach (AvatarMaskBodyPart teil in
+                     System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            {
+                if (teil == AvatarMaskBodyPart.LastBodyPart) continue;
+                maske.SetHumanoidBodyPartActive(teil, teil == AvatarMaskBodyPart.Head
+                    || teil == AvatarMaskBodyPart.RightArm
+                    || teil == AvatarMaskBodyPart.RightFingers);
+            }
+            AssetDatabase.AddObjectToAsset(maske, ac);
+
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Handy",
+                stateMachine = sm,
+                avatarMask = maske,
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                defaultWeight = 0f,
+            });
+        }
+
+        /// <summary>
+        /// Ebene Selfie (Bence, Kamera-App im Handy): rechter Arm haelt das
+        /// Handy vors Gesicht, linker Arm, Rumpf und Kopf machen die Pose.
+        /// Die Beine kommen aus der Grundebene, die Figur kann also gehen.
+        /// Ueber der Ebene Handy. Je Pose ein Zustand (Selfie ohne Pose,
+        /// SelfieWinken, ...); RioHandyInHand blendet zwischen ihnen ueber und
+        /// zieht das Gewicht hoch, solange die Kamera-App Selfie zeigt.
+        /// </summary>
+        static void SelfieEbene(AnimatorController ac,
+                                Dictionary<string, AnimationClip> clips)
+        {
+            var sm = new AnimatorStateMachine
+            {
+                name = "Selfie",
+                hideFlags = HideFlags.HideInHierarchy,
+            };
+            AssetDatabase.AddObjectToAsset(sm, ac);
+            AnimatorState start = null;
+            foreach (var n in new[] { "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark" })
+            {
+                var z = sm.AddState(n);
+                z.motion = clips[n];
+                if (start == null) start = z;
+            }
+            sm.defaultState = start;
+
+            var maske = new AvatarMask { name = "RioSelfie" };
+            foreach (AvatarMaskBodyPart teil in
+                     System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            {
+                if (teil == AvatarMaskBodyPart.LastBodyPart) continue;
+                maske.SetHumanoidBodyPartActive(teil, teil == AvatarMaskBodyPart.Body
+                    || teil == AvatarMaskBodyPart.Head
+                    || teil == AvatarMaskBodyPart.LeftArm || teil == AvatarMaskBodyPart.RightArm
+                    || teil == AvatarMaskBodyPart.LeftFingers || teil == AvatarMaskBodyPart.RightFingers);
+            }
+            AssetDatabase.AddObjectToAsset(maske, ac);
+
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Selfie",
+                stateMachine = sm,
+                avatarMask = maske,
                 blendingMode = AnimatorLayerBlendingMode.Override,
                 defaultWeight = 0f,
             });

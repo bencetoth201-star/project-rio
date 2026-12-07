@@ -34,7 +34,8 @@ namespace Rio.Figur.Editor
             "Stehen", "Gehen", "Schlendern", "Sprinten", "Ducken", "DuckenGehen",
             "WaffeHalten", "WaffeZielen",
             "WaffeGehen", "WaffeRueckwaerts", "WaffeLinks", "WaffeRechts",
-            "Liegen", "Robben",
+            "Liegen", "Robben", "Handy",
+            "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark",
         };
 
         /// <summary>

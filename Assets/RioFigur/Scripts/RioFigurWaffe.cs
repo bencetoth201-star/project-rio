@@ -290,6 +290,7 @@ namespace Rio.Figur
 
         static bool ZiehenGedrueckt()
         {
+            if (Rio.Kampf.RioKampfEingabe.Gesperrt) return false;
 #if ENABLE_INPUT_SYSTEM
             var t = Keyboard.current;
             return t != null && t.gKey.wasPressedThisFrame;
@@ -300,6 +301,7 @@ namespace Rio.Figur
 
         static bool ZielenGehalten()
         {
+            if (Rio.Kampf.RioKampfEingabe.Gesperrt) return false;
 #if ENABLE_INPUT_SYSTEM
             var maus = Mouse.current;
             if (maus != null && maus.rightButton.isPressed) return true;

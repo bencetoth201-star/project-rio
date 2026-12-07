@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40328d72a5516db45ba2316b8432cbc0, type: 3}
+  m_Name: Luana
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
+  anzeigeName: Luana
+  beschreibung: Freundin, Copacabana
+  nummer: +55 21 9 9730-1145
+  bild: {fileID: 21300000, guid: c598aef1ed62bdc49a779761c5eb0e6c, type: 3}
+  farbe: {r: 0.3529412, g: 0.24313726, b: 0.16862746, a: 1}
+  anrufDialog: {fileID: 11400000, guid: e4ab49b2c396f90489cd1fd2d52fd871, type: 2}
+  eingehenderDialog: {fileID: 11400000, guid: aeb28a0e28a6c2048a3cb80159fbbd17, type: 2}
+  verlauf:
+  - ich: 0
+    text: Kommst du heute an den Strand?
+  - ich: 1
+    text: "Sp\xE4ter, muss noch was erledigen."
+  - ich: 0
+    text: Immer dasselbe mit dir...
+  istPlatzhalter: 1

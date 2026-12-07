@@ -23,9 +23,8 @@ namespace Rio.Kampf
     /// etwas versetzt, damit sie sich nicht stapeln. Hoechstens
     /// <see cref="Hoechstens"/> auf einmal, sonst geht der aelteste.
     ///
-    /// Nur im Editor und in Entwicklungs-Builds. Bedienung im Kampf-HUD:
-    /// Knopf BOT +, Zeile Test-Bots im Optionsfeld, F10 (Shift+F10: alle
-    /// weg), am Pad Y bei offenem Optionsfeld.
+    /// Nur im Editor und in Entwicklungs-Builds. Bedienung: Developer-Feld
+    /// (F1, Zeile Test-Bots, siehe RioDev), F10 (Shift+F10: alle weg).
     /// </summary>
     public static class RioTestBots
     {

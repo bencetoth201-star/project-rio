@@ -1450,6 +1450,152 @@ class Nachladen:
         return pose
 
 
+# ----------------------------------------------------------------- Handy
+#
+# Aufs Handy schauen. Die rechte Hand haelt es vor der Brust, der
+# Bildschirm zeigt zum Gesicht, der Kopf ist gesenkt. Im Spiel zaehlen
+# davon nur rechter Arm und Kopf (Ebene Handy); Rumpf, linker Arm und
+# Beine kommen aus der Grundebene, die Figur kann damit also gehen.
+#
+# Gemessen vom Boden, -Y ist vorn, +X links. Die Hand liegt rechts unter
+# dem Handy; die Finger zeigen nach links vorn ueber seinen Ruecken.
+HANDY_RECHTS = Vector((-0.065, -0.25, 1.20))     # Handgelenk
+HANDY_FINGER = Vector((0.62, -0.55, 0.25))       # links, vorn, etwas hoch
+HANDY_FLAECHE = Vector((0.0, 0.45, 0.89))        # Handflaeche: hoch und zurueck
+
+
+def handy_hand_q(nicken=0.0, rollen=0.0):
+    """Drehung der rechten Hand mit dem Handy.
+
+    Ruhelage der rechten Hand (Spiegel der linken, siehe stuetz_hand_q):
+    Finger nach -X, Handflaeche nach unten. nicken kippt die Hand quer zu
+    den Fingern (Tippen), rollen dreht sie um die Fingerachse."""
+    f = HANDY_FINGER.normalized()
+    n = (HANDY_FLAECHE - f * HANDY_FLAECHE.dot(f)).normalized()
+    q = quat_aus_paaren(Vector((-1.0, 0.0, 0.0)), Vector((0.0, 0.0, -1.0)), f, n)
+    quer = f.cross(n).normalized()
+    return Quaternion(f, math.radians(rollen)) @ Quaternion(quer, math.radians(nicken)) @ q
+
+
+class Handy:
+    """Rechte Hand mit dem Handy vor der Brust, Kopf gesenkt, ruhiges
+    Atmen. Dreimal je Zyklus ein kurzer Ruck im Handgelenk - so sieht es
+    nach Tippen aus, auch ohne Fingerknochen."""
+
+    TIPPEN = (0.40, 1.30, 2.10)
+
+    def __init__(self, sk, dauer=3.0):
+        self.sk, self.dauer = sk, dauer
+
+    def pose(self, t):
+        sk = self.sk
+        w = 2.0 * math.pi * t / self.dauer
+        atem = math.sin(w)
+        pose = {"q": {}}
+        q_brust = _oberkoerper(pose, sk, 5.0, 0.0, 32.0 + 1.0 * math.sin(2.0 * w + 0.5),
+                               2.0 * math.sin(w + 0.8), atem * 0.5)
+        tipp = sum(math.sin(math.pi * min(1.0, max(0.0, (t - ab) / 0.14))) for ab in self.TIPPEN)
+        hand = HANDY_RECHTS + Vector((0.0, 0.0, 0.003 * atem - 0.004 * tipp))
+        hand_q = handy_hand_q(nicken=-3.0 * tipp, rollen=1.5 * math.sin(w))
+        arm_greifen(sk, pose, -1, hand, hand_q, Vector((-0.5, 0.5, -0.7)))
+        arm_haengen(sk, pose, 1, -2.0 + atem, 11.0, 14.0, koerper=q_brust)
+        return pose
+
+
+# ----------------------------------------------------------------- Selfie
+#
+# Die rechte Hand haelt das Handy auf Armlaenge vor das Gesicht hoch, die
+# Handflaeche (und damit der Bildschirm) zeigt zum Gesicht. Das Handy legt
+# RioHandyInHand im Spiel aufrecht in die Hand, die Kamera der Kamera-App
+# sitzt darin. Der linke Arm, der Oberkoerper und der Kopf machen die
+# Pose. Im Spiel zaehlen Oberkoerper, Kopf und Arme (Ebene Selfie), die
+# Beine kommen aus der Grundebene.
+#
+# Ohne Fingerknochen: Posen nur mit Arm, Rumpf und Kopf.
+SELFIE_RECHTS = Vector((-0.17, -0.46, 1.60))      # Handgelenk, rechts vor dem Gesicht
+SELFIE_FINGER = Vector((0.25, 0.0, 1.0))          # hoch, etwas zur Mitte
+SELFIE_ELLBOGEN = Vector((-0.55, 0.05, -0.85))    # nach unten aussen
+SELFIE_GESICHT = Vector((0.0, -0.06, M.AUGEN))
+
+
+def selfie_hand_q():
+    """Rechte Hand mit dem Handy: Finger hoch, Handflaeche zum Gesicht."""
+    n = (SELFIE_GESICHT - SELFIE_RECHTS).normalized()
+    return quat_aus_paaren(Vector((-1.0, 0.0, 0.0)), Vector((0.0, 0.0, -1.0)),
+                           SELFIE_FINGER.normalized(), n)
+
+
+def linke_hand_q(finger, flaeche):
+    """Linke Hand: Finger nach finger, Handflaeche nach flaeche.
+    Ruhelage: Finger nach +X, Handflaeche nach unten."""
+    return quat_aus_paaren(Vector((1.0, 0.0, 0.0)), Vector((0.0, 0.0, -1.0)),
+                           finger.normalized(), flaeche.normalized())
+
+
+class Selfie:
+    """Selfie-Haltung, art: None (ohne Pose), "Winken", "Jubeln",
+    "Laessig" (Hand hinter dem Kopf) oder "Stark" (Bizeps). Jeder Clip ist
+    eine Schleife: die Bewegungen laufen ganzzahlig oft je Dauer."""
+
+    def __init__(self, sk, art=None, dauer=3.0):
+        self.sk, self.art, self.dauer = sk, art, dauer
+
+    def pose(self, t):
+        sk = self.sk
+        w = 2.0 * math.pi * t / self.dauer
+        atem = math.sin(w)
+        art = self.art
+        # Brust nicken (vor), gieren (links), Kopf nicken, gieren, rollen
+        brust_n, brust_g, kopf_n, kopf_g, kopf_r = 2.0, -6.0, -4.0, -14.0, 0.0
+        if art == "Winken":
+            kopf_r = 6.0
+        elif art == "Jubeln":
+            brust_n, kopf_n, kopf_r = -5.0, -9.0, 4.0
+        elif art == "Laessig":
+            brust_g, kopf_n, kopf_r = -9.0, -8.0, 6.0
+        elif art == "Stark":
+            brust_n, brust_g = -4.0, -3.0
+        pose = {"q": {}}
+        q_brust = _oberkoerper(pose, sk, brust_n, brust_g, kopf_n, kopf_g, atem * 0.5)
+        if kopf_r != 0.0:
+            q_kopf = welt(kopf_g, kopf_n, kopf_r)
+            pose["q"]["Neck"] = q_brust.slerp(q_kopf, 0.5)
+            pose["q"]["Head"] = q_kopf
+
+        # Rechts: das Handy, ruhig - die Kamera sitzt darin
+        hand = SELFIE_RECHTS + Vector((0.0, 0.0, 0.002 * atem))
+        arm_greifen(sk, pose, -1, hand, selfie_hand_q(), SELFIE_ELLBOGEN)
+
+        # Links: die Pose
+        if art == "Winken":
+            # zweimal je Dauer, die Hand neben dem Kopf, Handflaeche nach vorn
+            a = math.radians(24.0 * math.sin(2.0 * w))
+            hand = Vector((0.27 + 0.015 * math.sin(2.0 * w), -0.14, 1.72))
+            q = linke_hand_q(Vector((math.sin(a), 0.0, math.cos(a))), Vector((0.0, -1.0, 0.0)))
+            arm_greifen(sk, pose, 1, hand, q, Vector((0.8, 0.2, -0.6)))
+        elif art == "Jubeln":
+            # Faust hoch, zweimal je Dauer nachgestossen
+            p = 0.5 + 0.5 * math.sin(2.0 * w)
+            hand = Vector((0.24, -0.08, 1.90 + 0.05 * p))
+            q = linke_hand_q(Vector((0.0, 0.0, 1.0)), Vector((-0.3, -0.95, 0.0)))
+            arm_greifen(sk, pose, 1, hand, q, Vector((1.0, 0.3, -0.3)))
+        elif art == "Laessig":
+            # Hand hinter dem Kopf, Ellbogen hoch nach aussen. (Die Hand an
+            # der Huefte laege unter dem Selfie-Bild, das Handy ist zu nah.)
+            hand = Vector((0.07, 0.13, 1.72 + 0.004 * atem))
+            q = linke_hand_q(Vector((-1.0, 0.0, 0.25)), Vector((0.0, -1.0, 0.0)))
+            arm_greifen(sk, pose, 1, hand, q, Vector((1.0, -0.15, 0.45)))
+        elif art == "Stark":
+            # Bizeps: Oberarm zur Seite, Faust zum Kopf, langsames Anspannen
+            p = 0.5 - 0.5 * math.cos(w)
+            hand = Vector((0.34 - 0.015 * p, -0.10, 1.66 + 0.02 * p))
+            q = linke_hand_q(Vector((-0.55, 0.0, 0.83)), Vector((-0.9, 0.2, -0.3)))
+            arm_greifen(sk, pose, 1, hand, q, Vector((1.0, 0.2, -0.2)))
+        else:
+            arm_haengen(sk, pose, 1, -2.0 + atem, 10.0, 14.0, koerper=q_brust)
+        return pose
+
+
 # ----------------------------------------------------------------- Liegen
 #
 # Bauchlage, Robben, Hinlegen und Aufstehen. Im Spiel laufen diese Clips
@@ -1818,4 +1964,14 @@ def alle(sk):
         ("Robben", Robben(sk), ROBBEN_DAUER, True),
         ("Hinlegen", Hinlegen(sk), 0.90, False),
         ("Aufstehen", Aufstehen(sk), 0.80, False),
+        # Handy in der rechten Hand. Im Spiel nur rechter Arm und Kopf
+        # (Ebene Handy), die Beine kommen aus der Grundebene.
+        ("Handy", Handy(sk), 3.0, True),
+        # Selfie: rechts das Handy hoch, links die Pose. Im Spiel Oberkoerper,
+        # Kopf und Arme (Ebene Selfie), die Beine aus der Grundebene.
+        ("Selfie", Selfie(sk), 3.0, True),
+        ("SelfieWinken", Selfie(sk, "Winken", 1.2), 1.2, True),
+        ("SelfieJubeln", Selfie(sk, "Jubeln", 1.0), 1.0, True),
+        ("SelfieLaessig", Selfie(sk, "Laessig", 3.0), 3.0, True),
+        ("SelfieStark", Selfie(sk, "Stark", 1.6), 1.6, True),
     ]

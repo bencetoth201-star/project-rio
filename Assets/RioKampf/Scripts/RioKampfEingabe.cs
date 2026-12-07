@@ -47,6 +47,14 @@ namespace Rio.Kampf
         /// <summary>Atem-Knopf auf dem Schirm gehalten (setzt das HUD).</summary>
         public static bool TouchAtem;
 
+        /// <summary>
+        /// Alles aus: kein Feuer, kein Zielen, kein Nachladen, keine Haltung,
+        /// kein Waffenrad, kein Ziehen mit G. Setzt das Ingame-Handy, solange
+        /// es offen ist. Wer es setzt, nimmt es auch zurueck. Das Geraet wird
+        /// weiter bestimmt.
+        /// </summary>
+        public static bool Gesperrt;
+
         static bool _touchNachladen, _touchTipp, _touchZoom, _touchSchulter;
         static bool _atem, _zoom, _schulter, _kugelKamera;
         static int _bild = -1;
@@ -58,6 +66,7 @@ namespace Rio.Kampf
             TouchFeuer = TouchZielen = _touchNachladen = _touchTipp = false;
             TouchHaltung = TouchAtem = _touchZoom = _touchSchulter = false;
             _atem = _zoom = _schulter = _kugelKamera = false;
+            Gesperrt = false;
             _bild = -1;
             _feuer = _feuerVorher = _nachladen = _zielen = false;
         }
@@ -219,6 +228,9 @@ namespace Rio.Kampf
             bool zielen = TouchZielen;
             if (pad != null && pad.leftTrigger.ReadValue() > 0.5f) zielen = true;
             _zielen = zielen;
+
+            if (Gesperrt)
+                _feuer = _nachladen = _atem = _zoom = _schulter = _kugelKamera = _zielen = false;
 
             GeraetBestimmen(maus, pad);
         }

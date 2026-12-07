@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40328d72a5516db45ba2316b8432cbc0, type: 3}
+  m_Name: Dente
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
+  anzeigeName: Dente
+  beschreibung: Kontakt, Jacarezinho
+  nummer: +55 21 9 6650-0912
+  bild: {fileID: 21300000, guid: d14cc64879256e244916cb5a17d995af, type: 3}
+  farbe: {r: 0.5411765, g: 0.38431373, b: 0.25882354, a: 1}
+  anrufDialog: {fileID: 11400000, guid: c09d8d5edc49cf14da21ddfc63e16c54, type: 2}
+  eingehenderDialog: {fileID: 11400000, guid: 66fbcd3c0d463d34a925c0617ce1401a, type: 2}
+  verlauf:
+  - ich: 0
+    text: "Hab einen Job f\xFCr dich. Gutes Geld."
+  - ich: 1
+    text: "Was f\xFCr ein Job?"
+  - ich: 0
+    text: Nicht am Telefon. Ruf an, wenn du so weit bist.
+  istPlatzhalter: 1

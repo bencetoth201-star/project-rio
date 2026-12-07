@@ -180,6 +180,14 @@ namespace Rio.Figur
             var kb = Keyboard.current;
             var pad = Gamepad.current;
 
+            // Gesperrt (Handy offen): B und A gehoeren dem Handy
+            if (RioKampfEingabe.Gesperrt)
+            {
+                // ohne Tippen auszuloesen; das Handy gibt erst frei, wenn B los ist
+                _padSeit = _touchSeit = -1f;
+                return;
+            }
+
             // Tippen und Halten, beim Gamepad wie beim Touch-Knopf
             TippHalten(pad != null && pad.buttonEast.isPressed, ref _padSeit, ref _padGehalten);
             TippHalten(RioKampfEingabe.TouchHaltung, ref _touchSeit, ref _touchGehalten);

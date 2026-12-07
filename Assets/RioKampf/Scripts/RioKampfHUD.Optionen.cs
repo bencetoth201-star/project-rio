@@ -18,13 +18,7 @@ namespace Rio.Kampf
     /// (#D8C3A0), solange es auf einem gueltigen Ziel liegt
     /// (RioZielhilfe.AufZiel, weich).
     ///
-    /// Im Editor und in Entwicklungs-Builds dazu Test-Bots (RioTestBots):
-    ///
-    /// | | Bot dazu | Alle weg |
-    /// |---|---|---|
-    /// | Touch | Knopf BOT + oben links, oder im Feld STEHT/GEHT/RENNT | im Feld ALLE WEG |
-    /// | Maus | wie Touch (Escape gibt den Zeiger frei), oder F10 | Shift+F10 |
-    /// | Gamepad | Y bei offenem Feld | - |
+    /// Daneben der Knopf DEV fuer das Developer-Feld (RioKampfHUD.Dev.cs).
     ///
     /// Ein Klick auf einen Knopf haelt den Zeiger frei, bis die Maustaste
     /// los ist: sonst faengt die Kamera ihn ein und der Klick schiesst.
@@ -45,13 +39,10 @@ namespace Rio.Kampf
             public Image flaeche;
             public Text text;
         }
-        Feld _optKnopf, _botKnopf;
+        Feld _optKnopf;
         RectTransform _optFeld;
         readonly Feld[] _optStufe = new Feld[3];
         readonly Feld[] _optKugel = new Feld[2];
-        readonly Feld[] _optBots = new Feld[4];
-        Text _botWort;
-        int _botAnzahlGezeigt = -1;
         bool _optOffen, _zeigerHalten;
         int _optStufeGezeigt = -1, _optKugelGezeigt = -1;
         readonly double[] _optTouchStart = new double[10];
@@ -79,20 +70,12 @@ namespace Rio.Kampf
             _optKnopf.rt.anchoredPosition = new Vector2(36f, -192f);
             _optKnopf.rt.gameObject.SetActive(false);
 
-            bool bots = RioTestBots.Erlaubt;
-            _botKnopf = FeldBauen("BotDazu", _sicher, "BOT +", 17);
-            _botKnopf.rt.anchorMin = _botKnopf.rt.anchorMax = new Vector2(0f, 1f);
-            _botKnopf.rt.pivot = new Vector2(0f, 1f);
-            _botKnopf.rt.sizeDelta = new Vector2(100f, 44f);
-            _botKnopf.rt.anchoredPosition = new Vector2(168f, -192f);
-            _botKnopf.rt.gameObject.SetActive(false);
-
             var tafel = Dunkelgruen;
             tafel.a = 0.9f;
             _optFeld = Flaeche("OptionenFeld", _sicher, null, tafel);
             _optFeld.anchorMin = _optFeld.anchorMax = new Vector2(0f, 1f);
             _optFeld.pivot = new Vector2(0f, 1f);
-            _optFeld.sizeDelta = bots ? new Vector2(576f, 316f) : new Vector2(470f, 236f);
+            _optFeld.sizeDelta = new Vector2(470f, 236f);
             _optFeld.anchoredPosition = new Vector2(36f, -246f);
 
             var titel = Schrift("Titel", _optFeld, 20, FontStyle.Bold, TextAnchor.UpperLeft, Sand);
@@ -127,28 +110,9 @@ namespace Rio.Kampf
                 _optKugel[i] = f;
             }
 
-            if (bots)
-            {
-                _botWort = Schrift("Bots", _optFeld, 17, FontStyle.Bold, TextAnchor.MiddleLeft, Sand);
-                _botWort.text = "Test-Bots";
-                Platz(_botWort, new Vector2(0f, 1f), new Vector2(18f, -186f), new Vector2(130f, 26f), new Vector2(0f, 0.5f));
-                string[] arten = { "STEHT", "GEHT", "RENNT", "ALLE WEG" };
-                for (int i = 0; i < 4; i++)
-                {
-                    var f = FeldBauen("Bot", _optFeld, arten[i], 16);
-                    f.rt.anchorMin = f.rt.anchorMax = new Vector2(0f, 1f);
-                    f.rt.pivot = new Vector2(0f, 0.5f);
-                    f.rt.sizeDelta = new Vector2(96f, 44f);
-                    f.rt.anchoredPosition = new Vector2(150f + i * 104f, -186f);
-                    _optBots[i] = f;
-                }
-            }
-
             var hinweis = Schrift("Hinweis", _optFeld, 14, FontStyle.Normal, TextAnchor.LowerLeft, Sand);
-            hinweis.text = bots
-                ? "F6 Zielhilfe   ·   K Kugel-Kamera   ·   F10 Bot, Shift+F10 alle weg\nPad: Start, Steuerkreuz Stufe, Y Bot"
-                : "F6 Zielhilfe   ·   K Kugel-Kamera   ·   Pad: Start, Steuerkreuz";
-            Platz(hinweis, new Vector2(0f, 0f), new Vector2(18f, 12f), new Vector2(bots ? 540f : 440f, bots ? 40f : 22f), new Vector2(0f, 0f));
+            hinweis.text = "F6 Zielhilfe   ·   K Kugel-Kamera   ·   Pad: Start, Steuerkreuz";
+            Platz(hinweis, new Vector2(0f, 0f), new Vector2(18f, 14f), new Vector2(440f, 22f), new Vector2(0f, 0f));
 
             _optFeld.gameObject.SetActive(false);
         }
@@ -177,8 +141,6 @@ namespace Rio.Kampf
             var schirm = Touchscreen.current;
             var maus = Mouse.current;
             var pad = Gamepad.current;
-            var tasten = Keyboard.current;
-            bool bots = RioTestBots.Erlaubt;
 
             // Nach einem Klick auf einen Knopf: Zeiger frei halten, bis die
             // Taste los ist. Laeuft vor dem Lesen der Kampf-Eingabe.
@@ -194,17 +156,15 @@ namespace Rio.Kampf
             bool zeigerFrei = maus != null && Cursor.lockState != CursorLockMode.Locked;
 
             // Knopf: mit Touchscreen immer, mit Maus wenn der Zeiger frei ist
-            bool knopf = !rad && (schirm != null || zeigerFrei || _optOffen);
+            bool knopf = !rad && (schirm != null || zeigerFrei || _optOffen || _devOffen);
             Zeigen(_optKnopf.rt, knopf);
-            Zeigen(_botKnopf.rt, knopf && bots);
+            Dev(rad, knopf);
 
-            if (bots && !rad && tasten != null && tasten.f10Key.wasPressedThisFrame)
+            if (!rad && pad != null && pad.startButton.wasPressedThisFrame)
             {
-                if (tasten.shiftKey.isPressed) BotsWeg();
-                else BotDazu(null);
+                _optOffen = !_optOffen;
+                if (_optOffen) _devOffen = false;
             }
-
-            if (!rad && pad != null && pad.startButton.wasPressedThisFrame) _optOffen = !_optOffen;
             if (rad) _optOffen = false;
 
             // Tippen
@@ -227,7 +187,6 @@ namespace Rio.Kampf
             // Gamepad im offenen Feld
             if (_optOffen && pad != null)
             {
-                if (bots && pad.buttonNorth.wasPressedThisFrame) BotDazu(null);
                 if (pad.dpad.right.wasPressedThisFrame)
                     RioZielhilfe.Stufe = (RioZielhilfeStufe)Mathf.Min(2, (int)RioZielhilfe.Stufe + 1);
                 if (pad.dpad.left.wasPressedThisFrame)
@@ -249,32 +208,6 @@ namespace Rio.Kampf
                 _optKugelGezeigt = kugel;
                 for (int i = 0; i < 2; i++) Waehlen(_optKugel[i], i == kugel);
             }
-            if (_botWort != null)
-            {
-                int n = RioTestBots.Anzahl;
-                if (n != _botAnzahlGezeigt)
-                {
-                    _botAnzahlGezeigt = n;
-                    _botWort.text = n > 0 ? "Test-Bots  " + n : "Test-Bots";
-                }
-            }
-        }
-
-        // ------------------------------------------------ Test-Bots
-
-        static readonly string[] TextBot = { "Bot steht, 10 m", "Bot geht, 14 m", "Bot rennt, 22 m" };
-
-        void BotDazu(RioBotArt? art)
-        {
-            var welche = art ?? RioTestBots.NaechsteArt;
-            var d = art.HasValue ? RioTestBots.Neu(art.Value) : RioTestBots.Neu();
-            Melden(d != null ? TextBot[(int)welche] : "Bot geht hier nicht");
-        }
-
-        void BotsWeg()
-        {
-            int n = RioTestBots.AlleWeg();
-            Melden(n > 0 ? "Bots weg" : "Keine Bots da");
         }
 
         /// <summary>Tippen oder Klicken; true, wenn ein Knopf getroffen wurde.</summary>
@@ -283,25 +216,16 @@ namespace Rio.Kampf
             if (_optKnopf.rt.gameObject.activeInHierarchy && Trifft(_optKnopf.rt, wo))
             {
                 _optOffen = !_optOffen;
+                if (_optOffen) _devOffen = false;
                 return true;
             }
-            if (_botKnopf.rt.gameObject.activeInHierarchy && Trifft(_botKnopf.rt, wo))
-            {
-                BotDazu(null);
-                return true;
-            }
+            if (DevDruecken(wo)) return true;
             if (!_optOffen) return false;
             bool getroffen = Trifft(_optFeld, wo);
             for (int i = 0; i < 3; i++)
                 if (Trifft(_optStufe[i].rt, wo)) RioZielhilfe.Stufe = (RioZielhilfeStufe)i;
             if (Trifft(_optKugel[0].rt, wo) && !RioKugelKamera.Eingeschaltet) RioKugelKamera.Eingeschaltet = true;
             if (Trifft(_optKugel[1].rt, wo) && RioKugelKamera.Eingeschaltet) RioKugelKamera.Eingeschaltet = false;
-            if (_optBots[0] != null)
-            {
-                for (int i = 0; i < 3; i++)
-                    if (Trifft(_optBots[i].rt, wo)) BotDazu((RioBotArt)i);
-                if (Trifft(_optBots[3].rt, wo)) BotsWeg();
-            }
             return getroffen;
         }
 
@@ -318,12 +242,12 @@ namespace Rio.Kampf
         }
 
         /// <summary>
-        /// Mit offenem Feld bleibt der Mauszeiger frei: die Kamera faengt
+        /// Mit offenem Feld (Optionen oder Developer) bleibt der Mauszeiger frei: die Kamera faengt
         /// ihn sonst beim Klick wieder ein. Laeuft vor der Kamera.
         /// </summary>
         void LateUpdate()
         {
-            if (_optOffen && Mouse.current != null && Touchscreen.current == null
+            if ((_optOffen || _devOffen) && Mouse.current != null && Touchscreen.current == null
                 && Cursor.lockState != CursorLockMode.None)
             {
                 Cursor.lockState = CursorLockMode.None;

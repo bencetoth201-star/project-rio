@@ -586,7 +586,7 @@ Menü weg.
    Satz weg.
 5. Zielhilfe voll für Touch, schwächer am Pad, aus mit der Maus (zuletzt
    benutztes Gerät zählt).
-6. F6 bis F10 sind Entwickler-Tasten.
+6. F1 und F6 bis F10 sind Entwickler-Tasten.
 
 ### Eingriffe in bestehende Skripte
 
@@ -912,9 +912,7 @@ auch mitten in der Stadt. Nur im Editor und in Entwicklungs-Builds.
 | | Bot dazu | Alle weg |
 |---|---|---|
 | Tastatur | **F10** (der Reihe nach: steht, geht, rennt) | Shift+F10 |
-| Maus | Escape, dann Knopf **BOT +** oben links neben OPTIONEN | im Optionsfeld ALLE WEG |
-| Touch | Knopf **BOT +**, oder im Optionsfeld STEHT / GEHT / RENNT | im Optionsfeld ALLE WEG |
-| Gamepad | Start (Optionsfeld), dann **Y** | – |
+| Maus, Touch | Developer-Feld (**F1** oder Knopf **DEV**), Zeile Test-Bots: STEHT / GEHT / RENNT | dort ALLE WEG |
 
 | Art | Abstand | Tempo | Strecke |
 |---|---|---|---|
@@ -928,12 +926,13 @@ weitere steht etwas versetzt. Sie laufen quer zur Blickrichtung, stehen
 nach dem Tod nach 3 s wieder auf und haben `RioZiel`, also wirkt die
 Zielhilfe auf sie. Höchstens 12 auf einmal, sonst verschwindet der
 älteste. Ein Klick auf einen HUD-Knopf löst keinen Schuss aus: Der Zeiger
-bleibt frei, bis die Maustaste los ist.
+bleibt frei, bis die Maustaste los ist. Mehr zum Feld unter
+„Developer-Feld“.
 
 Getestet in der Stadt: Abstände 10 / 14 / 22 m, Höhe auf 3 cm genau am
-Boden. F10, Shift+F10, BOT +, die Feld-Knöpfe und Pad-Y gehen. Aus 14
+Boden. F10, Shift+F10 und die Knöpfe gehen. Aus 14
 werden 12, die Zielhilfe greift, ein getöteter Bot steht nach 3 s wieder
-auf, ein gehaltener Klick auf BOT + schießt nicht.
+auf, ein gehaltener Klick auf einen HUD-Knopf schießt nicht.
 
 Laufende Bots gehen geradeaus ohne Kollision. An Hängen oder Wänden
 können sie schweben oder durch etwas laufen; für Tests auf ebener Straße
@@ -1064,7 +1063,7 @@ schlechter als Aus; ohne „nur hinterher“ schoss Normal beim rennenden Ziel
 |---|---|
 | `Assets/RioKampf/Scripts/RioZiel.cs` | Neu: markiert ein Ziel, Körper- und Kopfpunkt, Liste `Alle`. |
 | `Assets/RioKampf/Scripts/RioZielhilfe.cs` | Neu geschrieben: Stufen, Gerät, Zielsuche, Bremse, Mitziehen, Einrasten, Gizmos. |
-| `Assets/RioKampf/Scripts/RioKampfHUD.Optionen.cs` | Neu: Optionsfeld (Zielhilfe, Kugel-Kamera, Test-Bots), Knopf BOT +, Farbe des Fadenkreuzes. |
+| `Assets/RioKampf/Scripts/RioKampfHUD.Optionen.cs` | Neu: Optionsfeld (Zielhilfe, Kugel-Kamera), Farbe des Fadenkreuzes. |
 | `Assets/RioKampf/Scripts/RioTestBots.cs` | Neu: Test-Bots erzeugen und entfernen. |
 
 Geändert, nur ergänzt:
@@ -1109,6 +1108,245 @@ Geändert, nur ergänzt:
   sie gibt.
 * Werte nach dem Handy-Test nachstellen, vor allem Schrotflinte und
   Spezial (kaum getestet).
+
+## Developer-Feld (Bence)
+
+Stand 06.12.2026. Ein Feld mit Knöpfen zum Testen, nur im Editor und in
+Entwicklungs-Builds. **F1** öffnet und schließt es, ebenso der Knopf
+**DEV** oben links neben OPTIONEN (mit Touch immer da, mit Maus nach
+Escape). Solange es offen ist, bleibt der Mauszeiger frei; Optionen und
+Developer-Feld schließen einander.
+
+| Gruppe | Knöpfe | Was |
+|---|---|---|
+| Bewegung | FLIEGEN | Flugmodus an/aus (`RioFlugmodus`, sonst Taste F). Im Flug: WASD dorthin, wohin die Kamera schaut, Leertaste hoch, Strg runter, Shift schnell. Hell, solange er an ist. Aus: Die Figur fällt und landet. |
+| Test-Bots | STEHT, GEHT, RENNT, ALLE WEG | Siehe „Test-Bots“ oben; F10 und Shift+F10 gehen auch bei geschlossenem Feld. |
+
+Getestet im Play Mode in der Stadt: F1, DEV und das Schließen gehen; FLIEGEN
+schaltet an (1 s W + Leertaste: 8 m vor, 6 m hoch) und aus (Figur fällt).
+Die Bot-Knöpfe, F10 und Shift+F10 gehen, ein von außen angemeldeter Knopf
+erscheint sofort. Das HUD erzeugt 0 Byte Speicherabfall je Bild, offen wie
+zu.
+
+**Neues dazu:** in `Assets/RioKampf/Scripts/RioDev.cs`, Methode
+`Standard()`, eine Zeile:
+
+```csharp
+Hinzu("Welt", "TAG", () => { /* ... */ return "Es ist Tag"; });
+Hinzu("Welt", "ZEITLUPE", Umschalten, () => istAn);   // Schalter, hell solange an
+```
+
+Die Rückgabe erscheint als Meldung im HUD (`null`: keine). Je Gruppe eine
+Zeile, vier Knöpfe je Zeile, mehr brechen um. Aus einem anderen Skript
+geht dasselbe mit `RioDev.Knopf(...)`; das Feld baut sich dann neu. Die
+Zeile unten im Feld ist `RioDev.Hinweis`.
+
+| Datei | Rolle |
+|---|---|
+| `Assets/RioKampf/Scripts/RioDev.cs` | Liste der Knöpfe, die eingebauten in `Standard()`. |
+| `Assets/RioKampf/Scripts/RioKampfHUD.Dev.cs` | Feld und Knopf DEV im Kampf-HUD, F1, F10. |
+| `RioKampfHUD.Optionen.cs` | Bot-Zeile und Knopf BOT + sind ins Developer-Feld gewandert. |
+
+## Handy (Bence)
+
+Stand 07.12.2026, MVP. Ein Ingame-Smartphone mit eigenem Look
+(Dunkelgrün, Grün, Holzbraun, Sand, Glas-Unschärfe), fünf Apps und
+einem Ereignis-System für Nachrichten und Anrufe. Die Karte ist vorerst
+weggelassen (siehe Apps). Es baut auf Waffenrad,
+Kampf und Figur auf und ersetzt nichts davon. Im Editor im Play Mode
+getestet, mit simulierter Tastatur, simuliertem Pad und simuliertem
+Finger. Für Android kompiliert und als APK gebaut, **auf einem echten
+Gerät noch nicht** (siehe Offen).
+
+### Ausprobieren
+
+1. Play. Das Handy entsteht von selbst, keine Szene muss geändert werden.
+2. **P** oder **Pfeil hoch**, am Pad **Steuerkreuz hoch**, mit Touch der
+   runde Handy-Knopf rechts oben unter dem Waffenrad-Knopf. Das Handy
+   fährt in 0,25 s von unten rechts ins Bild, die Figur steckt die Waffe
+   weg und hält es vor die Brust.
+3. **F2**: Test-Nachricht (Banner oben, Ton, Vibration, Zähler am
+   Handy-Knopf). **F3**: Test-Anruf (das Handy geht von selbst auf und
+   klingelt). Beides auch im Developer-Feld (**F1**), Gruppe **Handy**,
+   dort zusätzlich **GELD +500** für die Bank. Nur im Editor und in
+   Entwicklungs-Builds.
+
+### Steuerung
+
+| | Öffnen | Navigieren | Bestätigen | Zurück | Schließen |
+|---|---|---|---|---|---|
+| Touch | Handy-Knopf, Tippen aufs Banner | tippen, Listen ziehen | tippen | Pfeil in der Navi-Leiste | Zu-Knopf in der Navi-Leiste, nach unten wischen |
+| Pad | Steuerkreuz hoch (nicht beim Zielen) | Steuerkreuz oder rechter Stick | A (das erste A zeigt nur den Rahmen) | B | B auf dem Homescreen |
+| Tastatur | P, Pfeil hoch | Pfeiltasten | Enter | Escape, Rücktaste | P, Escape auf dem Homescreen |
+
+Mit offenem Handy läuft das Spiel weiter. Gehen geht (WASD, linker
+Stick), Sprinten, Springen, Schießen, Zielen, Nachladen, Haltungen und das
+Waffenrad nicht. Die Sperren fallen erst, wenn das Handy ganz zu ist
+**und** die Tasten los sind, damit das schließende B oder A nicht im
+Spiel ankommt. Die Navi-Leiste unten hat Zurück, Home und Zu.
+
+### Apps
+
+| App | Was |
+|---|---|
+| Kontakte | 3 Platzhalter (Tio Beto, Luana, Dente). Tippen zeigt Bild, Nummer, Text; **ANRUFEN** öffnet den Anruf-Bildschirm, **SCHREIBEN** den Chat. |
+| Nachrichten | Chat-Verläufe mit Ungelesen-Zähler, Sprechblasen, drei Schnellantworten (Ok, Bin unterwegs, Später); der Kontakt antwortet nach ein paar Sekunden. |
+| Kamera | Selfie und Foto, ziehen schwenkt. Im Selfie hält die Figur das Handy mit rechts hoch, die Kamera sitzt im Handy. Unten im Bild vier Posen für den linken Arm: **Winken**, **Jubeln** (Faust hoch), **Lässig** (Hand hinter dem Kopf), **Stark** (Bizeps); noch einmal tippen nimmt die Pose zurück. Der Auslöser speichert ein PNG (720 px breit) nach `persistentDataPath/Galerie/`, Vorschau und Zähler in der App. |
+| Einstellungen | Lautstärke, Empfindlichkeit, Zielhilfe (AUS / LEICHT / NORMAL, dieselbe wie F6 und Optionen), Grafik (NIEDRIG / MITTEL / HOCH). Wirkt sofort, gespeichert in PlayerPrefs. |
+| Bank | Kontostand und letzte Buchungen aus `RioGeld`. |
+
+Dazu der Anruf-Bildschirm: Bild, Name, Zustand, das Gespräch als
+Untertitel (Sprecher und Zeile). Eingehend klingelt und vibriert er
+25 s, dann „Verpasst“. Selbst angerufen geht der Kontakt nach 3 s ran
+(ohne Dialog: „Keine Antwort“).
+
+**Karte weggelassen:** Die Karten-App zeigte nur eine Ansicht
+von oben und ist bis auf Weiteres nicht auf dem Homescreen. Der Code
+bleibt (`Scripts/Apps/RioAppKarte.cs`, `RioWeltkarte`, `RioWegpunkt`),
+nur der Eintrag fehlt: `RioHandyVorlagen.Weggelassen` nennt sie, „Alles
+einrichten“ nimmt sie dann aus `RioHandyMittel` und löscht
+`Prefabs/App_Karte.prefab`. Zurückholen: „Karte“ aus `Weggelassen`
+streichen, die Zeile aus dem Kommentar darüber wieder in
+`RioHandyVorlagen.Apps` setzen und „Alles einrichten“ laufen lassen.
+`RioWegpunkt.Setzen` geht auch ohne die App, das HUD zeigt Richtung und
+Entfernung.
+
+### Für Missionen
+
+Alles über statische Aufrufe, ohne Verweis aufs Handy:
+
+```csharp
+using Rio.Handy;
+
+RioHandyEreignisse.Nachricht(kontakt, "Komm zum Hafen.");   // Banner, Ton, Vibration, Chat
+RioHandyEreignisse.Anruf(kontakt, dialog);                  // klingelt; ohne Dialog: kontakt.eingehenderDialog
+RioHandyEreignisse.AnrufAngenommen += k => { /* ... */ };
+RioHandyEreignisse.AnrufBeendet += (k, abgelehnt) => { /* ... */ };
+RioHandyEreignisse.NachrichtGesendet += n => { /* Spieler hat geantwortet */ };
+
+RioWegpunkt.Setzen(ort);  RioWegpunkt.Loeschen();
+RioGeld.Buchen(500, "Auftrag");  bool ok = RioGeld.Bezahlen(200, "Werkstatt");
+RioUhr.Stellen(22, 30);   // Spielzeit
+```
+
+Kontakte und Dialoge sind ScriptableObjects (**Create → Rio → Handy →
+Kontakt / Dialog**), liegen in `Assets/RioHandy/Daten/`. Ein Dialog ist
+eine Liste von Zeilen (ich ja/nein, Text, optional Dauer und Sprachclip).
+Neue Kontakte unter `RioHandyMittel → Kontakte` eintragen.
+
+### Aufbau
+
+| Datei | Rolle |
+|---|---|
+| `Scripts/RioHandy.cs` | Der Manager: baut das Handy, öffnen/schließen, Seiten, Sperren, Töne, Debug F2/F3. `RioHandy.Da`, `RioHandy.IstOffen`. |
+| `Scripts/RioHandy.Eingabe.cs` | Touch, Maus, Pad, Tastatur; Fokus-Navigation, Ziehen, Wischen. |
+| `Scripts/RioHandy.HUD.cs` | Handy-Knopf, Banner, Wegpunkt-Anzeige, Safe Area. |
+| `Scripts/RioHandyApp.cs` | Basisklasse jeder App. |
+| `Scripts/RioHandyHeim.cs` | Homescreen: Uhr, Datum, Hinweiskarte, App-Raster. |
+| `Scripts/Apps/` | Die Apps (auch die weggelassene Karte) und der Anruf-Bildschirm, je mit `Bauen()`. |
+| `Scripts/RioHandyBau.cs` | Baukasten für die Oberfläche (Karte, Knopf, Liste, Kopfzeile). |
+| `Scripts/RioHandyInHand.cs` | Figur: Ebene Handy hochziehen, Waffe wegstecken und zurück, das Gerät in der Hand; in der Kamera-App die Ebene Selfie mit der gewählten Pose. |
+| `Scripts/RioHandyEreignisse.cs`, `RioGeld.cs`, `RioWegpunkt.cs`, `RioUhr.cs`, `RioEinstellungen.cs` | Die Schnittstellen nach außen. |
+| `Resources/RioHandyMittel.asset` | Alles, was das Handy braucht: Formen, Symbole, Apps (Prefabs), Kontakte, Töne. |
+| `Prefabs/App_*.prefab`, `Anruf.prefab` | Je App ein Prefab. |
+| `Editor/RioHandyWerkzeug.cs` | **Tools → Rio → Handy → Alles einrichten** legt an, was fehlt. „Alles neu rechnen“ überschreibt (fragt vorher). |
+
+uGUI, ohne EventSystem: Treffer und Fokus rechnet das Handy selbst. Zwei
+Canvas, beide nur aktiv, wenn nötig: das Handy (Sortierung 160, Expand
+mit Bezug 1600×900, `RioHandy.HandyBezug`, aktiv nur offen oder in
+Bewegung) und der HUD-Teil (155, Shrink 1920×1080 wie das Kampf-HUD).
+Beide liegen in einem Safe-Area-Rahmen (Notch). Seitenwechsel blenden in
+0,18 s, der Glas-Effekt ist ein vorher weichgezeichnetes Bild mit
+mitlaufendem Ausschnitt.
+
+**Lesbarkeit:** Das Handy ist 400×830 Einheiten groß und füllt fast die
+Bildhöhe. Schriften in Handy-Einheiten: nichts unter 18, Fließtext
+21–24, Titel 30–31 (Regel im Kopf von `RioHandyBau.cs`). Symbole und
+Formen haben Mipmaps (trilinear), damit sie verkleinert nicht flimmern
+oder pixeln; „Alles einrichten“ stellt das bei den Bildern ein.
+
+**Selfie:** Ebene „Selfie“ im Animator (Maske `RioSelfie`: Rumpf, Kopf,
+beide Arme, Gewicht 0) mit den Zuständen Selfie, SelfieWinken,
+SelfieJubeln, SelfieLaessig, SelfieStark; die Clips rechnet
+`figur_bewegung.py` (Klasse `Selfie`). `RioHandyInHand` zieht die Ebene
+hoch, sobald die Kamera-App im Selfie vorn ist, und blendet zwischen den
+Posen in 0,3 s. Die Kamera sitzt im Gerät und zielt neben das Kinn zur
+linken Schulter mit 84° Bildwinkel, so passen Gesicht und Pose ins
+Hochformat (`SelfieSeite`, `SelfieTiefer`, `SelfieSicht` in
+`RioAppKamera`).
+
+**Neue App:** Klasse von `RioHandyApp` ableiten (`Einrichten`, `Zeigen`,
+`Jedesbild`, bei Bedarf `Zurueck`, `Tippen`, `Stick`), eine statische
+`Bauen(RioHandyBau b)` dazu, in `RioHandyVorlagen.Apps` eintragen und
+„Alles einrichten“ laufen lassen. Oder das Prefab von Hand bauen und unter
+`RioHandyMittel → Apps` mit Name, Symbol und Farbe eintragen. Das Raster
+zeigt alle eingetragenen, drei je Reihe.
+
+Gemessen im Play Mode: 0 Byte Speicherabfall je Bild, zu wie offen, auch
+in Kamera, Chat und Anruf (06.12.); nach dem Umbau am 07.12. wieder
+0 Byte auf dem Homescreen, im Selfie ohne Pose, mit Pose und beim
+Posenwechsel. Gehen mit offenem Handy 1,53 m/s, zu mit Shift 4,39 m/s
+(Sprint).
+
+### Annahmen, bitte bestätigen
+
+1. **Eigener Clip „Handy“ statt Mixamo „Texting“.** Mixamo braucht eine
+   Anmeldung, die ich nicht machen darf. Der Clip ist in
+   `Tools/blender/figur_bewegung.py` gerechnet (rechte Hand vor der Brust,
+   Kopf gesenkt, dreimal je Zyklus ein Tipp-Ruck). Wer „Texting“ will:
+   herunterladen und unter dem Namen „Handy“ einsetzen, die Ebene bleibt.
+2. **Waffe wird weggesteckt**, solange das Handy offen ist, und danach
+   wieder gezogen.
+3. **Grafik** stellt Auflösung (nur auf dem Handy) und Schatten, ändert
+   aber keine Assets (URP-Asset, QualitySettings), damit im Editor keine
+   Projektdateien umgeschrieben werden.
+4. **Spielzeit:** Bis es einen Tag-Nacht-Wechsel gibt, läuft `RioUhr`
+   (eine Spielminute je Sekunde, Start 09:00 am 6. Dezember).
+5. **Fotos** bleiben im App-Ordner (`persistentDataPath/Galerie`), nicht
+   in der Galerie des Telefons.
+6. **Größe:** Das Handy skaliert mit Expand gegen 1600×900, damit es
+   groß und lesbar ist, auf breiten Bildschirmen aber nicht über den Rand
+   wächst; der HUD-Teil wie das Kampf-HUD mit Shrink gegen 1920×1080.
+7. **Selfie-Posen sind eigene Clips** (Blender, ohne Mixamo). Ohne
+   Fingerknochen gibt es nur Arm-, Rumpf- und Kopfposen, kein
+   Peace-Zeichen. „Lässig“ ist die Hand hinter dem Kopf: die Hand an der
+   Hüfte lag unter dem Selfie-Bild, weil das Handy nur eine Armlänge weg
+   ist.
+
+### Eingriffe in bestehende Skripte
+
+Alles additiv, nichts umgebaut:
+
+| Datei | Was |
+|---|---|
+| `RioKampfEingabe` | Neu `Gesperrt`: kein Feuer, Zielen, Nachladen, Haltung. |
+| `RioWaffenrad`, `RioKampfHUD`, `RioFigurHaltung`, `RioFigurWaffe` | Beachten `Gesperrt` (eine Zeile je Stelle). |
+| `BlockCharacterController` | Neu `NurGehen`: kein Sprint, kein Sprung, Pfeiltasten laufen nicht. **Felix Bescheid geben.** |
+| `RioFigurController`, `RioFigurImport`, `figur_bewegung.py` | Clip und Ebene „Handy“ (Kopf und rechter Arm, Gewicht 0); fünf Selfie-Clips und Ebene „Selfie“ (Rumpf, Kopf, beide Arme, Gewicht 0). Waffen-, Geh- und Sprint-Clips unverändert. |
+
+`ThirdPersonCamera` ist unverändert; das Handy nutzt das vorhandene
+`BlickGesperrt` und `lockCursor`.
+
+### Offen
+
+* **Test auf dem Gerät mit Touch und Pad.** Es war kein Handy per adb
+  angeschlossen. Die APK unter `Builds/PROJECT_RIO_Handy.apk`
+  (Development-Build, sonst gäbe es auf dem Gerät keine Debug-Knöpfe)
+  ist am 07.12. neu gebaut, mit dem größeren Layout, den Selfie-Posen und
+  ohne Karte (0 Fehler, 123 MB, nur ARM64). Am 07.12. war wieder kein
+  Gerät per adb da.
+  Prüfschritte: Handy-Knopf rechts oben tippen, eine App öffnen, nach
+  unten wischen; mit Pad Steuerkreuz hoch, A, B. Test-Nachricht und
+  Test-Anruf: Knopf **DEV** oben links, Gruppe Handy, **NACHRICHT** und
+  **ANRUF** (F-Tasten gibt es auf dem Gerät nicht). Der Touch-Blick liegt
+  weiter im Stash „Touch-Steuerung 04.12.“; das Handy selbst braucht ihn
+  nicht.
+* Echte Töne (Öffnen, Tippen, Nachricht, Klingelton sind gerechnete
+  Platzhalter in `Klaenge/`), echte Symbole und Kontaktbilder (PNGs unter
+  demselben Namen ersetzen), Sprachclips für die Dialoge.
+* Mixamo „Texting“, falls gewünscht (siehe Annahme 1).
+* Karten-App: zurückholen, wenn es eine bessere Karte als die Ansicht von
+  oben gibt (siehe Apps).
 
 ## Nicht im Repo
 

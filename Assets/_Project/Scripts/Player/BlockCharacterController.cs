@@ -30,11 +30,20 @@ namespace Rio.Player
         /// </summary>
         public static float WaffenTempoFaktor = 1f;
 
+        /// <summary>
+        /// Nur gehen: kein Sprint, kein Sprung, und die Pfeiltasten laufen
+        /// nicht (sie gehoeren dann einem Menue). WASD und der linke Stick
+        /// gehen weiter. Setzt das Ingame-Handy, solange es offen ist (Bence,
+        /// Handy, Dezember). Wer es setzt, nimmt es auch zurueck.
+        /// </summary>
+        public static bool NurGehen;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ZielTempoZuruecksetzen()
         {
             ZielTempoFaktor = 1f;
             WaffenTempoFaktor = 1f;
+            NurGehen = false;
         }
 
         [Header("Tempo")]
@@ -230,7 +239,7 @@ namespace Rio.Player
             if (_controller.isGrounded && _verticalSpeed < 0f)
                 _verticalSpeed = -2f;
 
-            if (JumpPressed() && _controller.isGrounded && !Liegt && !BewegungGesperrt)
+            if (JumpPressed() && _controller.isGrounded && !Liegt && !BewegungGesperrt && !NurGehen)
                 _verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
             _verticalSpeed += gravity * dt;
@@ -243,7 +252,7 @@ namespace Rio.Player
             // sieht aus wie zwei verschiedene Leute. Gehtempo passt zu
             // dem Gehzyklus, den die Beine dann spielen.
             float speed = Geduckt ? crouchSpeed
-                        : (SprintHeld() && !zielt) ? sprintSpeed : walkSpeed;
+                        : (SprintHeld() && !zielt && !NurGehen) ? sprintSpeed : walkSpeed;
             // Im Anschlag langsamer, je nach Waffe (Scharfschuetze am meisten)
             if (zielt) speed *= ZielTempoFaktor;
             // Haltungen: robben nur vorwaerts, im Anschlag liegend gar
@@ -343,10 +352,11 @@ namespace Rio.Player
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) result.y += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) result.y -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) result.x += 1f;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) result.x -= 1f;
+                bool pfeile = !NurGehen;
+                if (kb.wKey.isPressed || (pfeile && kb.upArrowKey.isPressed)) result.y += 1f;
+                if (kb.sKey.isPressed || (pfeile && kb.downArrowKey.isPressed)) result.y -= 1f;
+                if (kb.dKey.isPressed || (pfeile && kb.rightArrowKey.isPressed)) result.x += 1f;
+                if (kb.aKey.isPressed || (pfeile && kb.leftArrowKey.isPressed)) result.x -= 1f;
             }
 
             Gamepad pad = Gamepad.current;

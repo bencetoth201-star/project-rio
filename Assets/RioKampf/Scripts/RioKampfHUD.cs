@@ -309,7 +309,7 @@ namespace Rio.Kampf
         void Touch(IRioKampfStatus st, bool rad)
         {
             var schirm = Touchscreen.current;
-            bool an = schirm != null && st != null && !rad && st.Waffe != null;
+            bool an = schirm != null && st != null && !rad && st.Waffe != null && !RioKampfEingabe.Gesperrt;
             if (an != _knoepfeAn)
             {
                 _knoepfeAn = an;
@@ -590,6 +590,7 @@ namespace Rio.Kampf
 
             GefuehlBauen();
             OptionenBauen();
+            DevBauen();
         }
 
         Knopf KnopfBauen(string name, string text, Vector2 wo, float groesse, int schrift)

@@ -226,6 +226,14 @@ namespace Rio.Waffenrad
                 return;
             }
 
+            // Gesperrt (Handy offen): kein Rad und kein Knopf
+            if (Rio.Kampf.RioKampfEingabe.Gesperrt)
+            {
+                if (_quelle != Quelle.Keine || _auf > 0f) Abbrechen();
+                KnopfZeigen(false, null);
+                return;
+            }
+
             // Neu anordnen, wenn sich Bildschirm oder Massstab aendern. Der
             // Massstab gehoert dazu: der CanvasScaler setzt ihn erst nach
             // Awake, und mit dem vorlaeufigen 1 waere das Rad nur halb so gross.
