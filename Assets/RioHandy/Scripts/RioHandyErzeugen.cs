@@ -335,6 +335,11 @@ namespace Rio.Handy
             ("App_Kamera", p => Mathf.Min(Ohne(Mathf.Min(Box(p, V(0, -6), V(44, 28), 10f), Box(p, V(-16, 24), V(14, 8), 4f)),
                                                Kreis(p, V(4, -6), 19f)), Kreis(p, V(4, -6), 12f))),
             ("App_Einstellungen", p => Ohne(Zahnrad(p), Kreis(p, Vector2.zero, 11f))),
+            // Bilderrahmen mit zwei Bergen und Sonne
+            ("App_Galerie", p => Mathf.Min(Mathf.Abs(Box(p, Vector2.zero, V(42, 34), 8f)) - 4f,
+                                 Mathf.Min(Mathf.Min(Dreieck(p, V(-32, -24), V(8, -24), V(-12, 6)),
+                                                     Dreieck(p, V(-6, -24), V(32, -24), V(14, -2))),
+                                           Kreis(p, V(18, 16), 7f)))),
             ("App_Bank", p => Mathf.Min(Mathf.Min(Dreieck(p, V(-44, 17), V(44, 17), V(0, 42)), Box(p, V(0, -32), V(44, 5), 1.5f)),
                               Mathf.Min(Mathf.Min(Box(p, V(-27, -7), V(5, 18), 1f), Box(p, V(-9, -7), V(5, 18), 1f)),
                                         Mathf.Min(Box(p, V(9, -7), V(5, 18), 1f), Box(p, V(27, -7), V(5, 18), 1f))))),

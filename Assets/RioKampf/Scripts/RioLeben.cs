@@ -27,6 +27,11 @@ namespace Rio.Kampf
         [Tooltip("Ob die Zielhilfe es anzieht. Zielscheiben: nein.")]
         public bool zielhilfe = true;
 
+        [Header("Ruestung (vorerst nur ein Wert fuer das HUD, schuetzt noch nicht)")]
+        public float ruestung;
+        public float ruestungMax = 100f;
+        public float RuestungAnteil => ruestungMax > 0f ? Mathf.Clamp01(ruestung / ruestungMax) : 0f;
+
         /// <summary>Alle, die gerade da sind.</summary>
         public static readonly List<RioLeben> Alle = new List<RioLeben>();
 

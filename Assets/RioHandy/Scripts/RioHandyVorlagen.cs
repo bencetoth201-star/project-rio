@@ -55,6 +55,7 @@ namespace Rio.Handy
             new AppVorlage { name = "Kontakte", symbol = "App_Kontakte", farbe = RioHandyFarben.Hex(0x5A3E2B), zeichen = RioHandyFarben.SandHell, bauen = RioAppKontakte.Bauen },
             new AppVorlage { name = "Nachrichten", symbol = "App_Nachrichten", farbe = RioHandyFarben.Hex(0x4F8A57), zeichen = RioHandyFarben.SandHell, bauen = RioAppNachrichten.Bauen },
             new AppVorlage { name = "Kamera", symbol = "App_Kamera", farbe = RioHandyFarben.Hex(0x2A211B), zeichen = RioHandyFarben.Sand, bauen = RioAppKamera.Bauen },
+            new AppVorlage { name = "Galerie", symbol = "App_Galerie", farbe = RioHandyFarben.Hex(0x3E6B48), zeichen = RioHandyFarben.SandHell, bauen = RioAppGalerie.Bauen },
             new AppVorlage { name = "Bank", symbol = "App_Bank", farbe = RioHandyFarben.Hex(0xC9A86E), zeichen = RioHandyFarben.Dunkelgruen, bauen = RioAppBank.Bauen },
             new AppVorlage { name = "Einstellungen", symbol = "App_Einstellungen", farbe = RioHandyFarben.Hex(0x7A5A40), zeichen = RioHandyFarben.SandHell, bauen = RioAppEinstellungen.Bauen },
         };

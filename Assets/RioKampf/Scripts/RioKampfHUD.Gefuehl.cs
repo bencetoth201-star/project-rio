@@ -82,12 +82,12 @@ namespace Rio.Kampf
             var tafel = Dunkelgruen;
             tafel.a = 0.8f;
 
-            // Haltung oben links
+            // Haltung oben links, rechts neben der Karte
             _haltung = Flaeche("Haltung", _sicher, null, tafel);
             _haltung.anchorMin = _haltung.anchorMax = new Vector2(0f, 1f);
             _haltung.pivot = new Vector2(0f, 1f);
             _haltung.sizeDelta = new Vector2(124f, 146f);
-            _haltung.anchoredPosition = new Vector2(36f, -32f);
+            _haltung.anchoredPosition = new Vector2(36f + KarteGroesse + 16f, -32f);
             var leiste = Flaeche("Leiste", _haltung, null, Waldgruen);
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);

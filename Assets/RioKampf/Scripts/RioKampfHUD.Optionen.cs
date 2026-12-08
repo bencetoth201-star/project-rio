@@ -67,7 +67,7 @@ namespace Rio.Kampf
             _optKnopf.rt.anchorMin = _optKnopf.rt.anchorMax = new Vector2(0f, 1f);
             _optKnopf.rt.pivot = new Vector2(0f, 1f);
             _optKnopf.rt.sizeDelta = new Vector2(124f, 44f);
-            _optKnopf.rt.anchoredPosition = new Vector2(36f, -192f);
+            _optKnopf.rt.anchoredPosition = new Vector2(36f, -KnoepfeY);
             _optKnopf.rt.gameObject.SetActive(false);
 
             var tafel = Dunkelgruen;
@@ -76,7 +76,7 @@ namespace Rio.Kampf
             _optFeld.anchorMin = _optFeld.anchorMax = new Vector2(0f, 1f);
             _optFeld.pivot = new Vector2(0f, 1f);
             _optFeld.sizeDelta = new Vector2(470f, 236f);
-            _optFeld.anchoredPosition = new Vector2(36f, -246f);
+            _optFeld.anchoredPosition = new Vector2(36f, -KnoepfeY - 54f);
 
             var titel = Schrift("Titel", _optFeld, 20, FontStyle.Bold, TextAnchor.UpperLeft, Sand);
             titel.text = "OPTIONEN";

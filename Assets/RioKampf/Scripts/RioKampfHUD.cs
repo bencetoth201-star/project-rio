@@ -43,12 +43,14 @@ namespace Rio.Kampf
         public float lueckeMin = 4f;
         public float lueckeMax = 150f;
 
+        const float TafelHoch = 128f, TafelFlach = 72f;
+
         [Header("Treffermarker")]
         public float markerDauer = 0.28f;
 
         [Header("Anzeigen")]
-        [Tooltip("Tafel oben rechts mit Waffe und Munition. Aus: Munition, Nachladen und Hitze laufen weiter, nur die Tafel fehlt.")]
-        public bool zeigeMunition = false;
+        [Tooltip("Tafel oben rechts: Waffe (Bild und Name), darunter Magazin / Reserve; bei Nahkampf und Messer ohne Zahlen. Aus: Munition, Nachladen und Hitze laufen weiter, nur die Tafel fehlt.")]
+        public bool zeigeMunition = true;
         [Tooltip("Haltungs-Icon oben links (Stehen, Hocken, Liegen). Aus: die Haltungen gehen weiter.")]
         public bool zeigeHaltung = false;
 
@@ -136,6 +138,7 @@ namespace Rio.Kampf
 
             Touch(st, rad);
             Optionen(rad);
+            Karte(st, rad, RioKugelKamera.Aktiv);
 
             if (st == null)
             {
@@ -263,10 +266,18 @@ namespace Rio.Kampf
                 _waffenBild.sprite = w.icon;
                 _waffenBild.enabled = w.icon != null;
                 _nameText.text = w.anzeigeName;
+                ((RectTransform)_nameText.transform).anchoredPosition = new Vector2(w.icon != null ? 134f : 18f, -36f);
                 _gezeigtMag = _gezeigtRes = _gezeigtGroesse = int.MinValue;
             }
 
             bool zahlen = w.HatMunition && !st.Nahkampf;
+            // Ohne Zahlen (Faust, Messer) nur die obere Zeile
+            float hoch = zahlen ? TafelHoch : TafelFlach;
+            if (!Mathf.Approximately(_munition.sizeDelta.y, hoch))
+            {
+                _munition.sizeDelta = new Vector2(_munition.sizeDelta.x, hoch);
+                HitzeAnordnen(_touchGemerkt);
+            }
             if (!zahlen)
             {
                 if (_gezeigtMag != -2)
@@ -545,7 +556,7 @@ namespace Rio.Kampf
             _munition = Flaeche("Munition", _sicher, null, tafel);
             _munition.anchorMin = _munition.anchorMax = new Vector2(1f, 1f);
             _munition.pivot = new Vector2(1f, 1f);
-            _munition.sizeDelta = new Vector2(330f, 104f);
+            _munition.sizeDelta = new Vector2(330f, TafelHoch);
             var leiste = Flaeche("Leiste", _munition, null, Waldgruen);
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);
@@ -554,17 +565,26 @@ namespace Rio.Kampf
             leiste.anchoredPosition = Vector2.zero;
 
             var bild = Flaeche("Bild", _munition, null, Sand);
-            bild.anchorMin = bild.anchorMax = new Vector2(0f, 0.5f);
+            // Oben Bild und Name der Waffe, darunter Magazin / Reserve
+            bild.anchorMin = bild.anchorMax = new Vector2(0f, 1f);
             bild.pivot = new Vector2(0f, 0.5f);
-            bild.sizeDelta = new Vector2(112f, 56f);
-            bild.anchoredPosition = new Vector2(18f, -8f);
+            bild.sizeDelta = new Vector2(104f, 48f);
+            bild.anchoredPosition = new Vector2(18f, -36f);
             _waffenBild = bild.GetComponent<Image>();
             _waffenBild.preserveAspect = true;
 
-            _nameText = Schrift("Name", _munition, 20, FontStyle.Bold, TextAnchor.UpperLeft, Sand);
-            Platz(_nameText, new Vector2(0f, 1f), new Vector2(18f, -8f), new Vector2(300f, 26f), new Vector2(0f, 1f));
-            _magText = Schrift("Magazin", _munition, 50, FontStyle.Bold, TextAnchor.LowerRight, Sand);
-            Platz(_magText, new Vector2(1f, 0f), new Vector2(-96f, 6f), new Vector2(110f, 62f), new Vector2(1f, 0f));
+            _nameText = Schrift("Name", _munition, 22, FontStyle.Bold, TextAnchor.MiddleLeft, Sand);
+            Platz(_nameText, new Vector2(0f, 1f), new Vector2(134f, -36f), new Vector2(190f, 30f), new Vector2(0f, 0.5f));
+            var linieFarbe = Erdbraun;
+            linieFarbe.a = 0.8f;
+            var trenner = Flaeche("Linie", _munition, null, linieFarbe);
+            trenner.anchorMin = new Vector2(0f, 1f);
+            trenner.anchorMax = new Vector2(1f, 1f);
+            trenner.pivot = new Vector2(0.5f, 0.5f);
+            trenner.sizeDelta = new Vector2(-32f, 2f);
+            trenner.anchoredPosition = new Vector2(3f, -70f);
+            _magText = Schrift("Magazin", _munition, 46, FontStyle.Bold, TextAnchor.LowerRight, Sand);
+            Platz(_magText, new Vector2(1f, 0f), new Vector2(-96f, 4f), new Vector2(110f, 56f), new Vector2(1f, 0f));
             var resFarbe = Sand;
             resFarbe.a = 0.65f;
             _resText = Schrift("Reserve", _munition, 28, FontStyle.Normal, TextAnchor.LowerLeft, resFarbe);
@@ -601,6 +621,7 @@ namespace Rio.Kampf
             GefuehlBauen();
             OptionenBauen();
             DevBauen();
+            KarteBauen();
         }
 
         Knopf KnopfBauen(string name, string text, Vector2 wo, float groesse, int schrift)

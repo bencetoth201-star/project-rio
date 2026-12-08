@@ -38,6 +38,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 05396ef1ff4cfa04485aafd1895de103, type: 3}
   - {fileID: 21300000, guid: 2ef5031cc656e204bbe07d542faf19e0, type: 3}
   - {fileID: 21300000, guid: 4424e37e9727f2f449f1d4eb2034f10f, type: 3}
+  - {fileID: 21300000, guid: 9d3c7afa870119e4a89860b453f11ca5, type: 3}
   - {fileID: 21300000, guid: 752cb73f469c6f54eac42eafdff56efb, type: 3}
   - {fileID: 21300000, guid: c72a7ae65628e6349b7b5b4a46a90480, type: 3}
   - {fileID: 21300000, guid: d1d893b7daab0314bac04479a7db4e82, type: 3}
@@ -74,6 +75,11 @@ MonoBehaviour:
     farbe: {r: 0.16470589, g: 0.12941177, b: 0.105882354, a: 1}
     zeichen: {r: 0.84705883, g: 0.7647059, b: 0.627451, a: 1}
     prefab: {fileID: 3827184138197058423, guid: 5a0f2f6b0e80fe742857dfcb57f028d3, type: 3}
+  - name: Galerie
+    symbol: {fileID: 21300000, guid: 9d3c7afa870119e4a89860b453f11ca5, type: 3}
+    farbe: {r: 0.24313726, g: 0.41960785, b: 0.28235295, a: 1}
+    zeichen: {r: 0.95686275, g: 0.91764706, b: 0.8392157, a: 1}
+    prefab: {fileID: 3182865797345011187, guid: 3b05aaa512a5e3d43aa79df78406b7fa, type: 3}
   - name: Bank
     symbol: {fileID: 21300000, guid: 752cb73f469c6f54eac42eafdff56efb, type: 3}
     farbe: {r: 0.7882353, g: 0.65882355, b: 0.43137255, a: 1}

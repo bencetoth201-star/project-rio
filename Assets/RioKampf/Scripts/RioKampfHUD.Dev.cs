@@ -35,7 +35,7 @@ namespace Rio.Kampf
             _devKnopf.rt.anchorMin = _devKnopf.rt.anchorMax = new Vector2(0f, 1f);
             _devKnopf.rt.pivot = new Vector2(0f, 1f);
             _devKnopf.rt.sizeDelta = new Vector2(90f, 44f);
-            _devKnopf.rt.anchoredPosition = new Vector2(168f, -192f);
+            _devKnopf.rt.anchoredPosition = new Vector2(168f, -KnoepfeY);
             _devKnopf.rt.gameObject.SetActive(false);
 
             var tafel = Dunkelgruen;
@@ -43,7 +43,7 @@ namespace Rio.Kampf
             _devFeld = Flaeche("DevFeld", _sicher, null, tafel);
             _devFeld.anchorMin = _devFeld.anchorMax = new Vector2(0f, 1f);
             _devFeld.pivot = new Vector2(0f, 1f);
-            _devFeld.anchoredPosition = new Vector2(36f, -246f);
+            _devFeld.anchoredPosition = new Vector2(36f, -KnoepfeY - 54f);
             _devFeld.gameObject.SetActive(false);
         }
 
