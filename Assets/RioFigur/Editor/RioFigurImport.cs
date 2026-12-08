@@ -31,12 +31,29 @@ namespace Rio.Figur.Editor
         /// </summary>
         static readonly HashSet<string> Zyklen = new HashSet<string>
         {
-            "Stehen", "Gehen", "Schlendern", "Sprinten", "Ducken", "DuckenGehen",
+            "Stehen", "Gehen", "Schlendern", "Rennen", "Sprinten", "Ducken", "DuckenGehen",
             "WaffeHalten", "WaffeZielen",
             "WaffeGehen", "WaffeRueckwaerts", "WaffeLinks", "WaffeRechts",
             "Liegen", "Robben", "Handy",
             "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark",
         };
+
+        /// <summary>
+        /// Treffer-Zeitpunkt der Faustschlaege als Anteil der Clipdauer: dort
+        /// ist die Faust ganz vorn. Dieselben Zahlen stehen in
+        /// Tools/blender/figur_bewegung.py (SCHLAG_TREFFER). Der Import setzt
+        /// dort ein Animation Event "NahkampfTreffer" mit der Nummer des
+        /// Schlags (0, 1, 2; schwer 3), RioFigurNahkampf prueft dann den
+        /// Treffer - im richtigen Bild, auch wenn sich die Dauer aendert.
+        /// </summary>
+        public static readonly Dictionary<string, (float anteil, int nummer)> SchlagTreffer =
+            new Dictionary<string, (float, int)>
+            {
+                { "Schlag1", (0.36f, 0) },
+                { "Schlag2", (0.40f, 1) },
+                { "Schlag3", (0.45f, 2) },
+                { "SchlagSchwer", (0.52f, 3) },
+            };
 
         /// <summary>
         /// Der Avatar wird bei jedem Import frisch eingemessen.
@@ -126,6 +143,20 @@ namespace Rio.Figur.Editor
                 }
                 aus_datei[i].loopTime = Zyklen.Contains(
                     KurzerName(aus_datei[i].name));
+
+                // Treffer im richtigen Bild: Event am Aufprall der Faust
+                if (SchlagTreffer.TryGetValue(KurzerName(aus_datei[i].name), out var tr))
+                {
+                    aus_datei[i].events = new[]
+                    {
+                        new AnimationEvent
+                        {
+                            time = tr.anteil,
+                            functionName = "NahkampfTreffer",
+                            intParameter = tr.nummer,
+                        },
+                    };
+                }
 
                 // Die ganze Bewegung bleibt in der Pose.
                 //

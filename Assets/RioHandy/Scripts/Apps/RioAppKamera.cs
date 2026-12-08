@@ -16,7 +16,10 @@ namespace Rio.Handy
     /// Der Ausloeser rendert ein Foto (720 breit) und legt es als PNG in
     /// den Galerie-Ordner des Spiels (Application.persistentDataPath/
     /// Galerie) - nicht in die Fotos des Telefons. Das Vorschaubildchen
-    /// unten links zeigt das letzte Foto gross.
+    /// unten links oeffnet die Galerie: eine eigene Seite ueber Vorschau
+    /// und Knoepfen, mit dem neuesten Foto zuerst; Pfeile oder Wischen
+    /// blaettern, Zurueck schliesst sie. Fotos frueherer Sitzungen kommen
+    /// von der Platte.
     ///
     /// Selfie: Die Figur haelt das Handy vor sich hoch (Ebene „Selfie" im
     /// Animator, RioHandyInHand), die Kamera sitzt im Handy. Unten im Bild
@@ -38,17 +41,33 @@ namespace Rio.Handy
         public static readonly string[] Posen = { "Winken", "Jubeln", "Lässig", "Stark" };
 
         public RectTransform fenster;
-        public RawImage vorschau, ansicht;
+        public RawImage vorschau;
         public RioHandyKnopf ausloeser, wechseln, galerie;
         public RioHandyKnopf[] posen;
         public RawImage letztes;
         public Text art, anzahl;
+
+        [Header("Galerie")]
+        public RectTransform galerieSeite, galerieRahmen;
+        public RawImage galerieBild;
+        public AspectRatioFitter galerieFormat;
+        public Text galerieZaehler, galerieLeer;
+        [Tooltip("Pfeil links: neueres Foto.")]
+        public RioHandyKnopf galerieNeuer;
+        [Tooltip("Pfeil rechts: aelteres Foto.")]
+        public RioHandyKnopf galerieAelter;
 
         /// <summary>Selfie-Art (sonst Foto nach vorn).</summary>
         public bool IstSelfie => _selfie;
 
         /// <summary>Gewaehlte Pose, -1: keine.</summary>
         public int Pose => _pose;
+
+        /// <summary>Die Galerie ist offen.</summary>
+        public bool GalerieOffen => _galerieOffen;
+
+        /// <summary>Welches Foto die Galerie zeigt (0 = neuestes).</summary>
+        public int GalerieIndex => _galerieIndex;
 
         Camera _cam;
         RenderTexture _rt;
@@ -59,6 +78,13 @@ namespace Rio.Handy
         int _fotos = -1;
         Component _figur;
         Transform _kopf;
+
+        bool _galerieOffen;
+        string[] _dateien = Array.Empty<string>();
+        int _galerieIndex;
+        Texture2D _galerieTex, _vorschauTex;
+        string _letzteDatei;
+        float _wischX;
 
         public static string Ordner => Path.Combine(Application.persistentDataPath, OrdnerName);
 
@@ -73,9 +99,6 @@ namespace Rio.Handy
             RioHandyBau.Fuellen(app.fenster, 12f, RioHandyBau.KopfHoehe + 2f, 12f, 132f);
             app.vorschau = b.Roh("Vorschau", app.fenster, null, Color.white);
             RioHandyBau.Fuellen(app.vorschau.rectTransform);
-            app.ansicht = b.Roh("Ansicht", app.fenster, null, Color.white);
-            RioHandyBau.Fuellen(app.ansicht.rectTransform);
-            app.ansicht.gameObject.SetActive(false);
 
             var schild = b.Rund("Art", app.fenster, RioHandyFarben.A(RioHandyFarben.Nachtgruen, 0.72f), 19f);
             RioHandyBau.Setzen(schild.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -12f),
@@ -117,7 +140,46 @@ namespace Rio.Handy
                                         RioHandyFarben.SandHell, 0.6f);
             RioHandyBau.Setzen(app.wechseln.Rt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 38f),
                                new Vector2(72f, 72f));
+
+            // Zuletzt: liegt ueber allem anderen der App
+            GalerieBauen(b, app);
             return app;
+        }
+
+        /// <summary>Die Galerie-Seite: deckt alles unter dem Kopf zu, Foto in der Mitte, unten Pfeile und Zaehler.</summary>
+        static void GalerieBauen(RioHandyBau b, RioAppKamera app)
+        {
+            var seite = b.Kind("Galerie_Seite", app.Rt);
+            RioHandyBau.Fuellen(seite, 0f, RioHandyBau.KopfHoehe, 0f, 0f);
+            var grund = b.Bild("Grund", seite, null, RioHandyFarben.Nachtgruen);
+            RioHandyBau.Fuellen(grund.rectTransform);
+
+            var rahmen = b.Rund("Rahmen", seite, RioHandyFarben.A(Color.black, 0.85f), 24f);
+            rahmen.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            app.galerieRahmen = rahmen.rectTransform;
+            RioHandyBau.Fuellen(app.galerieRahmen, 12f, 2f, 12f, 104f);
+            app.galerieBild = b.Roh("Foto", app.galerieRahmen, null, Color.white);
+            app.galerieFormat = app.galerieBild.gameObject.AddComponent<AspectRatioFitter>();
+            app.galerieFormat.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            app.galerieFormat.aspectRatio = 0.75f;
+            app.galerieLeer = b.Schrift("Leer", app.galerieRahmen, 22, FontStyle.Normal, TextAnchor.MiddleCenter,
+                                        RioHandyFarben.Sand, true);
+            app.galerieLeer.text = "Noch keine Fotos.\nTippe auf den Auslöser.";
+            RioHandyBau.Fuellen(app.galerieLeer.rectTransform, 24f, 0f, 24f, 0f);
+
+            app.galerieNeuer = b.KreisKnopf("Neuer", seite, 72f, RioHandyFarben.A(RioHandyFarben.Waldgruen, 0.9f), "Links",
+                                            RioHandyFarben.SandHell, 0.5f);
+            RioHandyBau.Setzen(app.galerieNeuer.Rt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 18f),
+                               new Vector2(72f, 72f));
+            app.galerieAelter = b.KreisKnopf("Aelter", seite, 72f, RioHandyFarben.A(RioHandyFarben.Waldgruen, 0.9f), "Rechts",
+                                             RioHandyFarben.SandHell, 0.5f);
+            RioHandyBau.Setzen(app.galerieAelter.Rt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 18f),
+                               new Vector2(72f, 72f));
+            app.galerieZaehler = b.Schrift("Zaehler", seite, 23, FontStyle.Bold, TextAnchor.MiddleCenter, RioHandyFarben.SandHell);
+            RioHandyBau.Setzen(app.galerieZaehler.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f),
+                               new Vector2(160f, 36f));
+            app.galerieSeite = seite;
+            seite.gameObject.SetActive(false);
         }
 
         protected override void Einrichten()
@@ -135,12 +197,11 @@ namespace Rio.Handy
                     int n = i;
                     posen[i].Gedrueckt += () => PoseWaehlen(n);
                 }
-            galerie.Gedrueckt += () =>
-            {
-                if (_letztesBild == null) return;
-                ansicht.texture = _letztesBild;
-                ansicht.gameObject.SetActive(!ansicht.gameObject.activeSelf);
-            };
+            // Aeltere Prefabs ohne Galerie-Seite: hier nachbauen
+            if (galerieSeite == null) GalerieBauen(Handy.Bau, this);
+            galerie.Gedrueckt += GalerieOeffnen;
+            galerieNeuer.Gedrueckt += () => Blaettern(-1);
+            galerieAelter.Gedrueckt += () => Blaettern(1);
             ArtZeigen();
         }
 
@@ -164,18 +225,20 @@ namespace Rio.Handy
             ArtZeigen();
         }
 
-        public override RioHandyKnopf StartFokus => ausloeser;
+        public override RioHandyKnopf StartFokus =>
+            !_galerieOffen ? ausloeser : galerieAelter.isActiveAndEnabled ? galerieAelter : galerieNeuer;
 
         public override void Zeigen()
         {
             KameraBauen();
-            if (_fotos < 0) FotosZaehlen();
+            // Beim ersten Mal: Fotos zaehlen, das neueste als Vorschaubildchen
+            if (_fotos < 0) VorschauLaden();
         }
 
         public override void Verbergen()
         {
             if (_cam != null) _cam.enabled = false;
-            ansicht.gameObject.SetActive(false);
+            if (_galerieOffen) GalerieSchliessen();
             // Beim naechsten Mal ohne Pose anfangen
             _pose = -1;
             ArtZeigen();
@@ -183,8 +246,8 @@ namespace Rio.Handy
 
         public override bool Zurueck()
         {
-            if (!ansicht.gameObject.activeSelf) return false;
-            ansicht.gameObject.SetActive(false);
+            if (!_galerieOffen) return false;
+            GalerieSchliessen();
             return true;
         }
 
@@ -193,6 +256,126 @@ namespace Rio.Handy
             if (_cam != null) Destroy(_cam.gameObject);
             if (_rt != null) _rt.Release();
             if (_letztesBild != null) Destroy(_letztesBild);
+            if (_galerieTex != null) Destroy(_galerieTex);
+            if (_vorschauTex != null) Destroy(_vorschauTex);
+        }
+
+        // ------------------------------------------------ Galerie
+
+        void GalerieOeffnen()
+        {
+            DateienLesen();
+            _galerieOffen = true;
+            KameraTeile(false);
+            galerieSeite.gameObject.SetActive(true);
+            if (kopfTitel != null) kopfTitel.text = "Galerie";
+            if (_cam != null) _cam.enabled = false;
+            GalerieZeigen(0);
+            Handy.FokusAuf(StartFokus);
+        }
+
+        void GalerieSchliessen()
+        {
+            _galerieOffen = false;
+            galerieSeite.gameObject.SetActive(false);
+            galerieBild.texture = null;
+            KameraTeile(true);
+            if (kopfTitel != null) kopfTitel.text = titel;
+            KnoepfeNeu();
+        }
+
+        /// <summary>
+        /// Vorschau, Ausloeser und die anderen Knoepfe der Kamera aus, solange
+        /// die Galerie offen ist: das Handy prueft Knoepfe selbst und wuerde
+        /// sie sonst auch unter der Galerie-Seite treffen.
+        /// </summary>
+        void KameraTeile(bool an)
+        {
+            fenster.gameObject.SetActive(an);
+            ausloeser.gameObject.SetActive(an);
+            wechseln.gameObject.SetActive(an);
+            galerie.gameObject.SetActive(an);
+            anzahl.gameObject.SetActive(an);
+        }
+
+        int GalerieAnzahl => _dateien.Length > 0 ? _dateien.Length : _letztesBild != null ? 1 : 0;
+
+        void Blaettern(int richtung)
+        {
+            if (!_galerieOffen) return;
+            int i = _galerieIndex + richtung;
+            if (i < 0 || i >= GalerieAnzahl) return;
+            GalerieZeigen(i);
+        }
+
+        void GalerieZeigen(int i)
+        {
+            int n = GalerieAnzahl;
+            _galerieIndex = n > 0 ? Mathf.Clamp(i, 0, n - 1) : 0;
+            Texture2D bild = n > 0 ? FotoLaden(_galerieIndex) : null;
+            bool leer = bild == null;
+            galerieLeer.gameObject.SetActive(leer);
+            galerieBild.gameObject.SetActive(!leer);
+            galerieBild.texture = bild;
+            if (!leer) galerieFormat.aspectRatio = bild.width / (float)Mathf.Max(1, bild.height);
+            galerieZaehler.text = n > 0 ? (_galerieIndex + 1) + " / " + n : "";
+            galerieNeuer.gameObject.SetActive(n > 0 && _galerieIndex > 0);
+            galerieAelter.gameObject.SetActive(n > 0 && _galerieIndex < n - 1);
+            KnoepfeNeu();
+            if (Handy.Fokus == null || !Handy.Fokus.isActiveAndEnabled) Handy.FokusAuf(StartFokus);
+        }
+
+        /// <summary>Foto i (0 = neuestes). Das gerade gemachte liegt schon im Speicher.</summary>
+        Texture2D FotoLaden(int i)
+        {
+            if (_dateien.Length == 0) return _letztesBild;
+            string datei = _dateien[i];
+            if (_letztesBild != null && datei == _letzteDatei) return _letztesBild;
+            try
+            {
+                if (_galerieTex == null) _galerieTex = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = "RioGalerie" };
+                if (_galerieTex.LoadImage(File.ReadAllBytes(datei))) return _galerieTex;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Rio] Foto nicht geladen: " + e.Message);
+            }
+            return null;
+        }
+
+        /// <summary>Alle Fotos im Ordner, neuestes zuerst (der Name ist der Zeitpunkt).</summary>
+        void DateienLesen()
+        {
+            try
+            {
+                _dateien = Directory.Exists(Ordner) ? Directory.GetFiles(Ordner, "Rio_*.png") : Array.Empty<string>();
+            }
+            catch (Exception)
+            {
+                _dateien = Array.Empty<string>();
+            }
+            Array.Sort(_dateien, StringComparer.Ordinal);
+            Array.Reverse(_dateien);
+            _fotos = _dateien.Length;
+            AnzahlZeigen();
+        }
+
+        /// <summary>Fotos zaehlen und das neueste als Vorschaubildchen, solange in dieser Sitzung noch keins gemacht ist.</summary>
+        void VorschauLaden()
+        {
+            DateienLesen();
+            if (_letztesBild != null || _dateien.Length == 0) return;
+            try
+            {
+                if (_vorschauTex == null) _vorschauTex = new Texture2D(2, 2, TextureFormat.RGB24, false) { name = "RioVorschau" };
+                if (!_vorschauTex.LoadImage(File.ReadAllBytes(_dateien[0]))) return;
+                letztes.texture = _vorschauTex;
+                letztes.gameObject.SetActive(true);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Rio] Vorschau nicht geladen: " + e.Message);
+            }
         }
 
         void KameraBauen()
@@ -231,7 +414,7 @@ namespace Rio.Handy
         public override void Jedesbild()
         {
             if (_cam == null) return;
-            bool an = Vorn && Stellen();
+            bool an = Vorn && !_galerieOffen && Stellen();
             if (_cam.enabled != an) _cam.enabled = an;
         }
 
@@ -294,13 +477,32 @@ namespace Rio.Handy
             return true;
         }
 
-        public override bool ZiehenAn(Vector2 schirm) =>
-            !ansicht.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(fenster, schirm, null);
+        public override bool ZiehenAn(Vector2 schirm)
+        {
+            _wischX = 0f;
+            if (_galerieOffen) return RectTransformUtility.RectangleContainsScreenPoint(galerieRahmen, schirm, null);
+            return RectTransformUtility.RectangleContainsScreenPoint(fenster, schirm, null);
+        }
 
-        public override void Ziehen(Vector2 schritt) => Schwenken(schritt * 0.25f);
+        public override void Ziehen(Vector2 schritt)
+        {
+            if (_galerieOffen) _wischX += schritt.x;
+            else Schwenken(schritt * 0.25f);
+        }
+
+        /// <summary>Galerie: nach links wischen zeigt das aeltere Foto, nach rechts das neuere.</summary>
+        public override void ZiehenEnde()
+        {
+            if (!_galerieOffen) return;
+            if (_wischX < -60f) Blaettern(1);
+            else if (_wischX > 60f) Blaettern(-1);
+            _wischX = 0f;
+        }
 
         public override bool Stick(RioHandyKnopf fokus, Vector2 wert)
         {
+            // In der Galerie fuehrt der Stick den Fokus (Pfeile)
+            if (_galerieOffen) return false;
             Schwenken(wert * (110f * Time.unscaledDeltaTime));
             return true;
         }
@@ -336,6 +538,7 @@ namespace Rio.Handy
                 Directory.CreateDirectory(Ordner);
                 string datei = Path.Combine(Ordner, "Rio_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png");
                 File.WriteAllBytes(datei, bild.EncodeToPNG());
+                _letzteDatei = datei;
                 Debug.Log("[Rio] Foto gespeichert: " + datei);
             }
             catch (Exception e)
@@ -353,19 +556,6 @@ namespace Rio.Handy
             Handy.Blitz();
             Handy.Klang(Handy.Mittel.ausloeser, 0.9f);
             RioHaptik.Stoss(35, 200);
-        }
-
-        void FotosZaehlen()
-        {
-            try
-            {
-                _fotos = Directory.Exists(Ordner) ? Directory.GetFiles(Ordner, "*.png").Length : 0;
-            }
-            catch (Exception)
-            {
-                _fotos = 0;
-            }
-            AnzahlZeigen();
         }
 
         void AnzahlZeigen() => anzahl.text = _fotos == 1 ? "1 Foto" : RioHandyTexte.Zahl(_fotos) + " Fotos";

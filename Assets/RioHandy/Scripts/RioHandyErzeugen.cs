@@ -138,20 +138,45 @@ namespace Rio.Handy
             return tex;
         }
 
-        /// <summary>
-        /// Hintergrund: Abendhimmel von Nachtgruen nach Braun, eine tief
-        /// stehende Sonne in Sand, zwei Reihen Morros, unten der Strand.
-        /// Eigener Entwurf, kein Foto, keine Vorlage.
-        /// </summary>
-        public static Texture2D Hintergrund(int w, int h)
+        /// <summary>Farben eines Hintergrunds: Himmel oben, Mitte, unten, Sonne, zwei Bergreihen, Strand, Sonnenstaerke.</summary>
+        struct Palette
         {
+            public int oben, mitte, unten, sonne, berg1, berg2, strand;
+            public float schein;
+        }
+
+        /// <summary>Die Hintergruende (Namen: RioHandyVorlagen.Hintergruende), alle in Gruen und Braun.</summary>
+        static readonly Palette[] Paletten =
+        {
+            // Abend: Nachtgruen nach Braun, tiefe Sonne
+            new Palette { oben = 0x10221A, mitte = 0x2E5E3E, unten = 0x6B4A33, sonne = 0xD8C3A0, berg1 = 0x24493A, berg2 = 0x16301F, strand = 0x8C6A4A, schein = 1f },
+            // Nacht: fast schwarzgruen, blasser Mond
+            new Palette { oben = 0x081410, mitte = 0x16301F, unten = 0x2B2A1E, sonne = 0xC9C2A6, berg1 = 0x13271C, berg2 = 0x0B1A12, strand = 0x4A3A2A, schein = 0.45f },
+            // Wald: hell und gruen, Sonne hoch im Dunst
+            new Palette { oben = 0x1F3A2B, mitte = 0x5E9C62, unten = 0x9CB37A, sonne = 0xF4EAD6, berg1 = 0x3F7A4C, berg2 = 0x2E5E3E, strand = 0x7A5A40, schein = 0.8f },
+            // Erde: Braun und Holz, gruene Berge
+            new Palette { oben = 0x24180F, mitte = 0x5A3E2B, unten = 0x8A6242, sonne = 0xF0D9A8, berg1 = 0x2E5E3E, berg2 = 0x1F3A2B, strand = 0xB08A60, schein = 1f },
+        };
+
+        /// <summary>Hintergrund 0 (Abend).</summary>
+        public static Texture2D Hintergrund(int w, int h) => Hintergrund(w, h, 0);
+
+        /// <summary>
+        /// Hintergrund: Himmel mit Verlauf, eine tief stehende Sonne, zwei
+        /// Reihen Morros, unten der Strand - je nach art in anderen Farben
+        /// (<see cref="Paletten"/>). Eigener Entwurf, kein Foto, keine Vorlage.
+        /// </summary>
+        public static Texture2D Hintergrund(int w, int h, int art)
+        {
+            var pal = Paletten[Mathf.Clamp(art, 0, Paletten.Length - 1)];
             var tex = Neu(w, h);
             var px = new Color32[w * h];
             var z = new System.Random(7);
-            Color oben = RioHandyFarben.Hex(0x10221A), mitte = RioHandyFarben.Hex(0x2E5E3E);
-            Color unten = RioHandyFarben.Hex(0x6B4A33), sonne = RioHandyFarben.Sand;
-            Color berg1 = RioHandyFarben.Hex(0x24493A), berg2 = RioHandyFarben.Hex(0x16301F);
-            Color strand = RioHandyFarben.Hex(0x8C6A4A);
+            Color oben = RioHandyFarben.Hex(pal.oben), mitte = RioHandyFarben.Hex(pal.mitte);
+            Color unten = RioHandyFarben.Hex(pal.unten), sonne = RioHandyFarben.Hex(pal.sonne);
+            Color berg1 = RioHandyFarben.Hex(pal.berg1), berg2 = RioHandyFarben.Hex(pal.berg2);
+            Color strand = RioHandyFarben.Hex(pal.strand);
+            float schein = pal.schein;
             for (int y = 0; y < h; y++)
             {
                 float v = y / (float)(h - 1);
@@ -164,7 +189,7 @@ namespace Rio.Handy
                     // Sonne mit Schein
                     float du = (u - 0.68f) * w / h, dv = v - 0.47f;
                     float r = Mathf.Sqrt(du * du + dv * dv);
-                    c = Color.Lerp(c, sonne, 0.35f * Mathf.Exp(-r * r / 0.012f));
+                    c = Color.Lerp(c, sonne, 0.35f * schein * Mathf.Exp(-r * r / 0.012f));
                     c = Color.Lerp(c, sonne, Mathf.Clamp01((0.045f - r) * h * 0.5f));
                     // Hintere Morros: ein runder Kegel rechts, sanfte Huegel links
                     float b1 = 0.30f + 0.05f * Mathf.Sin(u * 9f + 1f)
@@ -374,7 +399,7 @@ namespace Rio.Handy
         {
             ("Oeffnen", 0.24f), ("Schliessen", 0.22f), ("Tippen", 0.05f), ("Nachricht", 0.7f),
             ("Klingelton", 2.8f), ("Waehlen", 3.0f), ("Ausloeser", 0.18f), ("Auflegen", 0.62f),
-            ("Wegpunkt", 0.16f),
+            ("Wegpunkt", 0.16f), ("Klingelton_Glocken", 2.8f), ("Klingelton_Agogo", 2.4f),
         };
 
         /// <summary>Die Abtastwerte eines Tons, Spitze 0,89.</summary>
@@ -400,6 +425,42 @@ namespace Rio.Handy
                             for (int r = 0; r < 2; r++)
                                 for (int i = 0; i < noten.Length; i++)
                                     s += Marimba(t, r * 1.05f + i * 0.15f, noten[i]);
+                            return s;
+                        };
+                        break;
+                    }
+                case "Klingelton_Glocken":
+                    {
+                        // Eigene Folge, zweimal: Glocken mit unharmonischen Obertoenen
+                        float[] noten = { 880f, 740f, 988f, 659f };
+                        welle = t =>
+                        {
+                            float s = 0f;
+                            for (int r = 0; r < 2; r++)
+                                for (int i = 0; i < noten.Length; i++)
+                                    s += Glocke(t, r * 1.4f + i * 0.3f, noten[i]);
+                            return s;
+                        };
+                        break;
+                    }
+                case "Klingelton_Agogo":
+                    {
+                        // Samba-Rhythmus: zwei Glocken (hoch, tief) und eine Rassel dazwischen
+                        float[] schlag = { 0f, 0.2f, 0.3f, 0.5f, 0.7f, 0.8f, 1.0f, 1.2f, 1.3f, 1.5f, 1.7f, 1.8f };
+                        bool[] hoch = { true, false, true, false, true, true, true, false, true, false, true, true };
+                        welle = t =>
+                        {
+                            float s = 0f;
+                            for (int i = 0; i < schlag.Length; i++)
+                            {
+                                float a = t - schlag[i];
+                                if (a < 0f || a > 0.25f) continue;
+                                float f = hoch[i] ? 1180f : 885f;
+                                s += (Sin(a, f) + 0.45f * Sin(a, f * 2.61f)) * Mathf.Exp(-a / 0.06f) * Mathf.Clamp01(a / 0.002f);
+                            }
+                            float viertel = t % 0.1f;
+                            float n = (float)(z.NextDouble() * 2.0 - 1.0);
+                            s += n * 0.18f * Mathf.Exp(-viertel / 0.018f) * (t < 2.0f ? 1f : 0f);
                             return s;
                         };
                         break;
@@ -472,6 +533,16 @@ namespace Rio.Handy
             if (a < 0f) return 0f;
             return (Sin(a, hz) * Mathf.Exp(-a / 0.22f) + 0.35f * Sin(a, hz * 4f) * Mathf.Exp(-a / 0.03f))
                    * Mathf.Clamp01(a / 0.003f);
+        }
+
+        /// <summary>Glockenschlag: Grundton mit unharmonischen Obertoenen, langer Nachklang.</summary>
+        static float Glocke(float t, float ab, float hz)
+        {
+            float a = t - ab;
+            if (a < 0f) return 0f;
+            return (Sin(a, hz) * Mathf.Exp(-a / 0.55f) + 0.5f * Sin(a, hz * 2.76f) * Mathf.Exp(-a / 0.25f)
+                    + 0.25f * Sin(a, hz * 5.4f) * Mathf.Exp(-a / 0.08f))
+                   * Mathf.Clamp01(a / 0.002f);
         }
     }
 }

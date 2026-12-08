@@ -46,6 +46,12 @@ namespace Rio.Kampf
         [Header("Treffermarker")]
         public float markerDauer = 0.28f;
 
+        [Header("Anzeigen")]
+        [Tooltip("Tafel oben rechts mit Waffe und Munition. Aus: Munition, Nachladen und Hitze laufen weiter, nur die Tafel fehlt.")]
+        public bool zeigeMunition = false;
+        [Tooltip("Haltungs-Icon oben links (Stehen, Hocken, Liegen). Aus: die Haltungen gehen weiter.")]
+        public bool zeigeHaltung = false;
+
         static string[] _zahlen;
 
         Canvas _canvas;
@@ -53,7 +59,7 @@ namespace Rio.Kampf
         Rect _sicherGemerkt;
         Vector2Int _schirmGemerkt;
         float _skalaGemerkt;
-        bool _touchGemerkt;
+        bool _touchGemerkt, _munitionGemerkt;
         Font _schrift;
         RioKampfMittel _mittel;
 
@@ -156,10 +162,11 @@ namespace Rio.Kampf
             // Zielfernrohr
             Zeigen(_fernrohr, st.ImFernrohr && !rad && !kugel);
 
-            // Munition
+            // Munition (Tafel nur, wenn eingeschaltet; die Logik laeuft immer)
             var w = st.Waffe;
-            Zeigen(_munition, w != null && !rad && !kugel);
-            if (w != null) Munition(st, w);
+            bool tafel = zeigeMunition && w != null && !rad && !kugel;
+            Zeigen(_munition, tafel);
+            if (tafel) Munition(st, w);
 
             Gefuehl(st, rad);
         }
@@ -406,8 +413,10 @@ namespace Rio.Kampf
             // Auch neu anordnen, wenn ein Touchscreen dazukommt oder geht
             bool touch = Touchscreen.current != null;
             if (Screen.safeArea == _sicherGemerkt && schirm == _schirmGemerkt
-                && Mathf.Approximately(_canvas.scaleFactor, _skalaGemerkt) && touch == _touchGemerkt) return;
+                && Mathf.Approximately(_canvas.scaleFactor, _skalaGemerkt) && touch == _touchGemerkt
+                && zeigeMunition == _munitionGemerkt) return;
             _touchGemerkt = touch;
+            _munitionGemerkt = zeigeMunition;
             _sicherGemerkt = Screen.safeArea;
             _schirmGemerkt = schirm;
             _skalaGemerkt = _canvas.scaleFactor;
@@ -418,6 +427,7 @@ namespace Rio.Kampf
 
             // Munition oben rechts; mit Touch links neben dem Waffenknopf des Rads
             _munition.anchoredPosition = new Vector2(touch ? -230f : -36f, -32f);
+            HitzeAnordnen(touch);
 
             // Fernrohr: Kreis so hoch wie der Schirm, links und rechts dunkel
             float hoehe = _wurzel.rect.height;

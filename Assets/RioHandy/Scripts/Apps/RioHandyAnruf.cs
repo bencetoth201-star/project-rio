@@ -96,7 +96,7 @@ namespace Rio.Handy
         public void Eingehend(RioKontakt k, RioDialog d)
         {
             Anfang(k, d, Zustand.Eingehend, "Ruft an …");
-            Handy.Schleife(Handy.Mittel.klingelton);
+            Handy.Schleife(Handy.Klingelton);
             _naechsterPuls = 0f;
         }
 

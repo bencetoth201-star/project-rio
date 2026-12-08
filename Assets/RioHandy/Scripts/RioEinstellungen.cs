@@ -6,8 +6,11 @@ using UnityEngine.Rendering.Universal;
 namespace Rio.Handy
 {
     /// <summary>
-    /// Die Einstellungen, die die Einstellungen-App aendert - verbunden mit
-    /// dem echten Spiel, gespeichert in PlayerPrefs, beim Start angewandt:
+    /// Die spielweiten Einstellungen - verbunden mit dem echten Spiel,
+    /// gespeichert in PlayerPrefs, beim Start angewandt. Die Handy-App
+    /// aendert sie nicht mehr (sie hat nur noch Handy-Einstellungen,
+    /// RioHandyEinstellungen); dafuer kommt spaeter ein eigenes Menue, das
+    /// diese Eigenschaften setzt:
     ///
     /// | Was | Wirkt auf |
     /// |---|---|

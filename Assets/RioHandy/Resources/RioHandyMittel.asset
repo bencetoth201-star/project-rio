@@ -16,10 +16,22 @@ MonoBehaviour:
   rundKlein: {fileID: 21300000, guid: fe2e1f713c77bf04a83b88773c2abf58, type: 3}
   rundGross: {fileID: 21300000, guid: 9c18bd2f90e9a89428d2ddc21b8359ea, type: 3}
   rundRand: {fileID: 21300000, guid: 4eed95f30287fd048b7029eb02097f4a, type: 3}
+  kante: {fileID: 21300000, guid: 8fcef4f1bc546cc4d924cea61969d4e7, type: 3}
+  blende: {fileID: 21300000, guid: 3d6448108d6080c43857907117fe284a, type: 3}
   kreis: {fileID: 21300000, guid: 32a558fdf42072a47a008306941dab07, type: 3}
   schatten: {fileID: 21300000, guid: 3ace14da830ccb546b656e2b1208d82f, type: 3}
   hintergrund: {fileID: 2800000, guid: f4018cd08a9d6174ebb0f9dfce3fb9d1, type: 3}
   hintergrundUnscharf: {fileID: 2800000, guid: 15cab3a3c6e61364a84f441fe1913268, type: 3}
+  hintergruende:
+  - {fileID: 2800000, guid: f4018cd08a9d6174ebb0f9dfce3fb9d1, type: 3}
+  - {fileID: 2800000, guid: 1dfad690c62ae4b448d6e821f0271431, type: 3}
+  - {fileID: 2800000, guid: 0f8c259c2139bdb43b790fded2efbfa5, type: 3}
+  - {fileID: 2800000, guid: 8ecb9bb709b722d41b99e9945eee3346, type: 3}
+  hintergruendeUnscharf:
+  - {fileID: 2800000, guid: 15cab3a3c6e61364a84f441fe1913268, type: 3}
+  - {fileID: 2800000, guid: fbd4bcd7bf8c4ce4eac21faae6d87eb4, type: 3}
+  - {fileID: 2800000, guid: 4968e593fad6ece4094d0d094ae5a44e, type: 3}
+  - {fileID: 2800000, guid: 459a21fc2095c534198510b6cd4590e1, type: 3}
   symbole:
   - {fileID: 21300000, guid: ab9406f82f6cb674bb70ca4bb292b012, type: 3}
   - {fileID: 21300000, guid: a6d6d4641315e5f439fab8ca2bbd428c, type: 3}
@@ -82,6 +94,10 @@ MonoBehaviour:
   tippen: {fileID: 8300000, guid: 18ab05feb3a6b2243bccb29fc7d7f0d7, type: 3}
   nachricht: {fileID: 8300000, guid: bbf1ec8a39ce1eb4580bb228449dc602, type: 3}
   klingelton: {fileID: 8300000, guid: b3d7189b68b4e86489e36f4c2903e930, type: 3}
+  klingeltoene:
+  - {fileID: 8300000, guid: b3d7189b68b4e86489e36f4c2903e930, type: 3}
+  - {fileID: 8300000, guid: 144cf388a2007c946bf15faa6b7a34df, type: 3}
+  - {fileID: 8300000, guid: 7434bd40cace1c540828165eab8e9675, type: 3}
   waehlen: {fileID: 8300000, guid: 0739a6a082c576a4bb0d5b059cbc5f00, type: 3}
   ausloeser: {fileID: 8300000, guid: a89ddf82800f1b0438480dd31f598801, type: 3}
   auflegen: {fileID: 8300000, guid: e67fc33fdde3e274b9223ade921f03d3, type: 3}

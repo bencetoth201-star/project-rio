@@ -222,7 +222,9 @@ Hub der Hüfte):
 sprinten, hockengang), `RioFigurController` (Schwellen) und
 `BlockCharacterController` (walkSpeed usw.). Sonst rutschen die Füße.
 Achtung: die Szene speichert walkSpeed & Co. selbst und überstimmt die
-Werte im Skript.
+Werte im Skript. Seit 07.12. stehen die Clip-Tempi als Konstanten in
+`RioFigurAnimator` (TempoSchlendern/Gehen/Rennen/Sprint), und die
+Schrittrate rechnet von dort aus; siehe „Movement“ weiter unten.
 
 #### Übergänge (seit 04.12. abends)
 
@@ -499,12 +501,16 @@ darüber. Der innere Kreis einer Scheibe zählt als Kopf.
 * **Messer:** Combo aus zwei Hieben und einem Stich, kleiner Schritt nach
   vorn, Ausrichten auf das nächste Ziel (jetzt über die Zielhilfe: 2 m, 70°),
   Hitstop 50 ms, Ton, Haptik.
-* **Faust:** links, rechts, links; schwerer Schlag beim Halten. Wenig
-  Schaden, Gegner taumeln; der schwere stößt sie zurück. Hitstop 30 ms,
-  beim schweren 70 ms.
+* **Faust:** seit 08.12. mit eigenen Clips: Jab links, Cross rechts,
+  Haken links; schwerer Schlag beim Halten. Treffer im Bild der vollen
+  Streckung per Animation Event (siehe „Zielen, Nahkampf, HUD und
+  Handy-Feinschliff“). Wenig Schaden, Gegner taumeln; der schwere stößt
+  sie zurück. Hitstop 30 ms, beim schweren 70 ms.
 * **HUD** in den Rio-Farben: Fadenkreuz (Lücke wächst mit der Streuung),
-  Munition oben rechts (Magazin pulsiert, wenn es knapp wird, Ladebalken,
-  „Nachladen“ / „Keine Munition“), Fernrohr, Touch-Knöpfe.
+  Fernrohr, Touch-Knöpfe. Die Tafel mit Waffe und Munition oben rechts
+  (Magazin pulsiert, Ladebalken, „Nachladen“) ist seit 08.12. **aus**
+  (`RioKampfHUD.zeigeMunition`); Munition, Nachladen und Hitze laufen
+  weiter, „Keine Munition“ kommt dann als Meldung in der Mitte.
 
 Gemessen im Editor:
 
@@ -681,7 +687,8 @@ gesprintet.
 * Liegend: **Zweibein** klappt am Modell aus (aus Code gebaut). Streuung
   und Rückstoß dann zusätzlich ×0,3, die Kamera darf nur 28° zur Seite.
 * **Hitze**: 1,25 % je Schuss, 22 %/s Abbau. Bei 100 % 2,5 s Pause, das
-  HUD blinkt „Überhitzt!“. Unter der Munition steht ein Hitzebalken.
+  HUD blinkt „Überhitzt!“. Der Hitzebalken steht oben rechts (unter der
+  Munitionstafel, wenn sie an ist).
 * **Leuchtspur** jede 3. bis 5. Kugel.
 
 **Scharfschütze** (`RioFigurFernrohr`, `RioGeschosse`)
@@ -750,7 +757,8 @@ gesprintet.
 
 * **HUD im Rio-Look**:
   * Haltungs-Icon oben links: eine Figur, die sich mitbewegt, mit dem
-    Wort STEHEN, HOCKEN oder LIEGEN.
+    Wort STEHEN, HOCKEN oder LIEGEN. Seit 08.12. **aus**
+    (`RioKampfHUD.zeigeHaltung`), die Haltungen selbst gehen weiter.
   * Hitzebalken fürs MG.
   * Atembalken und Zoomstufe für den Scharfschützen.
   * Meldungen in der Mitte.
@@ -1149,7 +1157,9 @@ Zeile unten im Feld ist `RioDev.Hinweis`.
 
 ## Handy (Bence)
 
-Stand 07.12.2026, MVP. Ein Ingame-Smartphone mit eigenem Look
+Stand 08.12.2026 (Galerie, Handy-Einstellungen, neuer Rahmen; siehe
+„Zielen, Nahkampf, HUD und Handy-Feinschliff“), MVP vom 07.12. Ein
+Ingame-Smartphone mit eigenem Look
 (Dunkelgrün, Grün, Holzbraun, Sand, Glas-Unschärfe), fünf Apps und
 einem Ereignis-System für Nachrichten und Anrufe. Die Karte ist vorerst
 weggelassen (siehe Apps). Es baut auf Waffenrad,
@@ -1191,8 +1201,8 @@ Spiel ankommt. Die Navi-Leiste unten hat Zurück, Home und Zu.
 |---|---|
 | Kontakte | 3 Platzhalter (Tio Beto, Luana, Dente). Tippen zeigt Bild, Nummer, Text; **ANRUFEN** öffnet den Anruf-Bildschirm, **SCHREIBEN** den Chat. |
 | Nachrichten | Chat-Verläufe mit Ungelesen-Zähler, Sprechblasen, drei Schnellantworten (Ok, Bin unterwegs, Später); der Kontakt antwortet nach ein paar Sekunden. |
-| Kamera | Selfie und Foto, ziehen schwenkt. Im Selfie hält die Figur das Handy mit rechts hoch, die Kamera sitzt im Handy. Unten im Bild vier Posen für den linken Arm: **Winken**, **Jubeln** (Faust hoch), **Lässig** (Hand hinter dem Kopf), **Stark** (Bizeps); noch einmal tippen nimmt die Pose zurück. Der Auslöser speichert ein PNG (720 px breit) nach `persistentDataPath/Galerie/`, Vorschau und Zähler in der App. |
-| Einstellungen | Lautstärke, Empfindlichkeit, Zielhilfe (AUS / LEICHT / NORMAL, dieselbe wie F6 und Optionen), Grafik (NIEDRIG / MITTEL / HOCH). Wirkt sofort, gespeichert in PlayerPrefs. |
+| Kamera | Selfie und Foto, ziehen schwenkt. Im Selfie hält die Figur das Handy mit rechts hoch, die Kamera sitzt im Handy. Unten im Bild vier Posen für den linken Arm: **Winken**, **Jubeln** (Faust hoch), **Lässig** (Hand hinter dem Kopf), **Stark** (Bizeps); noch einmal tippen nimmt die Pose zurück. Der Auslöser speichert ein PNG (720 px breit) nach `persistentDataPath/Galerie/`. Das Vorschaubild unten links öffnet die **Galerie**: eigene Seite, neuestes Foto zuerst, Pfeile oder Wischen blättern, Zurück schließt; Fotos früherer Sitzungen kommen von der Platte. |
+| Einstellungen | **Nur das Handy:** Hintergrund (Abend, Nacht, Wald, Erde), Klingelton (Marimba, Glocken, Agogô, mit Hörprobe), Helligkeit des Handy-Bildschirms (30–100 %), Benachrichtigungen (AN / LAUTLOS / AUS). Wirkt sofort, gespeichert in PlayerPrefs (`RioHandyEinstellungen`). Spielweite Einstellungen (Grafik, Empfindlichkeit, Zielhilfe, Lautstärke des Spiels) sind raus; dafür kommt später ein eigenes Menü, `RioEinstellungen` wendet die gespeicherten Werte weiter an. |
 | Bank | Kontostand und letzte Buchungen aus `RioGeld`. |
 
 Dazu der Anruf-Bildschirm: Bild, Name, Zustand, das Gespräch als
@@ -1247,9 +1257,10 @@ Neue Kontakte unter `RioHandyMittel → Kontakte` eintragen.
 | `Scripts/RioHandyBau.cs` | Baukasten für die Oberfläche (Karte, Knopf, Liste, Kopfzeile). |
 | `Scripts/RioHandyInHand.cs` | Figur: Ebene Handy hochziehen, Waffe wegstecken und zurück, das Gerät in der Hand; in der Kamera-App die Ebene Selfie mit der gewählten Pose. |
 | `Scripts/RioHandyEreignisse.cs`, `RioGeld.cs`, `RioWegpunkt.cs`, `RioUhr.cs`, `RioEinstellungen.cs` | Die Schnittstellen nach außen. |
+| `Scripts/RioHandyEinstellungen.cs` | Die Einstellungen des Handys (Hintergrund, Klingelton, Helligkeit, Benachrichtigungen), `Stand` und `Geaendert`. |
 | `Resources/RioHandyMittel.asset` | Alles, was das Handy braucht: Formen, Symbole, Apps (Prefabs), Kontakte, Töne. |
 | `Prefabs/App_*.prefab`, `Anruf.prefab` | Je App ein Prefab. |
-| `Editor/RioHandyWerkzeug.cs` | **Tools → Rio → Handy → Alles einrichten** legt an, was fehlt. „Alles neu rechnen“ überschreibt (fragt vorher). |
+| `Editor/RioHandyWerkzeug.cs` | **Tools → Rio → Handy → Alles einrichten** legt an, was fehlt. „Alles neu rechnen“ überschreibt (fragt vorher). **„Formen und App-Prefabs neu bauen“** rechnet die Rahmen-Formen neu und baut alle App-Prefabs aus dem Code, Kontakte, Töne und Hintergründe bleiben — nach jeder Änderung an einem `Bauen()`. |
 
 uGUI, ohne EventSystem: Treffer und Fokus rechnet das Handy selbst. Zwei
 Canvas, beide nur aktiv, wenn nötig: das Handy (Sortierung 160, Expand
@@ -1264,6 +1275,22 @@ Bildhöhe. Schriften in Handy-Einheiten: nichts unter 18, Fließtext
 21–24, Titel 30–31 (Regel im Kopf von `RioHandyBau.cs`). Symbole und
 Formen haben Mipmaps (trilinear), damit sie verkleinert nicht flimmern
 oder pixeln; „Alles einrichten“ stellt das bei den Bildern ein.
+
+**Rahmen und Display (08.12.):** Braunes Gehäuse (Erdbraun) mit heller
+Holzkante außen, darin eine dunkelgrüne Blende, darin das Display. Alle
+Ecken sind konzentrisch (Gehäuse 56, Blende 50 ab 6 Einheiten, Display 44
+ab 12), so ist der Rahmen ringsum gleich breit. Das Display schneidet eine
+Maske (Stencil, harte Kante); die Blende ist ein Ring (`Formen/Blende.png`),
+der 1 Einheit über den Display-Rand reicht und ihn mit weicher Kante
+abdeckt — deshalb keine Treppen und keine Lücke. Die Rund-Formen sind so
+groß gerechnet (`Rund` 44 px Radius, `RundGross` 100 px, Kante 100 px),
+dass sie auf dem Telefon (Leinwand-Faktor 1,2 bis 1,8) nicht hochgezogen
+werden; PPU 100 wie `referencePixelsPerUnit`, trilinear mit Mipmaps.
+`Einpassen()` verkleinert das Handy, wenn der sichere Bereich zu klein ist
+(Aussparung, Gestenleiste). Getestet mit der Handy-Leinwand in einer
+RenderTexture: 16:9 (1920×1080), 20:9 (2400×1080), 18,5:9 (2960×1440),
+16:10, 4:3, 720p und 20:9 mit Aussparung links und unten — das Handy
+passt überall ganz hinein, Ecken sauber.
 
 **Selfie:** Ebene „Selfie“ im Animator (Maske `RioSelfie`: Rumpf, Kopf,
 beide Arme, Gewicht 0) mit den Zuständen Selfie, SelfieWinken,
@@ -1347,6 +1374,270 @@ Alles additiv, nichts umgebaut:
 * Mixamo „Texting“, falls gewünscht (siehe Annahme 1).
 * Karten-App: zurückholen, wenn es eine bessere Karte als die Ansicht von
   oben gibt (siehe Apps).
+
+## Movement: Gehen, Rennen, Sprinten (Bence)
+
+Stand 07.12.2026, MVP. Baut auf `BlockCharacterController` und
+`RioFigurAnimator` auf, ersetzt nichts. Neu ist die Gangart **Rennen**
+(3,0 m/s) zwischen Gehen und Sprint. Gehen, Sprinten und die
+Waffen-Clips sind unverändert. Im Editor im Play Mode gemessen, **auf
+einem Android-Gerät nicht** (siehe Offen).
+
+### Steuerung
+
+| | Gehen | Rennen | Sprinten |
+|---|---|---|---|
+| Stick (Pad, später Touch) | wenig Ausschlag (bis 0,55) | viel Ausschlag | Stick drücken (L3), halten oder umschalten |
+| Tastatur | WASD + **Alt** gehalten | WASD | WASD + **Shift** |
+
+Der Ausschlag wählt das Tempo stufenlos: 0,85 m/s (kleinster Ausschlag)
+bis 1,70 m/s bei 0,55, dann bis 3,00 m/s bei vollem Ausschlag. Sprint ist
+4,40 m/s. Im Anschlag, geduckt, liegend und mit offenem Handy bleibt es
+beim Gehen wie vorher.
+
+### Was wo
+
+| Datei | Was |
+|---|---|
+| `Tools/blender/figur_bewegung.py` | Neuer Clip `rennen()`: 3,0 m/s, 0,72 s Zyklus, 167 Schritte/min, kurze Flugphase. |
+| `Assets/RioFigur/Editor/RioFigurImport.cs` | „Rennen“ als Schleife. |
+| `Assets/RioFigur/Editor/RioFigurController.cs` | Laufbaum (1D über `Tempo`): **Stehen 0 · Schlendern 0,85 · Gehen 1,70 · Rennen 3,00 · Sprinten 4,40**. Der Stand läuft im Baum so schnell, dass sein Zyklus so lang ist wie das Schlendern; sonst zöge er den Gang in die Zeitlupe. |
+| `Assets/RioFigur/Scripts/RioFigurAnimator.cs` | `Tempo` gedämpft per `SetFloat(…, dampTime, dt)`; Schrittrate mit Rennen, gerechnet von den Clip-Tempi (Konstanten) und mit Ausgleich für die Dämpfung; Tempo-Deckel, solange der Clip Anlaufen spielt. |
+| `Assets/_Project/Scripts/Player/BlockCharacterController.cs` | Analoge Gangwahl, Sprint halten/umschalten, SmoothDamp, sanftere Beschleunigung über Gehtempo, Boden fangen auf Treppen, Rutschen an steilen Hängen. **Felix Bescheid geben** (nur dazugekommen, siehe Eingriffe). |
+
+Neu bauen wie immer: Blender-Befehl oben unter „Spielfigur → Bauen“,
+dann FBX neu importieren und **Tools → Rio → Figur-Controller bauen**.
+
+### Werte zum Tunen
+
+Alles am `Player` im Inspector. Die Szene speichert die Werte selbst und
+überstimmt das Skript.
+
+| Komponente | Feld | Jetzt | Wirkung |
+|---|---|---|---|
+| BlockCharacterController | `walkSpeed` / `runSpeed` / `sprintSpeed` | 1,70 / 3,00 / 4,40 m/s | Tempo der Gangarten. `runSpeed` frei (die Schrittrate passt sich an); Gehen und Sprint besser lassen, Anlaufen und Abbremsen sind für 1,70 gerechnet. |
+| | `gehAusschlag` | 0,55 | Bis hier Gehen, darüber Rennen. |
+| | `langsamTempo` | 0,85 m/s | Tempo beim kleinsten Ausschlag. |
+| | `sprintUmschalten` | aus | An: Sprint-Taste schaltet um statt halten. |
+| | `gehenTaste` | Left Alt | Tastatur: gehen statt rennen. |
+| | `beschleunigung` / `abbremsen` | 6 / 8 m/s² | Bis Gehtempo. 6 gehört zum Clip Anlaufen. |
+| | `laufBeschleunigung` / `laufAbbremsen` | 3,5 / 5 m/s² | Über Gehtempo. Schneller heißt mehr Fußgleiten beim Mischen. |
+| | `tempoGlaettung` | 0,10 s | SmoothDamp-Zeit; 0 = gleichmäßig wie vorher. |
+| | `turnSmoothing` / `sprintDrehen` | 0,08 / 0,15 s | Drehen in die Laufrichtung (kamerarelativ), im Sprint träger. |
+| | `bodenFangen` | 0,40 m | Treppab/über Kuppen an den Boden ziehen; 0 = aus. |
+| | `rutschTempo` | 4 m/s | Rutschen auf Hängen steiler als Slope Limit; 0 = aus. |
+| | `gravity` | −22 m/s² | Schwerkraft. |
+| CharacterController | `Step Offset` / `Slope Limit` | 0,35 m / 50° | Stufenhöhe, steilster begehbarer Hang. |
+| RioFigurAnimator | `tempoGlaettung` | 0,05 s | dampTime für `Tempo` im Animator. |
+
+### Gemessen
+
+Play Mode, Teststrecke hoch über der Stadt (Bahn, Treppe 12 × 18 cm, Hang
+25°, Hang 60°), Pad und Tastatur simuliert. Fußgleiten: der tiefere
+Fußballen, solange er am Boden steht.
+
+| Fahrt | Tempo | Fußgleiten (Median / 75 %) | in der Luft |
+|---|---|---|---|
+| Stick 0,30 / 0,55 / 0,80 / 1,0 | 1,14 / 1,66 / 2,55 / 3,00 m/s | 0,00–0,02 / bis 0,07 m/s | 0 Bilder |
+| Sprint (L3, Shift, umgeschaltet) | 4,40 m/s | 0,04 / 0,06 m/s | 0 |
+| Treppe ab / auf, rennend | 3,00 m/s | 0,01 / 0,02 m/s | 0, kein „Springen“ |
+| Hang 25° ab (Sprint) / auf | 4,40 / 3,00 m/s | — | 0 |
+| Hang 60° | rutscht bis unten | — | — |
+| Tastatur W / W+Alt / W+Shift | 3,00 / 1,70 / 4,40 m/s | 0,01 / 0,01 / 0,04 m/s | 0 |
+
+Beschleunigung ohne Sprung: höchstens 6 m/s² bis Gehtempo, 3,5 darüber,
+Bremsen 5 bzw. 8. Aus dem Stand ins Rennen 90 % nach 0,6–0,8 s, vom
+Rennen in den Sprint nach 0,7 s (aus dem Stand gerechnet gut 1 s).
+
+**Rest-Gleiten beim Hochbeschleunigen:** Beim Anfahren ins Rennen
+rutscht der Standfuß rund 0,5 s lang mit 0,2–0,6 m/s (Mittel 0,19). Das
+liegt am Blend Tree selbst: Gehen steht 57 % des Zyklus am Boden, Rennen
+36 %, und beim Mischen wandert der Standfuß eine feste Strecke. Langsamer
+beschleunigen verteilt sie nur (darum `laufBeschleunigung` 3,5). Vorher
+war das beim Übergang Gehen → Sprint dasselbe; ganz weg ginge es nur mit
+Fuß-Festhalten per IK.
+
+### Annahmen, bitte bestätigen
+
+1. **Der Speed-Parameter heißt weiter `Tempo`.** Umbenennen hätte alle
+   Ebenen und Skripte berührt.
+2. **Stand bleibt auch ein eigener Zustand** (mit Anlaufen, Abbremsen auf
+   dem Schritt und Pausen). Im Baum steht er zusätzlich bei 0, für
+   weiches Anfahren und Ausrollen ohne diese Clips.
+3. **WASD ist Rennen**, Alt gehalten ist Gehen. Vorher war WASD Gehen.
+4. **Eigener Clip Rennen statt Mixamo** (Mixamo braucht eine Anmeldung).
+5. **SmoothDamp mit Obergrenze:** weich an den Enden, dazwischen höchstens
+   die eingestellte Beschleunigung. Das Anhalten auf dem Schritt bremst
+   weiter gleichmäßig, sonst stünde der Fuß dabei nicht.
+6. **Min Move Distance 0:** Die Steuerung setzt das am CharacterController
+   selbst. Mit 0,001 verschluckte er kleine Schritte, die Figur ruckte
+   beim Anfahren auf 0,2 m/s.
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `BlockCharacterController` | Nur dazugekommen: Felder (Rennen, Gangarten, Boden), `Gangtempo`, `SprintAktiv`, `SprintPressed`, `BodenSpalt`, `TempoDeckel`; das Tempo zieht per SmoothDamp nach statt MoveTowards (mit `tempoGlaettung` 0 wie vorher); `minMoveDistance = 0` in Awake. Eingabe weiter über `ReadMoveInput`/`SprintHeld`, dort dockt der Touch-Stick aus dem Stash unverändert an. **Felix Bescheid geben.** |
+| `RioFigurAnimator`, `RioFigurController`, `RioFigurImport`, `figur_bewegung.py` | Rennen, Stand im Baum, gedämpftes Tempo, Schrittrate, Tempo-Deckel im Anlauf. |
+
+### Offen
+
+* **60 FPS auf einem Android-Gerät:** nicht geprüft, es war weder ein
+  Handy noch ein Emulator da; Bence hat den Test am 07.12. auf später
+  verschoben. Die Development-APK mit dem Movement liegt fertig in
+  `Builds/PROJECT_RIO_Handy.apk` (07.12.). Prüfen: Handy mit
+  USB-Debugging anschließen, APK installieren, Profiler verbinden,
+  rennen, Treppe, Hang. Teuer sind je Bild nur ein SphereCast und bei
+  steilem Boden ein Raycast, ohne Speicherabfall.
+* Touch-Stick: liegt im Stash „Touch-Steuerung 04.12.“ und liefert über
+  `ReadMoveInput` schon den Ausschlag; Sprint per Umschalten bräuchte dort
+  einen Tipp-Knopf statt Halten.
+
+## Zielen, Nahkampf, HUD und Handy-Feinschliff (Bence)
+
+Stand 08.12.2026. Sechs Punkte auf einmal: HUD aufgeräumt, Waffen beim
+Zielen je Typ realistisch gehalten, Faust-Nahkampf mit eigenen Clips und
+neuen Tönen, im Handy Galerie-Fehler behoben, Einstellungs-App nur noch
+fürs Handy, Rahmen und Display sauber. Alles im Editor im Play Mode
+getestet, **auf dem Gerät nicht** (siehe Offen).
+
+### Ausprobieren
+
+1. **HUD:** Play. Oben links kein Haltungs-Icon, rechts keine
+   Waffen-/Munitionstafel. C, X (Hocken, Liegen), Nachladen, MG-Hitze
+   gehen weiter; leer geschossen kommt „Keine Munition“ in der Mitte.
+   Zurückholen: am `RioKampfHUD` (legt sich selbst an, im Play Mode unter
+   „RioKampfHUD“) `zeigeMunition` / `zeigeHaltung` anhaken.
+2. **Waffenhaltung:** jede Waffe wählen, rechte Maustaste / Zielen. Pistole
+   beidhändig (Isosceles), schwere Pistole im Weaver-Anschlag, MP, Gewehre,
+   Schrotflinte und MG mit Schaft an der Schulter und Stützhand am
+   Vorderschaft bzw. an der Pumpe, Kopf an den Schaft geneigt; der
+   Werfer liegt auf der Schulter. Gezogen ohne Zielen: tiefe Bereithaltung
+   mit beiden Händen (Langwaffen).
+3. **Nahkampf:** Faust wählen (Waffenrad), dreimal schnell tippen bzw.
+   klicken: Jab, Cross, Haken. Halten: schwerer Schlag. Testgegner: **F7**
+   (Schießstand, je ein Dummy 2 m weit links und rechts). Messer:
+   Animation wie vorher, neue Töne.
+4. **Galerie:** Handy, Kamera, Auslöser, dann das Vorschaubild unten links
+   antippen → Galerie mit dem neuen Foto, Pfeile/Wischen blättern, Zurück.
+5. **Einstellungen:** Handy → Einstellungen: Hintergrund antippen (sofort
+   neu, auch die Glas-Flächen), Klingelton (Hörprobe; F3 klingelt damit),
+   Helligkeit −/+ (nur das Handy wird dunkler), Benachrichtigungen AUS und
+   F2: kein Banner, kein Ton, die Nachricht steht im Chat.
+6. **Rahmen:** Game-View auf 2400×1080 oder 2960×1440 stellen und das
+   Handy öffnen; Ecken, Rahmenbreite, Display-Kante ansehen.
+
+### Waffenhaltung beim Zielen
+
+Recherche (Schießlehre, nicht aus Spielen):
+
+| Waffe | Anschlag | Quelle |
+|---|---|---|
+| Pistole | **Isosceles**: beide Arme gestreckt, Dreieck vor der Brust, Stützhand umfasst die Schusshand | [Gun Digest](https://gundigest.com/more/how-to/firearm-training/shooting-stances) |
+| Schwere Pistole | **Weaver**: Schussarm fast gestreckt, Stützarm gebeugt mit Ellbogen nach unten, Druck-Zug-Spannung | [Wikipedia: Weaver stance](https://en.wikipedia.org/wiki/Weaver_stance) |
+| MP, Sturmgewehr, Scharfschützengewehr, MG | Schaft in der Schultertasche, Wange am Schaft, Stützhand am Vorderschaft, Schussellbogen etwas abgespreizt | [Guns.com](https://www.guns.com/news/proper-grip-and-stance-for-ar-15-rifles), [Let's Go Shooting](https://letsgoshooting.org/articles/seven-tips-to-perfecting-the-rifle-standing-position) |
+| Pump-Schrotflinte | wie das Gewehr, Stützhand fest an der Pumpe (zieht sie gegen den Rückstoß in die Schulter) | [Mossberg](https://resources.mossberg.com/journal/reduce-recoil-when-shooting-a-tactical-shotgun), [Athlon Outdoors](https://athlonoutdoors.com/article/how-to-hold-a-shotgun/) |
+| Raketenwerfer | auf der Schulter, Stützhand vorn am Rohr | — |
+
+Umsetzung **nur über Daten**, eine neue Waffe braucht keinen Code:
+
+* `RioWaffenHaltung` (ScriptableObject, **Create → Rio → Waffenhaltung**,
+  liegen in `Assets/RioWaffenrad/Daten/Haltungen/`): zwei Posen
+  **Anschlag** (Zielen) und **Bereit** (gezogen, ohne Zielen; Gewicht 0 =
+  aus). Je Pose im Brustraum (x rechts, y oben, z vorn, Meter ab dem
+  Brustknochen): `anker` (wo der Ankerpunkt der Waffe sitzt), `drehung`,
+  Gewicht rechte und linke Hand, Ellbogen-Hinweise, Oberkörper- und
+  Kopf-Gewicht, `kopfNeigung` (Wange an den Schaft). Dazu Finger- und
+  Handflächenrichtung der Stützhand und `wechsel` (Blendzeit).
+* An der Waffe (`RioWaffenDaten`, Kopf „Haltung“): `haltung`,
+  `ankerPunkt` (bei Langwaffen die Schaftkappe, Pistole 0) und
+  `griffLinks` (Mitte der Stützhand, z.B. Vorderschaft oder Pumpe), beide
+  im Raum der Waffe (+Z Lauf, Ursprung am Griff).
+* `RioFigurWaffenRig` (hängt `RioFigurWaffenwahl` selbst an) baut zur
+  Laufzeit **Animation Rigging**: Two Bone IK für rechte Hand und
+  Stützhand, Multi-Aim für Oberkörper und Kopf (Blick auf den Punkt unter
+  dem Fadenkreuz). Aus bei Nahkampf, Wechsel, Nachladen und im Liegen.
+  Die bestehende Zielneigung (Lauf aufs Fadenkreuz) läuft danach weiter.
+* Werte: **Tools → Rio → Waffenrad → Haltungen einrichten** (füllt nur
+  Waffen ohne Haltung) bzw. **Haltungen aus Vorlagen setzen**
+  (überschreibt, fragt vorher). Vier Haltungen: Pistole_Isosceles,
+  Pistole_Weaver, Gewehr_Schulter, Werfer_Schulter.
+* Neue Waffe: `haltung` zuweisen, `ankerPunkt` und `griffLinks` am Modell
+  ablesen (im Prefab ein leeres Objekt an Schaftkappe und Vorderschaft
+  setzen, Position ablesen), fertig.
+* Paket neu: `com.unity.animation.rigging` 6.6.0.
+* Die abgenommenen Waffen-Clips (Halten, Zielen, Nachladen, Schießen)
+  sind **unverändert**; das Rig liegt darüber.
+
+### Nahkampf (Faust)
+
+* **Clips** in `Tools/blender/figur_bewegung.py` (Klasse `Faustschlag`,
+  eigene Keys, kein Mixamo — dort wäre eine Anmeldung nötig): `Schlag1`
+  Jab links 0,42 s, `Schlag2` Cross rechts 0,48 s, `Schlag3` Haken links
+  0,55 s, `SchlagSchwer` mit Ausholen 0,80 s. Deckung mit der anderen
+  Hand, Hüfte und Brust drehen mit, beschleunigt bis zum Treffer.
+* **Animator:** Ebene „Nahkampf“ (Maske `RioNahkampf`, Override, Gewicht 0)
+  mit Leer und den vier Schlägen, gebaut von `RioFigurController`.
+  `RioFigurNahkampf` blendet sie mit `CrossFadeInFixedTime`
+  (`einblenden` 0,06 s, `ueberblenden` 0,07 s zwischen Schlägen,
+  `ausblenden` 0,22 s). Ein Tippen ab 15 % des Schlags wird gemerkt, der
+  nächste Schlag startet ab `kettenAb` (62 %) — schnelles Tippen trägt die
+  Kombo.
+* **Treffer im richtigen Bild:** Animation Event `NahkampfTreffer(int)`
+  bei voller Streckung, gesetzt beim Import (`RioFigurImport.SchlagTreffer`:
+  Schlag1 36 %, Schlag2 40 %, Schlag3 45 %, SchlagSchwer 52 %). Nur falls
+  kein Event kommt, prüft die Zeit 15 % später. Gemessen: 4 von 4 Treffern
+  per Event, 0 per Zeit.
+* **Töne:** **Tools → Rio → Kampf → Nahkampf-Töne rechnen** schreibt nach
+  `Assets/RioKampf/Klaenge/`: `Faust_Schwung_1..3`, `Faust_Treffer_1..3`,
+  `Faust_Treffer_Schwer`, `Messer_Schwung_1..3`, `Messer_Treffer_1..3`
+  (gerechnet: dumpfer Schlag mit Tiefbass und Hautklatschen, Messer
+  heller Zischer und Stich), und trägt sie an Faust und Messer ein.
+  `RioKlang.Variiert` nimmt nie zweimal dieselbe Variante und streut
+  Tonhöhe und Lautstärke (`tonhoeheStreuung` 0,08 / `lautstaerkeStreuung`
+  0,15 an der Waffe). Messer: nur die Töne neu, die Animation (Hand-IK)
+  bleibt.
+
+### Handy
+
+Galerie, Einstellungen und Rahmen: siehe Abschnitt „Handy“ (Apps, Aufbau,
+Rahmen und Display).
+
+**Galerie-Fehler, Ursache:** Der Knopf reagierte, aber die alte „Ansicht“
+legte das Foto genau an die Stelle der Live-Vorschau, mit SELFIE-Schild
+und Posen-Knöpfen darüber — direkt nach dem Foto sah das aus wie vorher.
+Ohne Foto in dieser Sitzung passierte wirklich nichts (das Bild lag nur
+im Speicher), obwohl auf der Platte Fotos lagen. Jetzt: eigene
+Galerie-Seite über allem, Kamera-Knöpfe aus, solange sie offen ist (das
+Handy prüft Treffer selbst, ohne EventSystem, und hätte sonst den
+Auslöser unter der Seite getroffen).
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `RioKampfHUD.cs`, `RioKampfHUD.Gefuehl.cs` | `zeigeMunition`, `zeigeHaltung` (aus); Hitzebalken eigenständig; Meldung „Keine Munition“. |
+| `RioWaffenDaten.cs` | Felder Haltung, `ankerPunkt`, `griffLinks`; Ton-Varianten und Streuung. |
+| `RioFigurWaffenwahl.cs` | hängt `RioFigurWaffenRig` an. |
+| `RioFigurNahkampf.cs` | Faust über Clips, Event, Kombo-Puffer, Ton-Varianten; Messer unverändert bis auf Töne. |
+| `RioFigurController.cs`, `RioFigurImport.cs`, `figur_bewegung.py` | Ebene Nahkampf, Events, Schlag-Clips. |
+| `RioKlang.cs` | `Variiert`. |
+| `RioHandy*.cs`, `Apps/RioAppKamera.cs`, `Apps/RioAppEinstellungen.cs`, `Apps/RioHandyAnruf.cs` | Rahmen, Einpassen, Handy-Einstellungen, Galerie, Klingelton. |
+
+Nichts in `Assets/_Project/Scripts/` angefasst.
+
+### Offen
+
+* **Auf dem Gerät prüfen** (kein Handy per adb da): Rahmen-Schärfe bei
+  echter Pixeldichte, Tippen aufs Galerie-Bild, Wischen in der Galerie,
+  Kombo mit Touch-Tippen.
+* Echte Schlag-Töne und Klingeltöne (die gerechneten unter demselben
+  Namen ersetzen). Echte Mixamo-Punches, falls gewünscht: unter den Namen
+  `Schlag1..3`, `SchlagSchwer` ins FBX, die Events setzt der Import.
+* Haltungs-Feinschliff je Modell (`griffLinks` an echten Waffenmodellen
+  nachmessen).
+* Spielweite Einstellungen bekommen ein eigenes Menü (bewusst nicht
+  gebaut).
 
 ## Nicht im Repo
 

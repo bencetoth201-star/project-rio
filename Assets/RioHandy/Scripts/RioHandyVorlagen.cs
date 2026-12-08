@@ -15,11 +15,31 @@ namespace Rio.Handy
     {
         // ------------------------------------------------ Formen
 
-        public const int RundPx = 96, RundRadius = 30;
+        // Die Bilder sind so gross, dass sie auf dem Telefon (Leinwand-Faktor
+        // 1,2 bis 1,8) kaum hochgezogen werden: sonst werden die Ecken weich.
+        // Radien bis RundRadius kommen aus „Rund", groessere aus „RundGross".
+        public const int RundPx = 128, RundRadius = 44;
         public const int KleinPx = 48, KleinRadius = 12;
-        public const int GrossPx = 160, GrossRadius = 56;
+        public const int GrossPx = 256, GrossRadius = 100;
         public const int RandPx = 96, RandRadius = 26, RandDicke = 4;
         public const int SchattenPx = 160, SchattenRadius = 60, SchattenWeich = 30;
+
+        /// <summary>Helle Holzkante aussen am Gehaeuse (Ring).</summary>
+        public const int KantePx = 216, KanteRadius = 100, KanteDicke = 5;
+
+        /// <summary>Dunkelgruene Blende zwischen Gehaeuse und Display (Ring, deckt den Rand des Displays).</summary>
+        public const int BlendePx = 144, BlendeRadius = 64, BlendeDicke = 9;
+
+        // ------------------------------------------------ Hintergruende und Klingeltoene
+
+        /// <summary>Namen der Hintergruende (Einstellungen-App); 0 ist das Bild „Hintergrund".</summary>
+        public static readonly string[] Hintergruende = { "Abend", "Nacht", "Wald", "Erde" };
+
+        /// <summary>Klingeltoene: Anzeige und Datei (Klaenge/*.wav); 0 ist „Klingelton".</summary>
+        public static readonly (string name, string datei)[] Klingeltoene =
+        {
+            ("Marimba", "Klingelton"), ("Glocken", "Klingelton_Glocken"), ("Agogô", "Klingelton_Agogo"),
+        };
 
         // ------------------------------------------------ Apps
 
@@ -186,11 +206,16 @@ namespace Rio.Handy
             m.rundKlein = Bild(RioHandyErzeugen.Rund(KleinPx, KleinRadius), "RundKlein", KleinRadius + 2);
             m.rundGross = Bild(RioHandyErzeugen.Rund(GrossPx, GrossRadius), "RundGross", GrossRadius + 2);
             m.rundRand = Bild(RioHandyErzeugen.RundRand(RandPx, RandRadius, RandDicke), "RundRand", RandRadius + 4);
+            m.kante = Bild(RioHandyErzeugen.RundRand(KantePx, KanteRadius, KanteDicke), "Kante", KanteRadius + 4);
+            m.blende = Bild(RioHandyErzeugen.RundRand(BlendePx, BlendeRadius, BlendeDicke), "Blende", BlendeRadius + 4);
             m.kreis = Bild(RioHandyErzeugen.Glyphe(128, p => p.magnitude - 63f), "Kreis");
             m.schatten = Bild(RioHandyErzeugen.Schatten(SchattenPx, SchattenRadius, SchattenWeich), "Schatten",
                               SchattenRadius + SchattenWeich);
             m.hintergrund = RioHandyErzeugen.Hintergrund(512, 1024);
             m.hintergrundUnscharf = RioHandyErzeugen.Unscharf(m.hintergrund, 4, 4, 3, 0.82f);
+            // Im Notfall nur der erste Hintergrund und der erste Klingelton (spart Rechenzeit)
+            m.hintergruende = new[] { m.hintergrund };
+            m.hintergruendeUnscharf = new[] { m.hintergrundUnscharf };
             m.symbole = new Sprite[RioHandyErzeugen.Symbole.Length];
             for (int i = 0; i < m.symbole.Length; i++)
                 m.symbole[i] = Bild(RioHandyErzeugen.Glyphe(128, RioHandyErzeugen.Symbole[i].form), RioHandyErzeugen.Symbole[i].name);
@@ -208,6 +233,7 @@ namespace Rio.Handy
             m.tippen = RioHandyErzeugen.Klang("Tippen");
             m.nachricht = RioHandyErzeugen.Klang("Nachricht");
             m.klingelton = RioHandyErzeugen.Klang("Klingelton");
+            m.klingeltoene = new[] { m.klingelton };
             m.waehlen = RioHandyErzeugen.Klang("Waehlen");
             m.ausloeser = RioHandyErzeugen.Klang("Ausloeser");
             m.auflegen = RioHandyErzeugen.Klang("Auflegen");

@@ -12,6 +12,13 @@ namespace Rio.Player
     /// Tastatur: WASD laufen, Shift rennen, Leertaste springen.
     /// Gamepad: linker Stick laufen, Sued-Taste springen.
     /// Touch kommt spaeter ueber das Input-System-Asset dazu.
+    ///
+    /// Gangarten (Bence, Movement, Dezember): Der Stick-Ausschlag waehlt das
+    /// Tempo - wenig ist Gehen, viel ist Rennen; Sprinten per Taste (Shift,
+    /// Stick druecken), halten oder umschalten. WASD ist voller Ausschlag,
+    /// also Rennen; mit gehaltener Alt-Taste wird gegangen. Ein Touch-Stick
+    /// dockt in ReadMoveInput und SprintHeld an (oder als OnScreenStick auf
+    /// &lt;Gamepad&gt;/leftStick, ganz ohne Code).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class BlockCharacterController : MonoBehaviour
@@ -57,6 +64,7 @@ namespace Rio.Player
         // als Schwellen in RioFigurController. Wer eine aendert, aendert
         // alle drei Stellen und baut Figur und Controller neu.
         public float walkSpeed = 1.70f;     // Gehen,       0,84 s Zyklus
+        public float runSpeed = 3.00f;      // Rennen,      0,72 s Zyklus (Bence, Dezember)
         public float sprintSpeed = 4.40f;   // Sprinten,    0,66 s Zyklus
         public float crouchSpeed = 1.43f;   // Hockengang,  0,80 s Zyklus
         [Tooltip("Sekunden, die das Drehen in die Laufrichtung braucht.")]
@@ -65,6 +73,21 @@ namespace Rio.Player
         [Tooltip("Dasselbe beim Sprinten. Laenger: wer rennt, kann nicht auf "
                + "der Stelle umdrehen, und die Figur legt sich in die Kurve.")]
         public float sprintDrehen = 0.15f;
+
+        [Header("Gangarten (Stick-Ausschlag)")]
+        [Tooltip("Bis zu diesem Ausschlag (0-1) wird gegangen, darueber gerannt. "
+               + "WASD ist voller Ausschlag; die Gehen-Taste haelt ihn hier.")]
+        [Range(0.2f, 0.9f)] public float gehAusschlag = 0.55f;
+        [Tooltip("Tempo beim kleinsten Ausschlag, m/s. Darunter haelt die Figur "
+               + "an. Gehoert zum Clip Schlendern (0,85 m/s): langsamer liefe "
+               + "der Laufbaum halb im Stand.")]
+        public float langsamTempo = 0.85f;
+        [Tooltip("Sprint-Taste umschalten statt halten. Der Sprint endet, wenn "
+               + "der Stick losgelassen wird.")]
+        public bool sprintUmschalten = false;
+        [Tooltip("Gehalten: Tastatur und Stick gehen nur (Ausschlag hoechstens "
+               + "gehAusschlag). Zum Testen am PC.")]
+        public Key gehenTaste = Key.LeftAlt;
 
         [Header("Anfahren und Anhalten")]
         // Frueher sprang die Geschwindigkeit in einem Bild von null auf
@@ -81,6 +104,16 @@ namespace Rio.Player
         [Tooltip("m/s2 beim Langsamerwerden, wenn kein Abbremsen-Clip spielt "
                + "(im Anschlag, geduckt, aus dem Sprint aufs Gehtempo).")]
         public float abbremsen = 8f;
+        [Tooltip("m/s2 ueber Gehtempo, ins Rennen und in den Sprint. Sanfter als "
+               + "beschleunigung: der Laufbaum mischt dann vom Geh- in den "
+               + "Rennschritt, und zu schnell gemischt rutschen die Fuesse.")]
+        public float laufBeschleunigung = 3.5f;
+        [Tooltip("m/s2 ueber Gehtempo beim Langsamerwerden, aus Rennen und Sprint.")]
+        public float laufAbbremsen = 5f;
+        [Tooltip("Sekunden, in denen das Tempo seinem Ziel nachzieht (SmoothDamp): "
+               + "weich anfahren und auslaufen, ohne Ruck. Beschleunigung und "
+               + "Abbremsen oben bleiben die Obergrenze. 0: gleichmaessig wie vorher.")]
+        public float tempoGlaettung = 0.10f;
         [Tooltip("So lange darf die Figur nach dem Loslassen hoechstens "
                + "weitergehen, bis ihr Fuss zum Anhalten aufsetzt.")]
         public float nachlauf = 0.45f;
@@ -93,6 +126,17 @@ namespace Rio.Player
         [Header("Sprung und Schwerkraft")]
         public float jumpHeight = 1.25f;
         public float gravity = -22f;
+
+        [Header("Boden (Treppen und Haenge)")]
+        // Stufenhoehe und steilster Hang stehen am CharacterController
+        // (Step Offset, Slope Limit). Hier nur, was er nicht selbst kann.
+        [Tooltip("Treppab und ueber Kuppen wird die Figur bis zu so viele Meter an "
+               + "den Boden gezogen, statt bei jeder Stufe kurz zu fallen. "
+               + "Hoeher: echte Kante, sie faellt. 0: aus.")]
+        public float bodenFangen = 0.40f;
+        [Tooltip("Auf Haengen steiler als das Slope Limit rutscht die Figur mit "
+               + "diesem Tempo hinab, m/s. 0: aus.")]
+        public float rutschTempo = 4f;
 
         [Header("Bezug")]
         public Transform cameraTransform;
@@ -121,6 +165,14 @@ namespace Rio.Player
         /// ruft - hoechstens <see cref="nachlauf"/> Sekunden lang.
         /// </summary>
         public bool SchrittAbwarten { get; set; }
+
+        /// <summary>
+        /// Hoechstes Tempo, solange die Animation es verlangt: der Clip
+        /// Anlaufen ist fuer das Anfahren bis Gehtempo gerechnet, schneller
+        /// rutschten die Fuesse. Gesetzt von RioFigurAnimator, sonst
+        /// unbegrenzt (Bence, Movement, Dezember).
+        /// </summary>
+        public float TempoDeckel { get; set; } = float.PositiveInfinity;
 
         // ---- Haltungen (Bence, Dezember). Nur dazugekommen, nichts von
         // oben geaendert: ohne RioFigurHaltung laeuft alles wie vorher.
@@ -156,10 +208,20 @@ namespace Rio.Player
         Vector3 _richtung = Vector3.forward;
         float _nachgelaufen;       // s seit dem Loslassen, solange die Animation wartet
         float _anhalteBremsung;    // m/s2, solange der Abbremsen-Clip laeuft
+        float _tempoAenderung;     // SmoothDamp, m/s2
+        bool _sprintAn;            // umgeschalteter Sprint
+        bool _amHang;              // steht auf einem Hang steiler als slopeLimit
+        Vector3 _hangNormale = Vector3.up;
+        static readonly RaycastHit[] _treffer = new RaycastHit[8];
 
         void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            // Kleinere Schritte als Min Move Distance verschluckt der
+            // CharacterController ganz. Bei hoher Bildrate blieb die Figur
+            // beim Anfahren so erst stehen und sprang dann auf 0,2 m/s, beim
+            // Ausrollen umgekehrt (Bence, Movement, Dezember).
+            _controller.minMoveDistance = 0f;
             _rig = GetComponentInChildren<BlockCharacterRig>();
             _waffe = GetComponentInChildren<Rio.Figur.RioFigurWaffe>();
             _spawnPoint = transform.position;
@@ -192,6 +254,9 @@ namespace Rio.Player
 
             Vector3 move = forward * input.y + right * input.x;
             if (move.sqrMagnitude > 1f) move.Normalize();
+            if (gehenTaste != Key.None && Keyboard.current != null
+                && Keyboard.current[gehenTaste].isPressed)
+                move = Vector3.ClampMagnitude(move, gehAusschlag);
 
             // Drehen. Im Anschlag schaut die Figur dorthin, wo die
             // Kamera schaut, und laeuft seitwaerts und rueckwaerts dazu.
@@ -251,8 +316,9 @@ namespace Rio.Player
             // Grundebene, und ein Sprintzyklus unter einer Zielhaltung
             // sieht aus wie zwei verschiedene Leute. Gehtempo passt zu
             // dem Gehzyklus, den die Beine dann spielen.
+            bool sprint = SprintAktiv(move.sqrMagnitude > 0.0001f, zielt);
             float speed = Geduckt ? crouchSpeed
-                        : (SprintHeld() && !zielt && !NurGehen) ? sprintSpeed : walkSpeed;
+                        : sprint ? sprintSpeed : walkSpeed;
             // Im Anschlag langsamer, je nach Waffe (Scharfschuetze am meisten)
             if (zielt) speed *= ZielTempoFaktor;
             // Haltungen: robben nur vorwaerts, im Anschlag liegend gar
@@ -271,6 +337,11 @@ namespace Rio.Player
             // Mit einem halb gedrueckten Stick ist das Ziel entsprechend
             // langsamer.
             float ziel = move.magnitude * speed;
+            // Aufrecht und ohne Anschlag waehlt der Ausschlag die Gangart:
+            // wenig Gehen, viel Rennen (Bence, Movement, Dezember). Geduckt,
+            // liegend und im Anschlag bleibt es beim Anteil von oben.
+            if (!Geduckt && !Liegt && !zielt && !BewegungGesperrt)
+                ziel = Gangtempo(move.magnitude, sprint) * WaffenTempoFaktor;
             ZielTempo = ziel;
             if (move.sqrMagnitude > 0.0001f)
             {
@@ -278,11 +349,43 @@ namespace Rio.Player
                 _nachgelaufen = 0f;
                 _anhalteBremsung = 0f;
             }
-            _tempo = Mathf.MoveTowards(_tempo, TempoZiel(ziel, dt), TempoRate(ziel) * dt);
+            float gedeckelt = Mathf.Min(ziel, TempoDeckel);
+            float tempoZiel = TempoZiel(gedeckelt, dt);
+            if (_anhalteBremsung > 0f || tempoGlaettung <= 0f)
+            {
+                // Der Abbremsen-Clip braucht die gleichmaessige Bremsung
+                // auf genau seinen Weg; geglaettet stuende der Fuss nicht.
+                float vorher = _tempo;
+                _tempo = Mathf.MoveTowards(_tempo, tempoZiel, TempoRate(gedeckelt) * dt);
+                _tempoAenderung = (_tempo - vorher) / dt;
+            }
+            else
+            {
+                _tempo = Mathf.SmoothDamp(_tempo, tempoZiel, ref _tempoAenderung,
+                                          tempoGlaettung, TempoRate(gedeckelt), dt);
+            }
 
+            bool warAmBoden = _controller.isGrounded;
             Vector3 velocity = _richtung * _tempo;
-            velocity.y = _verticalSpeed;
-            _controller.Move(velocity * dt);
+            if (_amHang && warAmBoden && rutschTempo > 0f && !Liegt)
+                velocity += Vector3.ProjectOnPlane(Vector3.down, _hangNormale).normalized * rutschTempo;
+            velocity.y += _verticalSpeed;
+            Vector3 weg = velocity * dt;
+            if (warAmBoden && _verticalSpeed <= 0f)
+            {
+                // Am Boden bleiben: liegt der Boden nach diesem Schritt
+                // etwas tiefer (Stufe, Kuppe, Hang abwaerts), gleich mit
+                // hinunter. Ein einziger Move, damit velocity des
+                // CharacterControllers das ganze Bild zeigt.
+                float spalt = BodenSpalt(transform.position + new Vector3(weg.x, 0f, weg.z));
+                if (spalt > -weg.y && spalt <= bodenFangen + _controller.skinWidth)
+                    weg.y = -spalt;
+            }
+            else
+            {
+                _amHang = false;
+            }
+            _controller.Move(weg);
 
             if (_rig != null)
             {
@@ -293,6 +396,76 @@ namespace Rio.Player
 
             if (transform.position.y < killHeight)
                 Respawn();
+        }
+
+        /// <summary>
+        /// Tempo zum Stick-Ausschlag (0-1): bis gehAusschlag von langsamTempo
+        /// bis Gehen, darueber bis Rennen; mit Sprint ab gehAusschlag voller
+        /// Sprint. Mit offenem Handy (NurGehen) hoechstens Gehen.
+        /// </summary>
+        public float Gangtempo(float ausschlag, bool sprint)
+        {
+            if (ausschlag < 0.05f) return 0f;
+            float langsam = Mathf.Min(langsamTempo, walkSpeed);
+            if (sprint)
+                return Mathf.Lerp(langsam, sprintSpeed, Mathf.InverseLerp(0.05f, gehAusschlag, ausschlag));
+            if (ausschlag <= gehAusschlag || NurGehen)
+                return Mathf.Lerp(langsam, walkSpeed, Mathf.InverseLerp(0.05f, gehAusschlag, ausschlag));
+            return Mathf.Lerp(walkSpeed, runSpeed, Mathf.InverseLerp(gehAusschlag, 1f, ausschlag));
+        }
+
+        /// <summary>Sprint gehalten oder umgeschaltet; nie im Anschlag, geduckt, liegend.</summary>
+        bool SprintAktiv(bool bewegt, bool zielt)
+        {
+            if (zielt || NurGehen || Geduckt || Liegt)
+            {
+                _sprintAn = false;
+                return false;
+            }
+            if (!sprintUmschalten) return SprintHeld();
+            if (SprintPressed()) _sprintAn = !_sprintAn;
+            if (!bewegt) _sprintAn = false;
+            return _sprintAn;
+        }
+
+        /// <summary>
+        /// Abstand vom Fusspunkt bei <paramref name="ort"/> zum Boden darunter,
+        /// in m; sehr gross, wenn binnen bodenFangen nichts kommt. Merkt sich
+        /// nebenbei, ob der Boden steiler ist als das Slope Limit. Ohne
+        /// Speicherabfall (NonAlloc).
+        /// </summary>
+        float BodenSpalt(Vector3 ort)
+        {
+            float r = _controller.radius * 0.9f;
+            Vector3 mitte = ort + _controller.center;
+            float bisUnten = _controller.height * 0.5f - r;
+            float laenge = bisUnten + bodenFangen + _controller.skinWidth + 0.05f;
+            int n = Physics.SphereCastNonAlloc(mitte, r, Vector3.down, _treffer, laenge,
+                                               Physics.DefaultRaycastLayers,
+                                               QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            RaycastHit treffer = default;
+            for (int i = 0; i < n; i++)
+            {
+                var h = _treffer[i];
+                if (h.distance <= 0f || h.collider.transform.IsChildOf(transform)) continue;
+                if (h.distance < best) { best = h.distance; treffer = h; }
+            }
+            _amHang = false;
+            if (best == float.MaxValue) return float.MaxValue;
+
+            // Steil? Die Kugel meldet an Stufenkanten schraege Normalen;
+            // erst wenn ein Strahl auf die Flaeche dasselbe sagt, ist es ein
+            // Hang und keine Kante.
+            if (Vector3.Angle(treffer.normal, Vector3.up) > _controller.slopeLimit + 1f
+                && Physics.Raycast(treffer.point + Vector3.up * 0.1f, Vector3.down, out var flaeche,
+                                   0.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && Vector3.Angle(flaeche.normal, Vector3.up) > _controller.slopeLimit + 1f)
+            {
+                _amHang = true;
+                _hangNormale = flaeche.normal;
+            }
+            return Mathf.Max(0f, best - bisUnten);
         }
 
         /// <summary>Wohin das Tempo in diesem Bild will.</summary>
@@ -316,9 +489,12 @@ namespace Rio.Player
 
         float TempoRate(float ziel)
         {
-            if (ziel > _tempo) return beschleunigung;
+            // Ueber Gehtempo sanfter (Bence, Movement, Dezember)
+            bool schnell = _tempo > walkSpeed + 0.02f;
+            if (ziel > _tempo) return schnell || _tempo > walkSpeed - 0.02f
+                                      ? laufBeschleunigung : beschleunigung;
             if (_anhalteBremsung > 0f) return _anhalteBremsung;
-            return abbremsen;
+            return schnell ? laufAbbremsen : abbremsen;
         }
 
         /// <summary>
@@ -340,6 +516,8 @@ namespace Rio.Player
             transform.position = _spawnPoint;
             _verticalSpeed = 0f;
             _tempo = 0f;
+            _tempoAenderung = 0f;
+            _sprintAn = false;
             _controller.enabled = true;
         }
 
@@ -436,6 +614,15 @@ namespace Rio.Player
 
             Gamepad pad = Gamepad.current;
             return pad != null && pad.buttonSouth.wasPressedThisFrame;
+        }
+
+        static bool SprintPressed()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.leftShiftKey.wasPressedThisFrame) return true;
+
+            Gamepad pad = Gamepad.current;
+            return pad != null && pad.leftStickButton.wasPressedThisFrame;
         }
 
         static bool SprintHeld()

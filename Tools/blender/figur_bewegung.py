@@ -690,6 +690,20 @@ def schlendern(sk):
                 kopf_nicken=2.5)
 
 
+def rennen(sk):
+    # Lockeres Laufen (Joggen) fuer den voll gedrueckten Stick, zwischen
+    # Gehen und Sprinten: 167 Schritte je Minute, 1,08 m je Schritt, eine
+    # kurze Flugphase. Die Arme gebeugt, aber ruhiger als im Sprint, der
+    # Fuss setzt flach auf. Das Tempo gehoert zu runSpeed in der Steuerung
+    # und zu TempoRennen in RioFigurController.
+    return Gang(sk, tempo=3.00, dauer=0.72, stand=0.36, spur=0.080,
+                hoehe=0.885, wippen=0.017, heben=0.17, ferse=3.0,
+                abstoss=-46.0, mitte=-0.10, neigen=8.0, becken_gieren=8.0,
+                becken_rollen=3.0, seite=0.012, brust_gegen=0.85,
+                arm_schwung=30.0, arm_vor=4.0, ellbogen=66.0, ellbogen_vor=18.0,
+                abspreizen=12.0, kopf_nicken=2.5, knie_aus=0.08, gieren_fuss=5.0)
+
+
 def sprinten(sk):
     # Kurzer Bodenkontakt, der Fuss setzt unter dem Koerper auf statt weit
     # davor. Zuerst landete er 54 cm vor der Huefte, und das Becken fiel
@@ -1596,6 +1610,138 @@ class Selfie:
         return pose
 
 
+# ----------------------------------------------------------------- Faustschlaege
+#
+# Vier Schlaege fuer die Faust, alle aus der Deckung und zurueck in die
+# Deckung, damit sie sich zu einer Kombo aneinanderreihen lassen:
+#   Schlag1      Jab mit links (Fuehrhand), kurz und schnell
+#   Schlag2      Gerade mit rechts, Hueftdrehung nach links
+#   Schlag3      Haken mit links, Ellbogen auf Schulterhoehe (Abschluss)
+#   SchlagSchwer rechter Schwinger mit Ausholen (Knopf halten)
+# Im Spiel nur Oberkoerper, Kopf und Arme (Ebene Nahkampf), die Beine
+# kommen aus der Grundebene - man kann im Schlagen gehen.
+#
+# Der Treffer-Zeitpunkt (Faust ganz vorn) steht als Anteil der Dauer in
+# SCHLAG_TREFFER; RioFigurImport setzt dort ein Animation Event
+# (NahkampfTreffer), dieselben Zahlen stehen dort. Wer hier eine Zeit
+# aendert, aendert sie dort mit.
+#
+# Koordinaten wie ueberall hier: +X links, -Y vorn, +Z oben, Meter ueber
+# dem Boden. Haende ohne Fingerknochen: "Finger" ist die Richtung der
+# Knoechel, "Flaeche" die der Handflaeche.
+
+DECKUNG_L = Vector((0.14, -0.25, 1.44))     # Fuehrhand (links), Handgelenk
+DECKUNG_R = Vector((-0.12, -0.17, 1.45))    # Schlaghand (rechts), Handgelenk
+
+
+def rechte_hand_q(finger, flaeche):
+    """Rechte Hand: Knoechel nach finger, Handflaeche nach flaeche.
+    Ruhelage: Finger nach -X, Handflaeche nach unten."""
+    return quat_aus_paaren(Vector((-1.0, 0.0, 0.0)), Vector((0.0, 0.0, -1.0)),
+                           finger.normalized(), flaeche.normalized())
+
+
+def _deckung(seite):
+    """Faust in der Deckung: Knoechel hoch und leicht vor, Handflaeche zur Mitte."""
+    if seite > 0:
+        return (DECKUNG_L, Vector((-0.15, -0.45, 0.88)), Vector((-0.9, -0.15, -0.3)), Vector((0.35, 0.15, -1.0)))
+    return (DECKUNG_R, Vector((0.15, -0.45, 0.88)), Vector((0.9, -0.15, -0.3)), Vector((-0.35, 0.15, -1.0)))
+
+
+def _gerade(seite, wo):
+    """Faust vorn: Knoechel nach vorn, Handflaeche nach unten (gedreht)."""
+    return (wo, Vector((0.0, -1.0, -0.05)), Vector((0.0, -0.05, -1.0)), Vector((seite * 0.55, 0.1, -0.6)))
+
+
+# Je Schlag: Dauer, Schluessel (Anteil, Brust gieren, Brust nicken, links, rechts, Art des Wegs)
+# Art: "an" = beschleunigt (Schlag), sonst weich. Gieren positiv dreht nach links.
+SCHLAG_TREFFER = {"Schlag1": 0.36, "Schlag2": 0.40, "Schlag3": 0.45, "SchlagSchwer": 0.52}
+
+
+def _schlag_schluessel(art):
+    dl, dr = _deckung(1), _deckung(-1)
+    eng_l = (DECKUNG_L + Vector((-0.03, 0.02, 0.04)), dl[1], dl[2], dl[3])
+    eng_r = (DECKUNG_R + Vector((0.02, 0.02, 0.05)), dr[1], dr[2], dr[3])
+    if art == "Schlag1":
+        return 0.42, [
+            (0.00, 0.0, 3.0, dl, dr, ""),
+            (0.10, 4.0, 2.0, (DECKUNG_L + Vector((0.0, 0.03, -0.01)), dl[1], dl[2], dl[3]), dr, ""),
+            (0.36, -18.0, 5.0, _gerade(1, Vector((0.08, -0.61, 1.47))), eng_r, "an"),
+            (0.50, -14.0, 4.0, _gerade(1, Vector((0.10, -0.55, 1.46))), eng_r, ""),
+            (1.00, 0.0, 3.0, dl, dr, ""),
+        ]
+    if art == "Schlag2":
+        return 0.48, [
+            (0.00, 0.0, 3.0, dl, dr, ""),
+            (0.12, -6.0, 2.0, dl, (DECKUNG_R + Vector((0.0, 0.03, -0.01)), dr[1], dr[2], dr[3]), ""),
+            (0.40, 28.0, 7.0, eng_l, _gerade(-1, Vector((-0.03, -0.62, 1.47))), "an"),
+            (0.54, 24.0, 6.0, eng_l, _gerade(-1, Vector((-0.04, -0.56, 1.46))), ""),
+            (1.00, 0.0, 3.0, dl, dr, ""),
+        ]
+    if art == "Schlag3":
+        # Haken: Ellbogen raus auf Schulterhoehe, die Faust kommt von aussen
+        haken_aus = (Vector((0.31, -0.24, 1.47)), Vector((-0.6, -0.75, 0.2)), Vector((0.0, 0.25, -1.0)), Vector((1.0, 0.25, 0.1)))
+        haken = (Vector((0.03, -0.46, 1.50)), Vector((-0.85, -0.5, 0.05)), Vector((0.0, 0.25, -1.0)), Vector((1.0, 0.1, 0.15)))
+        nach = (Vector((-0.04, -0.40, 1.49)), Vector((-0.9, -0.35, 0.05)), Vector((0.0, 0.3, -1.0)), Vector((1.0, 0.0, 0.1)))
+        return 0.55, [
+            (0.00, 0.0, 3.0, dl, dr, ""),
+            (0.22, 14.0, 3.0, haken_aus, eng_r, ""),
+            (0.45, -24.0, 6.0, haken, eng_r, "an"),
+            (0.58, -30.0, 6.0, nach, eng_r, ""),
+            (1.00, 0.0, 3.0, dl, dr, ""),
+        ]
+    # SchlagSchwer: weit ausholen (Faust ans Ohr, Brust nach rechts), dann
+    # mit voller Drehung nach links leicht von oben durch
+    aus = (Vector((-0.21, -0.04, 1.53)), Vector((0.2, -0.3, 0.93)), Vector((0.9, 0.0, -0.4)), Vector((-0.6, 0.6, 0.2)))
+    durch = _gerade(-1, Vector((-0.02, -0.63, 1.42)))
+    durch = (durch[0], Vector((0.0, -1.0, -0.18)), durch[2], durch[3])
+    nach = _gerade(-1, Vector((0.02, -0.57, 1.40)))
+    return 0.80, [
+        (0.00, 0.0, 3.0, dl, dr, ""),
+        (0.32, -22.0, -3.0, eng_l, aus, ""),
+        (0.52, 38.0, 11.0, eng_l, durch, "an"),
+        (0.64, 40.0, 10.0, eng_l, nach, ""),
+        (1.00, 0.0, 3.0, dl, dr, ""),
+    ]
+
+
+def _hand_mischen(a, b, s):
+    return (a[0].lerp(b[0], s), a[1].lerp(b[1], s), a[2].lerp(b[2], s), a[3].lerp(b[3], s))
+
+
+class Faustschlag:
+    """Ein Faustschlag aus Schluesseln (siehe _schlag_schluessel)."""
+
+    def __init__(self, sk, art):
+        self.sk, self.art = sk, art
+        self.dauer, self.schluessel = _schlag_schluessel(art)
+
+    def pose(self, t):
+        sk = self.sk
+        u = min(1.0, max(0.0, t / self.dauer))
+        k = self.schluessel
+        i = 0
+        while i < len(k) - 2 and u > k[i + 1][0]:
+            i += 1
+        a, b = k[i], k[i + 1]
+        s = (u - a[0]) / max(b[0] - a[0], 1e-6)
+        s = min(1.0, max(0.0, s))
+        # Der Schlag selbst beschleunigt bis zum Treffer, alles andere weich
+        # "an": beschleunigt bis zum Treffer (schnellste Stelle am Ziel), dann
+        # bremst der naechste Abschnitt ab - das gibt den Ruck beim Aufprall
+        s = s * s if b[5] == "an" else ruck(s)
+        gier = mischen(a[1], b[1], s)
+        nick = mischen(a[2], b[2], s)
+        pose = {"q": {}}
+        # Kopf bleibt aufs Ziel gerichtet, die Brust dreht in den Schlag
+        _oberkoerper(pose, sk, nick, gier, 2.0, 0.15 * gier)
+        links = _hand_mischen(a[3], b[3], s)
+        rechts = _hand_mischen(a[4], b[4], s)
+        arm_greifen(sk, pose, 1, links[0], linke_hand_q(links[1], links[2]), links[3])
+        arm_greifen(sk, pose, -1, rechts[0], rechte_hand_q(rechts[1], rechts[2]), rechts[3])
+        return pose
+
+
 # ----------------------------------------------------------------- Liegen
 #
 # Bauchlage, Robben, Hinlegen und Aufstehen. Im Spiel laufen diese Clips
@@ -1925,6 +2071,7 @@ def alle(sk):
     g = gehen(sk)
     sl = schlendern(sk)
     sp = sprinten(sk)
+    rn = rennen(sk)
     hg = hockengang(sk)
     st = Stand(sk)
     ziel = Zielen(sk)
@@ -1939,6 +2086,7 @@ def alle(sk):
         ("Gehen", g, g.dauer, True),
         ("Schlendern", sl, sl.dauer, True),
         ("Sprinten", sp, sp.dauer, True),
+        ("Rennen", rn, rn.dauer, True),
         ("Anlaufen", anlauf, anlauf.dauer, False),
         ("Abbremsen", bremsen, bremsen.dauer, False),
         ("Springen", Sprung(sk), 1.0, False),
@@ -1974,4 +2122,9 @@ def alle(sk):
         ("SelfieJubeln", Selfie(sk, "Jubeln", 1.0), 1.0, True),
         ("SelfieLaessig", Selfie(sk, "Laessig", 3.0), 3.0, True),
         ("SelfieStark", Selfie(sk, "Stark", 1.6), 1.6, True),
+    ] + [
+        # Faustschlaege fuer die Kombo (Ebene Nahkampf: Oberkoerper, Kopf,
+        # Arme). Treffer-Zeitpunkt in SCHLAG_TREFFER.
+        (n, Faustschlag(sk, n), Faustschlag(sk, n).dauer, False)
+        for n in ("Schlag1", "Schlag2", "Schlag3", "SchlagSchwer")
     ]

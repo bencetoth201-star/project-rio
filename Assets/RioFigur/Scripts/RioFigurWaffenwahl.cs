@@ -118,6 +118,8 @@ namespace Rio.Figur
             if (_nahkampf == null) _nahkampf = gameObject.AddComponent<RioFigurNahkampf>();
             _glas = GetComponent<RioFigurFernrohr>();
             if (_glas == null) _glas = gameObject.AddComponent<RioFigurFernrohr>();
+            // Haltung je Waffe (Haende, Anschlag, Blick) ueber Animation Rigging
+            if (GetComponent<RioFigurWaffenRig>() == null) gameObject.AddComponent<RioFigurWaffenRig>();
 
             // Das alte OnGUI-Fadenkreuz schweigt; das Kampf-HUD zeigt jetzt
             // Fadenkreuz, Treffer und Munition auf einer Leinwand.

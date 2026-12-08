@@ -19,6 +19,9 @@ namespace Rio.Handy
         /// <summary>Der Bildschirm des Handys; ueber ihm liegt der Hintergrund (setzt RioHandy).</summary>
         public static RectTransform Schirm;
 
+        /// <summary>Das weichgezeichnete Bild des gewaehlten Hintergrunds (setzt RioHandy, Einstellungen).</summary>
+        public static Texture Bild;
+
         RawImage _bild;
         int _noch;
         static readonly Vector3[] Ecken = new Vector3[4];
@@ -33,6 +36,7 @@ namespace Rio.Handy
 
         void LateUpdate()
         {
+            if (Bild != null && _bild.texture != Bild) _bild.texture = Bild;
             if (_noch <= 0 || Schirm == null) return;
             _noch--;
             var r = Schirm.rect;

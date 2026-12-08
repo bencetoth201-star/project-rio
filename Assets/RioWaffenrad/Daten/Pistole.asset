@@ -87,4 +87,7 @@ MonoBehaviour:
   zielhilfeReichweite: 50
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  haltung: {fileID: 11400000, guid: edd8c6a9f4a582643a34997070a8eeb2, type: 2}
+  ankerPunkt: {x: 0, y: 0, z: 0}
+  griffLinks: {x: -0.035, y: -0.03, z: 0}
   platzhalter: Bild aus dem Modell gerechnet.

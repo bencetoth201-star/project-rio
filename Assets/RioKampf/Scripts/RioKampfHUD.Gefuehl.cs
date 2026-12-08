@@ -8,8 +8,9 @@ namespace Rio.Kampf
     ///
     /// * Haltungs-Icon oben links: eine kleine Figur aus Flaechen, die
     ///   zwischen Stehen, Hocken und Liegen weich umgeht, darunter das Wort.
-    /// * Hitze unter der Munition (nur Waffen mit Hitze, also das MG):
-    ///   Sandbeige kalt, Erdbraun heiss, blinkt beim Ueberhitzen.
+    /// * Hitze oben rechts, unter der Munition, wenn deren Tafel an ist
+    ///   (nur Waffen mit Hitze, also das MG): Sandbeige kalt, Erdbraun
+    ///   heiss, blinkt beim Ueberhitzen.
     /// * Im Zielfernrohr unten Mitte: Atem-Balken und Zoomstufe.
     /// * Meldungen in der Bildmitte unten: kein Platz zum Aufstehen,
     ///   ueberhitzt, Kugel-Kamera an/aus.
@@ -24,6 +25,7 @@ namespace Rio.Kampf
         const string TextStehen = "STEHEN", TextHocken = "HOCKEN", TextLiegen = "LIEGEN";
         const string TextKeinPlatz = "Kein Platz zum Aufstehen";
         const string TextUeberhitzt = "Überhitzt!";
+        const string TextKeineMunition = "Keine Munition";
         const string TextKugelAn = "Kugel-Kamera an (K)", TextKugelAus = "Kugel-Kamera aus (K)";
         static readonly Color Heiss = Hex(0xB03A22);
 
@@ -69,7 +71,7 @@ namespace Rio.Kampf
         Text _meldung;
         float _meldungAb = -99f;
         float _keinPlatzGemerkt = -99f, _kugelGemerkt = -99f;
-        bool _ueberhitztGemerkt;
+        bool _ueberhitztGemerkt, _leerGemerkt;
 
         Knopf _kHaltung, _kAtem, _kZoom, _kSchulter;
 
@@ -105,13 +107,12 @@ namespace Rio.Kampf
             HaltungSetzen(0, true);
             _haltung.gameObject.SetActive(false);
 
-            // Hitze unter der Munition
-            _hitze = Flaeche("Hitze", _munition, null, tafel);
-            _hitze.anchorMin = new Vector2(0f, 0f);
-            _hitze.anchorMax = new Vector2(1f, 0f);
-            _hitze.pivot = new Vector2(0.5f, 1f);
-            _hitze.sizeDelta = new Vector2(0f, 30f);
-            _hitze.anchoredPosition = new Vector2(0f, -14f);
+            // Hitze oben rechts; eigene Tafel, damit sie auch ohne die
+            // Munitions-Tafel steht (Lage in HitzeAnordnen)
+            _hitze = Flaeche("Hitze", _sicher, null, tafel);
+            _hitze.anchorMin = _hitze.anchorMax = new Vector2(1f, 1f);
+            _hitze.pivot = new Vector2(1f, 1f);
+            _hitze.sizeDelta = new Vector2(330f, 30f);
             var hitzeWort = Schrift("Wort", _hitze, 16, FontStyle.Bold, TextAnchor.MiddleLeft, Sand);
             hitzeWort.text = "HITZE";
             Platz(hitzeWort, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(70f, 24f), new Vector2(0f, 0.5f));
@@ -179,14 +180,18 @@ namespace Rio.Kampf
                 return;
             }
 
-            // Haltung
-            Zeigen(_haltung, !rad && !kugel);
-            int ziel = (int)st.Haltung;
-            if (ziel != _haltungZiel) HaltungSetzen(ziel, false);
-            if (_haltungBlend < 1f)
+            // Haltung (nur die Anzeige; RioFigurHaltung arbeitet unabhaengig davon)
+            bool haltung = zeigeHaltung && !rad && !kugel;
+            Zeigen(_haltung, haltung);
+            if (haltung)
             {
-                _haltungBlend = Mathf.MoveTowards(_haltungBlend, 1f, Time.unscaledDeltaTime / 0.25f);
-                HaltungZeichnen(Mathf.SmoothStep(0f, 1f, _haltungBlend));
+                int ziel = (int)st.Haltung;
+                if (ziel != _haltungZiel) HaltungSetzen(ziel, false);
+                if (_haltungBlend < 1f)
+                {
+                    _haltungBlend = Mathf.MoveTowards(_haltungBlend, 1f, Time.unscaledDeltaTime / 0.25f);
+                    HaltungZeichnen(Mathf.SmoothStep(0f, 1f, _haltungBlend));
+                }
             }
 
             // Hitze
@@ -260,6 +265,12 @@ namespace Rio.Kampf
             }
             if (st.Ueberhitzt && !_ueberhitztGemerkt) Melden(TextUeberhitzt);
             _ueberhitztGemerkt = st.Ueberhitzt;
+            // Ohne Munitions-Tafel sagt die Mitte einmal, wenn alles leer ist
+            var w = st.Waffe;
+            bool leer = !zeigeMunition && w != null && w.HatMunition && !st.Nahkampf
+                        && st.Magazin == 0 && st.Reserve == 0;
+            if (leer && !_leerGemerkt) Melden(TextKeineMunition);
+            _leerGemerkt = leer;
             if (RioKugelKamera.GeschaltetUm > _kugelGemerkt + 0.01f)
             {
                 _kugelGemerkt = RioKugelKamera.GeschaltetUm;
@@ -278,6 +289,14 @@ namespace Rio.Kampf
             var c = Sand;
             c.a = alter < 1.1f ? 1f : 1f - (alter - 1.1f) / 0.5f;
             _meldung.color = c;
+        }
+
+        /// <summary>Hitze unter die Munitions-Tafel, ohne Tafel an deren Platz.</summary>
+        void HitzeAnordnen(bool touch)
+        {
+            float x = touch ? -230f : -36f;
+            float y = zeigeMunition ? -32f - _munition.sizeDelta.y - 14f : -32f;
+            _hitze.anchoredPosition = new Vector2(x, y);
         }
 
         void Melden(string text)

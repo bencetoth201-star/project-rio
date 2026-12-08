@@ -55,5 +55,30 @@ namespace Rio.Kampf
             q.clip = ton;
             q.Play();
         }
+
+        /// <summary>
+        /// Einer aus mehreren Toenen, zufaellig, aber nie derselbe wie beim
+        /// letzten Mal (letzter merkt sich das je Aufrufer), dazu gestreute
+        /// Tonhoehe und Lautstaerke - damit eine Kombo nicht nach Maschine
+        /// klingt. Ohne Varianten spielt ersatz.
+        /// </summary>
+        public static void Variiert(AudioClip[] toene, AudioClip ersatz, ref int letzter, Vector3 wo,
+                                    float lautstaerke, float hoehe, float hoeheStreuung, float lautStreuung)
+        {
+            AudioClip ton = ersatz;
+            int n = toene != null ? toene.Length : 0;
+            if (n > 0)
+            {
+                int i = Random.Range(0, n);
+                if (n > 1 && i == letzter) i = (i + 1 + Random.Range(0, n - 1)) % n;
+                letzter = i;
+                if (toene[i] != null) ton = toene[i];
+            }
+            if (ton == null) return;
+            float h = hoehe * (1f + Random.Range(-hoeheStreuung, hoeheStreuung));
+            float l = lautstaerke * (1f + Random.Range(-lautStreuung, lautStreuung));
+            // Spielen streut die Hoehe noch einmal leicht (6 Prozent); das ist gewollt
+            Spielen(ton, wo, Mathf.Clamp01(l), h);
+        }
     }
 }

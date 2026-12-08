@@ -23,10 +23,19 @@ namespace Rio.Figur
     /// Sitzt ein Treffer: Treffer-Stopp (Messer 50 ms, Faust weniger),
     /// Ton, kurzer Ruck am Telefon, Taumeln beim Getroffenen.
     ///
-    /// Die Bewegung kommt nicht aus eigenen Clips (die Waffen-Clips sind
-    /// abgenommen), sondern aus Hand-IK auf der Grundebene und einer
-    /// Drehung des Oberkoerpers. Platzhalter, bis es Schlag-Animationen
-    /// gibt; Werte und Ablauf bleiben dann dieselben.
+    /// Faust: eigene Clips auf der Animator-Ebene "Nahkampf" (Jab links,
+    /// Gerade rechts, Haken links; schwer ein rechter Schwinger mit
+    /// Ausholen). Jeder Schlag blendet per CrossFade in den naechsten, die
+    /// Ebene blendet ein und nach der Kombo weich aus. Der Treffer kommt im
+    /// richtigen Bild per Animation Event (NahkampfTreffer) aus dem Clip;
+    /// kommt keins (Clip fehlt), prueft die Zeit wie frueher.
+    ///
+    /// Messer: wie bisher Hand-IK auf der Grundebene und eine Drehung des
+    /// Oberkoerpers - nur die Toene sind neu.
+    ///
+    /// Toene: je Schlag und Treffer einer aus mehreren Varianten mit
+    /// gestreuter Tonhoehe und Lautstaerke (Felder an der Waffe, Gruppe
+    /// Ton-Varianten).
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(60)]
@@ -45,6 +54,18 @@ namespace Rio.Figur
         public float ausrichtWinkel = 75f;
         [Tooltip("Wie weit ueber die Reichweite hinaus ausgerichtet wird (m).")]
         public float ausrichtZugabe = 1.2f;
+
+        [Header("Faust: Animation (Ebene Nahkampf)")]
+        [Tooltip("Sekunden, bis die Ebene beim ersten Schlag ganz an ist.")]
+        public float einblenden = 0.06f;
+        [Tooltip("Sekunden fuer das Ausblenden nach der Kombo.")]
+        public float ausblenden = 0.22f;
+        [Tooltip("Ueberblenden von Schlag zu Schlag (Sekunden).")]
+        public float ueberblenden = 0.07f;
+        [Tooltip("Ab diesem Anteil eines Schlags startet ein vorgemerkter naechster "
+               + "Schlag schon (die Rueckholphase wird ueberblendet).")]
+        [Range(0.4f, 1f)]
+        public float kettenAb = 0.62f;
 
         [Header("Treffer-Stopp (Sekunden)")]
         public float stoppMesser = 0.05f;
@@ -69,6 +90,15 @@ namespace Rio.Figur
         /// <summary>Zaehlt jeden sitzenden Treffer, fuer Tests.</summary>
         public int Treffer { get; private set; }
 
+        /// <summary>Wie viele Pruefungen aus dem Animation Event kamen, fuer Tests.</summary>
+        public int PruefungenPerEvent { get; private set; }
+
+        /// <summary>Wie viele Pruefungen die Zeit ausloesen musste (Event kam nicht), fuer Tests.</summary>
+        public int PruefungenPerZeit { get; private set; }
+
+        /// <summary>Ob die Faust ueber Clips schlaegt (Ebene Nahkampf vorhanden).</summary>
+        public bool Animiert => _ebene >= 0;
+
         RioWaffenDaten _daten;
         bool _messer;
         Animator _animator;
@@ -85,6 +115,21 @@ namespace Rio.Figur
         Vector3 _ausrichtZiel;
         float _ausrichtStaerke;
         bool _hatZiel;
+
+        // Ebene Nahkampf: Zustaende Schlag1..3 und SchlagSchwer
+        static readonly int[] Schlaege =
+        {
+            Animator.StringToHash("Schlag1"), Animator.StringToHash("Schlag2"),
+            Animator.StringToHash("Schlag3"), Animator.StringToHash("SchlagSchwer"),
+        };
+        static readonly string[] SchlagNamen = { "Schlag1", "Schlag2", "Schlag3", "SchlagSchwer" };
+        int _ebene = -1;
+        readonly float[] _schlagDauer = new float[4];
+        readonly float[] _schlagTreffer = { 0.36f, 0.40f, 0.45f, 0.52f };
+        float _ebenenGewicht, _gesetztesGewicht = -1f;
+        int _nummer;
+        float _trefferAnteil = 0.42f;
+        int _letzterSchwung = -1, _letzterTreffer = -1;
 
         readonly Collider[] _nah = new Collider[24];
         readonly IVerwundbar[] _ziele = new IVerwundbar[8];
@@ -108,6 +153,31 @@ namespace Rio.Figur
                     _armLaenge = Vector3.Distance(_schulterR.position, ell.position)
                                + Vector3.Distance(ell.position, hand.position);
             }
+            SchlaegeFinden();
+        }
+
+        /// <summary>Ebene Nahkampf und die Laengen und Treffer-Zeitpunkte der Clips.</summary>
+        void SchlaegeFinden()
+        {
+            _ebene = -1;
+            if (_animator == null || _animator.runtimeAnimatorController == null) return;
+            int ebene = _animator.GetLayerIndex("Nahkampf");
+            if (ebene < 0) return;
+            int gefunden = 0;
+            foreach (var c in _animator.runtimeAnimatorController.animationClips)
+            {
+                if (c == null) continue;
+                for (int i = 0; i < SchlagNamen.Length; i++)
+                {
+                    if (c.name != SchlagNamen[i] && !c.name.EndsWith("|" + SchlagNamen[i])) continue;
+                    if (_schlagDauer[i] <= 0f) gefunden++;
+                    _schlagDauer[i] = c.length;
+                    foreach (var e in c.events)
+                        if (e.functionName == nameof(NahkampfTreffer) && c.length > 0f)
+                            _schlagTreffer[i] = e.time / c.length;
+                }
+            }
+            if (gefunden == SchlagNamen.Length) _ebene = ebene;
         }
 
         /// <summary>Messer oder Faust in die Hand (das Modell zeigt der Controller).</summary>
@@ -137,13 +207,30 @@ namespace Rio.Figur
 
         void Update()
         {
-            if (!Aktiv) { _gewicht = 0f; return; }
+            if (!Aktiv) { _gewicht = 0f; Ebene(false); return; }
 
             if (!Gesperrt) Eingabe();
             else _druck = -1f;
 
             if (_start >= 0f) Schwingen();
             else _gewicht = Mathf.MoveTowards(_gewicht, 0f, Time.deltaTime * 8f);
+
+            // Die Faust-Ebene: an waehrend der Kombo, danach weich aus
+            bool faust = !_messer && Animiert;
+            Ebene(faust && (_start >= 0f || Time.time - _letztesEnde < comboFenster * 0.5f));
+        }
+
+        void Ebene(bool an)
+        {
+            if (_ebene < 0) return;
+            float dauer = an ? einblenden : ausblenden;
+            _ebenenGewicht = Mathf.MoveTowards(_ebenenGewicht, an ? 1f : 0f,
+                                               Time.deltaTime / Mathf.Max(0.01f, dauer));
+            if (!Mathf.Approximately(_ebenenGewicht, _gesetztesGewicht))
+            {
+                _gesetztesGewicht = _ebenenGewicht;
+                _animator.SetLayerWeight(_ebene, _ebenenGewicht);
+            }
         }
 
         void Eingabe()
@@ -174,8 +261,10 @@ namespace Rio.Figur
         void Anfordern(bool schwer)
         {
             if (_start < 0f) { Beginnen(schwer); return; }
-            // Mitten im Schlag: merken, wenn die zweite Haelfte laeuft
-            if ((Time.time - _start) / _dauer > 0.35f)
+            // Mitten im Schlag: merken, wenn die zweite Haelfte laeuft. Die Faust
+            // mit Clips merkt frueher, damit schnelles Tippen die Kombo traegt.
+            float merkenAb = !_messer && Animiert ? 0.15f : 0.35f;
+            if ((Time.time - _start) / _dauer > merkenAb)
             {
                 _puffer = true;
                 _pufferSchwer = schwer;
@@ -193,6 +282,17 @@ namespace Rio.Figur
             float dauer = Mathf.Max(0.15f, _daten.schlagdauer);
             if (_schwer) dauer *= 1.6f;
             else if (_combo == anzahl - 1 && anzahl > 1) dauer *= 1.15f;
+            _trefferAnteil = 0.42f;
+
+            // Faust mit Clips: Dauer und Treffer kommen aus dem Clip
+            if (!_messer && Animiert)
+            {
+                _nummer = _schwer ? 3 : Mathf.Min(_combo, 2);
+                dauer = _schlagDauer[_nummer];
+                _trefferAnteil = _schlagTreffer[_nummer];
+                bool laeuft = _ebenenGewicht > 0.01f;
+                _animator.CrossFadeInFixedTime(Schlaege[_nummer], laeuft ? ueberblenden : 0f, _ebene, 0f);
+            }
             _dauer = dauer;
 
             _start = Time.time;
@@ -201,7 +301,22 @@ namespace Rio.Figur
             _puffer = false;
             _hatZiel = ZielSuchen(out _ausrichtZiel);
 
-            RioKlang.Spielen(_daten.ton, Brustpunkt(), _schwer ? 0.9f : 0.6f, _schwer ? 0.85f : 1f);
+            RioKlang.Variiert(_daten.schwungToene, _daten.ton, ref _letzterSchwung, Brustpunkt(),
+                              _schwer ? 0.95f : 0.65f, _schwer ? 0.85f : 1f,
+                              _daten.tonhoeheStreuung, _daten.lautstaerkeStreuung);
+        }
+
+        /// <summary>
+        /// Animation Event aus den Faust-Clips, im Bild, in dem die Faust ganz
+        /// vorn ist. nummer: 0..2 Kombo, 3 schwer. Ein Event eines Clips, aus
+        /// dem gerade herausgeblendet wird, zaehlt nicht.
+        /// </summary>
+        public void NahkampfTreffer(int nummer)
+        {
+            if (_start < 0f || _messer || _gepruefet || !Animiert || nummer != _nummer) return;
+            _gepruefet = true;
+            PruefungenPerEvent++;
+            Pruefen();
         }
 
         void Schwingen()
@@ -246,10 +361,24 @@ namespace Rio.Figur
             else if (p < 0.55f) _gewicht = 1f;
             else _gewicht = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.55f, 1f, p));
 
-            if (!_gepruefet && p >= 0.42f)
+            // Treffer: bei der Faust mit Clips per Animation Event; die Zeit
+            // prueft nur, falls keins kommt (etwas spaeter, damit das Event Vorrang hat)
+            bool perEvent = !_messer && Animiert;
+            float pruefAb = perEvent ? _trefferAnteil + 0.15f : 0.42f;
+            if (!_gepruefet && p >= pruefAb)
             {
                 _gepruefet = true;
+                if (perEvent) PruefungenPerZeit++;
                 Pruefen();
+            }
+
+            // Faust: ein vorgemerkter Schlag startet schon in der Rueckholphase
+            if (perEvent && _puffer && !Gesperrt && p >= kettenAb && _gepruefet)
+            {
+                _start = -1f;
+                _letztesEnde = Time.time;
+                Beginnen(_pufferSchwer);
+                return;
             }
 
             if (p >= 1f)
@@ -327,7 +456,13 @@ namespace Rio.Figur
             Treffer++;
             var ton = _daten.trefferTon;
             if (ton == null && RioKampfMittel.Da != null) ton = RioKampfMittel.Da.treffer;
-            RioKlang.Spielen(ton, mitte, _messer ? 0.9f : (_schwer ? 1f : 0.6f), _schwer ? 0.8f : 1f);
+            if (_schwer && _daten.schwerTrefferTon != null)
+                RioKlang.Variiert(null, _daten.schwerTrefferTon, ref _letzterTreffer, mitte, 1f, 1f,
+                                  _daten.tonhoeheStreuung * 0.5f, _daten.lautstaerkeStreuung * 0.5f);
+            else
+                RioKlang.Variiert(_daten.trefferToene, ton, ref _letzterTreffer, mitte,
+                                  _messer ? 0.9f : (_schwer ? 1f : 0.75f), _schwer ? 0.8f : 1f,
+                                  _daten.tonhoeheStreuung, _daten.lautstaerkeStreuung);
             RioHaptik.Kurz(_schwer ? 30 : (_messer ? 18 : 10));
             RioHitstop.Ausloesen(_schwer ? stoppSchwer : (_messer ? stoppMesser : stoppFaust));
         }
@@ -387,6 +522,8 @@ namespace Rio.Figur
         void OnAnimatorIK(int ebene)
         {
             if (ebene != 0 || _animator == null || _gewicht <= 0.001f || _daten == null) return;
+            // Die Faust schlaegt mit Clips; Hand-IK nur fuers Messer (oder ohne Clips)
+            if (!_messer && Animiert) return;
 
             var hand = _links ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
             var ellbogen = _links ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
@@ -431,6 +568,7 @@ namespace Rio.Figur
         void LateUpdate()
         {
             if (_brust == null || _gewicht <= 0.001f || _daten == null) return;
+            if (!_messer && Animiert) return;
             float dreh;
             if (!_messer) dreh = (_links ? 1f : -1f) * (_schwer ? 26f : 16f);
             else

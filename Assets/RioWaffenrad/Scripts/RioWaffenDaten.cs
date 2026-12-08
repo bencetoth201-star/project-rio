@@ -234,6 +234,39 @@ namespace Rio.Waffenrad
         [HideInInspector]
         public bool automatisch;
 
+        [Header("Ton-Varianten (Nahkampf)")]
+        [Tooltip("Schwung-Toene; je Schlag zufaellig einer, nie zweimal derselbe hintereinander. Leer: 'ton'.")]
+        public AudioClip[] schwungToene;
+
+        [Tooltip("Treffer-Toene; je Treffer zufaellig einer. Leer: 'trefferTon'.")]
+        public AudioClip[] trefferToene;
+
+        [Tooltip("Treffer-Ton des schweren Schlags. Leer: einer aus den Treffer-Toenen, tiefer gespielt.")]
+        public AudioClip schwerTrefferTon;
+
+        [Range(0f, 0.3f)]
+        [Tooltip("Zufaellige Tonhoehe je Ton, plus/minus (0,08 = 8 Prozent).")]
+        public float tonhoeheStreuung = 0.08f;
+
+        [Range(0f, 0.5f)]
+        [Tooltip("Zufaellige Lautstaerke je Ton, plus/minus.")]
+        public float lautstaerkeStreuung = 0.15f;
+
+        [Header("Haltung (Haende und Anschlag)")]
+        [Tooltip("Wie die Figur die Waffe haelt und zielt (Isosceles, Weaver, "
+               + "Gewehr an der Schulter ...). Leer: wie bisher, nur die Animation.")]
+        public RioWaffenHaltung haltung;
+
+        [Tooltip("Der Punkt der Waffe, der am Anker der Haltung liegt, im System "
+               + "der Waffe (x rechts, y oben, z zur Muendung, Ursprung im Griff). "
+               + "Langwaffen: Mitte des Schaftendes. Pistolen: 0/0/0 (der Griff).")]
+        public Vector3 ankerPunkt;
+
+        [Tooltip("Wo die Stuetzhand greift (Handflaechenmitte), im System der Waffe: "
+               + "Handschutz, Pumpe, vorderer Griff oder Pistolengriff. Die rechte "
+               + "Hand sitzt am Ursprung (griffPosition, griffDrehung).")]
+        public Vector3 griffLinks;
+
         [Header("Hinweis")]
         [TextArea(2, 5)]
         [Tooltip("Was an dieser Waffe noch Platzhalter ist.")]

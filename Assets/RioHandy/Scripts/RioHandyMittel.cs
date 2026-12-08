@@ -40,6 +40,10 @@ namespace Rio.Handy
         public Sprite rundKlein;
         public Sprite rundGross;
         public Sprite rundRand;
+        [Tooltip("Helle Kante aussen am Gehaeuse (Ring, hoch aufgeloest).")]
+        public Sprite kante;
+        [Tooltip("Dunkelgruene Blende um das Display (Ring); deckt den harten Rand der Display-Maske.")]
+        public Sprite blende;
         public Sprite kreis;
         public Sprite schatten;
 
@@ -47,6 +51,10 @@ namespace Rio.Handy
         public Texture2D hintergrund;
         [Tooltip("Dasselbe Bild weichgezeichnet: der Glas-Effekt.")]
         public Texture2D hintergrundUnscharf;
+        [Tooltip("Zur Wahl in der Einstellungen-App (Namen: RioHandyVorlagen.Hintergruende). 0 = hintergrund.")]
+        public Texture2D[] hintergruende = Array.Empty<Texture2D>();
+        [Tooltip("Je Hintergrund das weichgezeichnete Bild, gleiche Reihenfolge.")]
+        public Texture2D[] hintergruendeUnscharf = Array.Empty<Texture2D>();
 
         [Header("Symbole (nach Name)")]
         public Sprite[] symbole = Array.Empty<Sprite>();
@@ -65,6 +73,8 @@ namespace Rio.Handy
         public AudioClip tippen;
         public AudioClip nachricht;
         public AudioClip klingelton;
+        [Tooltip("Zur Wahl in der Einstellungen-App (Namen: RioHandyVorlagen.Klingeltoene). 0 = klingelton.")]
+        public AudioClip[] klingeltoene = Array.Empty<AudioClip>();
         public AudioClip waehlen;
         public AudioClip ausloeser;
         public AudioClip auflegen;
@@ -80,6 +90,27 @@ namespace Rio.Handy
             for (int i = 0; i < symbole.Length; i++)
                 if (symbole[i] != null && symbole[i].name == name) return symbole[i];
             return null;
+        }
+
+        /// <summary>Anzahl der Hintergruende zur Wahl (mindestens 1).</summary>
+        public int HintergrundAnzahl => Mathf.Max(1, hintergruende != null ? hintergruende.Length : 0);
+
+        /// <summary>Hintergrund i (scharf oder weichgezeichnet); fehlt er, der erste.</summary>
+        public Texture2D Hintergrund(int i, bool unscharf)
+        {
+            var liste = unscharf ? hintergruendeUnscharf : hintergruende;
+            if (liste != null && i >= 0 && i < liste.Length && liste[i] != null) return liste[i];
+            return unscharf ? hintergrundUnscharf : hintergrund;
+        }
+
+        /// <summary>Anzahl der Klingeltoene zur Wahl (mindestens 1).</summary>
+        public int KlingeltonAnzahl => Mathf.Max(1, klingeltoene != null ? klingeltoene.Length : 0);
+
+        /// <summary>Klingelton i; fehlt er, der erste.</summary>
+        public AudioClip Klingelton(int i)
+        {
+            if (klingeltoene != null && i >= 0 && i < klingeltoene.Length && klingeltoene[i] != null) return klingeltoene[i];
+            return klingelton;
         }
 
         static RioHandyMittel _da;

@@ -87,4 +87,7 @@ MonoBehaviour:
   zielhilfeReichweite: 25
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  haltung: {fileID: 11400000, guid: fdfce0b8d2f543c4e8f58d3b901ef0af, type: 2}
+  ankerPunkt: {x: 0, y: -0.06, z: -0.4}
+  griffLinks: {x: -0.01, y: -0.065, z: 0.34}
   platzhalter: Wird mit der Pistolenhaltung in einer Hand gehalten; eigene Haltung fehlt. Nachladen fuellt das ganze Magazin auf einmal.

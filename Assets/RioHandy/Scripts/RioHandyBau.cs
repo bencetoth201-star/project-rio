@@ -54,11 +54,32 @@ namespace Rio.Handy
             return img;
         }
 
-        /// <summary>Abgerundete Flaeche mit Eckradius in Leinwand-Einheiten.</summary>
+        /// <summary>
+        /// Abgerundete Flaeche mit Eckradius in Leinwand-Einheiten (9-Slice).
+        /// Grosse Radien (Gehaeuse) kommen aus dem grossen Bild, damit die
+        /// Ecke nicht hochgezogen und weich wird.
+        /// </summary>
         public Image Rund(string name, Transform eltern, Color c, float radius = 16f)
         {
-            var img = Bild(name, eltern, m.rund, c);
-            img.pixelsPerUnitMultiplier = RioHandyVorlagen.RundRadius / Mathf.Max(1f, radius);
+            bool gross = radius > RioHandyVorlagen.RundRadius && m.rundGross != null;
+            var img = Bild(name, eltern, gross ? m.rundGross : m.rund, c);
+            img.pixelsPerUnitMultiplier = (gross ? RioHandyVorlagen.GrossRadius : RioHandyVorlagen.RundRadius) / Mathf.Max(1f, radius);
+            return img;
+        }
+
+        /// <summary>
+        /// Ring (Bild aus RioHandyErzeugen.RundRand mit quellRadius Pixeln
+        /// Eckradius) so gesetzt, dass seine Aussenkante genau den Eckradius
+        /// radius hat und ringsum einsatz Einheiten innerhalb des Elternteils liegt.
+        /// </summary>
+        public Image Ring(string name, Transform eltern, Sprite s, int quellRadius, Color c, float radius, float einsatz)
+        {
+            var img = Bild(name, eltern, s, c);
+            float faktor = quellRadius / Mathf.Max(1f, radius);
+            img.pixelsPerUnitMultiplier = faktor;
+            // Das Bild hat 1 Pixel Rand ausserhalb des Rings
+            float rand = 1f / faktor;
+            Fuellen(img.rectTransform, einsatz - rand, einsatz - rand, einsatz - rand, einsatz - rand);
             return img;
         }
 

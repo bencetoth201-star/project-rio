@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6234e9c52e1f80a45b55835594746c8c, type: 3}
+  m_Name: Pistole_Weaver
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenHaltung
+  beschreibung: 'Pistole beidhaendig, Weaver: Schussarm fast gestreckt, Waffe vor dem rechten Auge, Stuetzellbogen gebeugt und nach unten (Druck-Zug).'
+  anschlag:
+    anker: {x: 0.06, y: 0.22, z: 0.58}
+    drehung: {x: 0, y: -4, z: 0}
+    rechteHand: 1
+    linkeHand: 1
+    ellbogenRechts: {x: 0.3, y: -0.22, z: 0.12}
+    ellbogenLinks: {x: -0.16, y: -0.45, z: 0.25}
+    oberkoerper: 0.15
+    kopf: 0.5
+    kopfNeigung: {x: 0, y: 0, z: 0}
+  bereit:
+    anker: {x: 0, y: 0, z: 0}
+    drehung: {x: 0, y: 0, z: 0}
+    rechteHand: 0
+    linkeHand: 0
+    ellbogenRechts: {x: 0, y: 0, z: 0}
+    ellbogenLinks: {x: 0, y: 0, z: 0}
+    oberkoerper: 0
+    kopf: 0
+    kopfNeigung: {x: 0, y: 0, z: 0}
+  linkeFinger: {x: 0.55, y: -0.8, z: 0.15}
+  linkeHandflaeche: {x: 0.9, y: 0.15, z: 0.2}
+  wechsel: 0.14

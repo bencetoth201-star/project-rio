@@ -1,32 +1,33 @@
-using Rio.Kampf;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Rio.Handy
 {
     /// <summary>
-    /// Einstellungen: Lautstaerke, Empfindlichkeit, Zielhilfe, Grafik -
-    /// verbunden mit den echten Werten (RioEinstellungen), sofort wirksam
-    /// und gespeichert.
+    /// Einstellungen des Handys - nur das Handy: Hintergrund, Klingelton,
+    /// Helligkeit des Bildschirms, Benachrichtigungen (RioHandyEinstellungen),
+    /// sofort wirksam und gespeichert.
+    ///
+    /// Spielweite Einstellungen (Grafik, Steuerung, Lautstaerke des Spiels,
+    /// Zielhilfe) gehoeren nicht hierher; dafuer kommt spaeter ein eigenes
+    /// Menue. Ihre gespeicherten Werte gelten weiter (RioEinstellungen).
     /// </summary>
     public class RioAppEinstellungen : RioHandyApp
     {
         const float Balken = 176f;
-        static readonly string[] ZielTexte = { "AUS", "LEICHT", "NORMAL" };
-        static readonly string[] GrafikTexte = { "NIEDRIG", "MITTEL", "HOCH" };
-        static readonly string[] GrafikInfo =
+        static readonly string[] MeldungTexte = { "AN", "LAUTLOS", "AUS" };
+        static readonly string[] MeldungInfo =
         {
-            "70 % Auflösung · ohne Schatten", "85 % Auflösung · Schatten", "100 % Auflösung · Schatten",
+            "Banner, Ton und Vibration", "Nur das Banner, ohne Ton", "Nichts – Nachrichten nur im Chat",
         };
 
         public RioHandyListe liste;
-        public Text lautWert, empfWert, grafikInfo;
-        public RectTransform lautBalken, empfBalken;
-        public RioHandyKnopf lautMinus, lautPlus, empfMinus, empfPlus;
-        public RioHandyKnopf[] ziel, grafik;
+        public RioHandyKnopf[] hintergrund, klingelton, meldung;
+        public Text hellWert, meldungInfo;
+        public RectTransform hellBalken;
+        public RioHandyKnopf hellMinus, hellPlus;
 
         int _stand = -1;
-        RioZielhilfeStufe _zielVorher = (RioZielhilfeStufe)(-1);
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
@@ -37,16 +38,52 @@ namespace Rio.Handy
             var inhalt = app.liste.inhalt;
 
             float y = 6f;
-            Regler(b, inhalt, "Lautstärke", ref y, out app.lautWert, out app.lautBalken, out app.lautMinus, out app.lautPlus);
-            Regler(b, inhalt, "Empfindlichkeit", ref y, out app.empfWert, out app.empfBalken, out app.empfMinus, out app.empfPlus);
-            app.ziel = Auswahl(b, inhalt, "Zielhilfe", ZielTexte, ref y, out _);
-            app.grafik = Auswahl(b, inhalt, "Grafik", GrafikTexte, ref y, out app.grafikInfo);
+            app.hintergrund = Bilder(b, inhalt, "Hintergrund", ref y);
+            var toene = new string[RioHandyVorlagen.Klingeltoene.Length];
+            for (int i = 0; i < toene.Length; i++) toene[i] = RioHandyVorlagen.Klingeltoene[i].name.ToUpperInvariant();
+            app.klingelton = Auswahl(b, inhalt, "Klingelton", toene, false, ref y, out _);
+            Regler(b, inhalt, "Helligkeit", ref y, out app.hellWert, out app.hellBalken, out app.hellMinus, out app.hellPlus);
+            app.meldung = Auswahl(b, inhalt, "Benachrichtigungen", MeldungTexte, true, ref y, out app.meldungInfo);
 
             var fuss = b.Schrift("Fuss", inhalt, 18, FontStyle.Normal, TextAnchor.MiddleCenter, RioHandyFarben.A(RioHandyFarben.Sand, 0.6f));
-            fuss.text = "Rio OS · Platzhalter";
+            fuss.text = "Rio OS · Einstellungen des Handys";
             RioHandyBau.Oben(fuss.rectTransform, y + 4f, 26f);
             app.liste.Hoehe(y + 40f);
             return app;
+        }
+
+        /// <summary>Karte mit den Hintergruenden als kleine Bilder zum Antippen.</summary>
+        static RioHandyKnopf[] Bilder(RioHandyBau b, RectTransform eltern, string titel, ref float y)
+        {
+            int n = Mathf.Max(1, b.m.HintergrundAnzahl);
+            const float hoch = 128f, luecke = 8f;
+            float hoehe = 14f + 30f + 10f + hoch + 16f;
+            var karte = b.Karte(titel, eltern, 0.5f, 20f);
+            RioHandyBau.Oben(karte.rectTransform, y, hoehe, RioHandyBau.Rand, RioHandyBau.Rand);
+            var rt = karte.rectTransform;
+            var t = b.Schrift("Titel", rt, 23, FontStyle.Bold, TextAnchor.UpperLeft, RioHandyFarben.SandHell);
+            t.text = titel;
+            RioHandyBau.Oben(t.rectTransform, 14f, 30f, 18f, 18f);
+
+            var knoepfe = new RioHandyKnopf[n];
+            float breite = (RioHandyBau.Breite - 2f * RioHandyBau.Rand - 24f - (n - 1) * luecke) / n;
+            for (int i = 0; i < n; i++)
+            {
+                // Der Knopf ist der Rahmen (gruen, wenn gewaehlt), darin das Bild
+                var k = b.Knopf("Hintergrund_" + i, rt, new Vector2(breite, hoch), RioHandyFarben.A(RioHandyFarben.Nachtgruen, 0.75f),
+                                null, null, null, 18, 14f);
+                RioHandyBau.Setzen(k.Rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f + i * (breite + luecke), -54f),
+                                   new Vector2(breite, hoch));
+                k.index = i;
+                var maske = b.Rund("Maske", k.Rt, Color.white, 10f);
+                maske.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                RioHandyBau.Fuellen(maske.rectTransform, 4f, 4f, 4f, 4f);
+                var bild = b.Roh("Bild", maske.rectTransform, b.m.Hintergrund(i, false), Color.white);
+                RioHandyBau.Fuellen(bild.rectTransform);
+                knoepfe[i] = k;
+            }
+            y += hoehe + 10f;
+            return knoepfe;
         }
 
         static void Regler(RioHandyBau b, RectTransform eltern, string titel, ref float y, out Text wert, out RectTransform balken,
@@ -75,9 +112,9 @@ namespace Rio.Handy
             y += 138f;
         }
 
-        static RioHandyKnopf[] Auswahl(RioHandyBau b, RectTransform eltern, string titel, string[] texte, ref float y, out Text info)
+        static RioHandyKnopf[] Auswahl(RioHandyBau b, RectTransform eltern, string titel, string[] texte, bool mitInfo, ref float y,
+                                       out Text info)
         {
-            bool mitInfo = titel == "Grafik";
             float hoehe = mitInfo ? 154f : 124f;
             var karte = b.Karte(titel, eltern, 0.5f, 20f);
             RioHandyBau.Oben(karte.rectTransform, y, hoehe, RioHandyBau.Rand, RioHandyBau.Rand);
@@ -107,52 +144,55 @@ namespace Rio.Handy
 
         protected override void Einrichten()
         {
-            lautMinus.Gedrueckt += () => RioEinstellungen.Lautstaerke -= 0.1f;
-            lautPlus.Gedrueckt += () => RioEinstellungen.Lautstaerke += 0.1f;
-            empfMinus.Gedrueckt += () => RioEinstellungen.Empfindlichkeit -= 0.1f;
-            empfPlus.Gedrueckt += () => RioEinstellungen.Empfindlichkeit += 0.1f;
-            for (int i = 0; i < ziel.Length; i++)
+            for (int i = 0; i < hintergrund.Length; i++)
             {
                 int n = i;
-                ziel[i].Gedrueckt += () => RioEinstellungen.Zielhilfe = (RioZielhilfeStufe)n;
+                hintergrund[i].Gedrueckt += () => RioHandyEinstellungen.Hintergrund = n;
             }
-            for (int i = 0; i < grafik.Length; i++)
+            for (int i = 0; i < klingelton.Length; i++)
             {
                 int n = i;
-                grafik[i].Gedrueckt += () => RioEinstellungen.Grafik = (RioEinstellungen.GrafikStufe)n;
+                klingelton[i].Gedrueckt += () =>
+                {
+                    RioHandyEinstellungen.Klingelton = n;
+                    Handy.Vorhoeren(Handy.Klingelton);
+                };
+            }
+            hellMinus.Gedrueckt += () => RioHandyEinstellungen.Helligkeit -= 0.1f;
+            hellPlus.Gedrueckt += () => RioHandyEinstellungen.Helligkeit += 0.1f;
+            for (int i = 0; i < meldung.Length; i++)
+            {
+                int n = i;
+                meldung[i].Gedrueckt += () => RioHandyEinstellungen.Benachrichtigungen = (RioBenachrichtigung)n;
             }
         }
 
-        public override RioHandyKnopf StartFokus => lautMinus;
+        public override RioHandyKnopf StartFokus => hintergrund != null && hintergrund.Length > 0 ? hintergrund[0] : null;
 
-        public override void Zeigen()
-        {
-            _stand = -1;
-            RioEinstellungen.KameraAnwenden();
-        }
+        public override void Zeigen() => _stand = -1;
+
+        public override void Verbergen() => Handy.Vorhoeren(null);
 
         public override void Jedesbild()
         {
-            // Die Zielhilfe kann auch F6 oder das Optionen-Feld aendern
-            var z = RioEinstellungen.Zielhilfe;
-            if (RioEinstellungen.Stand == _stand && z == _zielVorher) return;
-            _stand = RioEinstellungen.Stand;
-            _zielVorher = z;
+            if (RioHandyEinstellungen.Stand == _stand) return;
+            _stand = RioHandyEinstellungen.Stand;
 
-            float laut = RioEinstellungen.Lautstaerke;
-            lautWert.text = RioHandyTexte.Prozent(Mathf.RoundToInt(laut * 100f));
-            lautBalken.sizeDelta = new Vector2(Balken * laut, 12f);
-            lautBalken.gameObject.SetActive(laut > 0.01f);
+            int h = Mathf.Clamp(RioHandyEinstellungen.Hintergrund, 0, hintergrund.Length - 1);
+            for (int i = 0; i < hintergrund.Length; i++)
+                if (hintergrund[i].flaeche != null)
+                    hintergrund[i].flaeche.color = i == h ? RioHandyFarben.Blattgruen : RioHandyFarben.A(RioHandyFarben.Nachtgruen, 0.75f);
 
-            float empf = RioEinstellungen.Empfindlichkeit;
-            empfWert.text = RioHandyTexte.Faktor(empf);
-            float anteil = Mathf.InverseLerp(RioEinstellungen.EmpfMin, RioEinstellungen.EmpfMax, empf);
-            empfBalken.sizeDelta = new Vector2(Mathf.Max(12f, Balken * anteil), 12f);
+            int k = Mathf.Clamp(RioHandyEinstellungen.Klingelton, 0, klingelton.Length - 1);
+            for (int i = 0; i < klingelton.Length; i++) Markieren(klingelton[i], i == k);
 
-            for (int i = 0; i < ziel.Length; i++) Markieren(ziel[i], i == (int)z);
-            int g = (int)RioEinstellungen.Grafik;
-            for (int i = 0; i < grafik.Length; i++) Markieren(grafik[i], i == g);
-            grafikInfo.text = GrafikInfo[Mathf.Clamp(g, 0, GrafikInfo.Length - 1)];
+            float hell = RioHandyEinstellungen.Helligkeit;
+            hellWert.text = RioHandyTexte.Prozent(Mathf.RoundToInt(hell * 100f));
+            hellBalken.sizeDelta = new Vector2(Balken * hell, 12f);
+
+            int m = (int)RioHandyEinstellungen.Benachrichtigungen;
+            for (int i = 0; i < meldung.Length; i++) Markieren(meldung[i], i == m);
+            meldungInfo.text = MeldungInfo[Mathf.Clamp(m, 0, MeldungInfo.Length - 1)];
         }
 
         static void Markieren(RioHandyKnopf k, bool an)

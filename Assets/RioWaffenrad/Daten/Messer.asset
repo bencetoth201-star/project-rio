@@ -49,9 +49,9 @@ MonoBehaviour:
   schlagdauer: 0.34
   schwererSchaden: 0
   taumeln: 0.15
-  ton: {fileID: 8300000, guid: d604c95297c957a4a821abc83b9321ee, type: 3}
+  ton: {fileID: 8300000, guid: d5024eb5d826b20498649df408670ce2, type: 3}
   lautstaerke: 0.8
-  trefferTon: {fileID: 8300000, guid: c66a6384332019247ad90e532c92d1d3, type: 3}
+  trefferTon: {fileID: 8300000, guid: a9c804dd322c36a41866d27935178c15, type: 3}
   muendungsfeuer: {fileID: 0}
   blitzGroesse: 0.17
   tempoFaktor: 1
@@ -87,4 +87,18 @@ MonoBehaviour:
   zielhilfeReichweite: 2
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  schwungToene:
+  - {fileID: 8300000, guid: d5024eb5d826b20498649df408670ce2, type: 3}
+  - {fileID: 8300000, guid: 3da332cf164e8b44a8aec9c85b8f97ed, type: 3}
+  - {fileID: 8300000, guid: cf543d2baa7c0c342bb7d88ab3ea4ba7, type: 3}
+  trefferToene:
+  - {fileID: 8300000, guid: a9c804dd322c36a41866d27935178c15, type: 3}
+  - {fileID: 8300000, guid: 0dde230cbc114504a8aa6aeacfb4ef68, type: 3}
+  - {fileID: 8300000, guid: 256bf0deb531fff4f8cba0bd3a368416, type: 3}
+  schwerTrefferTon: {fileID: 0}
+  tonhoeheStreuung: 0.07
+  lautstaerkeStreuung: 0.12
+  haltung: {fileID: 0}
+  ankerPunkt: {x: 0, y: 0, z: 0}
+  griffLinks: {x: 0, y: 0, z: 0}
   platzhalter: Modell aus Code gebaut. Hiebe und Stich ueber Hand-IK statt eigener Animation.

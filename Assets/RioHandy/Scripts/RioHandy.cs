@@ -41,6 +41,12 @@ namespace Rio.Handy
         static readonly Vector2 Abstand = new Vector2(40f, 22f);
         const float SchirmRand = 12f, StatusHoehe = 50f, NaviHoehe = 70f;
 
+        /// <summary>Eckradius des Gehaeuses; Blende und Display liegen konzentrisch darin.</summary>
+        const float GehaeuseRadius = 56f;
+
+        /// <summary>Wo die dunkelgruene Blende beginnt (vom Aussenrand); sie reicht 1 Einheit ueber das Display.</summary>
+        const float BlendeAussen = 6f;
+
         /// <summary>
         /// Bezug der Handy-Leinwand. Kleiner als 1920 × 1080, damit das Handy
         /// groesser erscheint: bei 1080 Bildpunkten Hoehe gut 1000 hoch, auf
@@ -79,7 +85,9 @@ namespace Rio.Handy
         Canvas _leinwand;
         RectTransform _sicher, _halter, _seiten;
         CanvasGroup _appGrund;
-        Image _blitz;
+        RawImage _grund, _grundUnscharf;
+        Image _blitz, _dunkel;
+        int _einstellungenStand = -1;
         RectTransform _fokusRahmen;
         Text _statusZeit, _statusAkku;
         RioHandyKnopf[] _navi;
@@ -192,36 +200,50 @@ namespace Rio.Handy
             _halter = Bau.Kind("Handy", _sicher);
             RioHandyBau.Setzen(_halter, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-Abstand.x, Abstand.y), Groesse);
 
+            // Rahmen: braunes Gehaeuse mit heller Holzkante aussen, darin eine
+            // dunkelgruene Blende, darin das Display. Alle Ecken haben denselben
+            // Mittelpunkt (Radius + Abstand zum Rand = GehaeuseRadius), so ist
+            // der Rahmen ringsum gleich breit.
             var schatten = Bau.Bild("Schatten", _halter, m.schatten, RioHandyFarben.A(Color.black, 0.6f));
             RioHandyBau.Fuellen(schatten.rectTransform, -34f, -24f, -34f, -44f);
-            var gehaeuse = Bau.Rund("Gehaeuse", _halter, RioHandyFarben.Gehaeuse, 56f);
+            // Seitentasten, nur Deko (unter dem Gehaeuse, ragen rechts heraus)
+            var t1 = Bau.Rund("Taste", _halter, RioHandyFarben.Holz, 3f);
+            RioHandyBau.Setzen(t1.rectTransform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(-3f, -170f),
+                               new Vector2(7f, 74f));
+            var t2 = Bau.Rund("Taste", _halter, RioHandyFarben.Holz, 3f);
+            RioHandyBau.Setzen(t2.rectTransform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(-3f, -262f),
+                               new Vector2(7f, 44f));
+            var gehaeuse = Bau.Rund("Gehaeuse", _halter, RioHandyFarben.Erdbraun, GehaeuseRadius);
             RioHandyBau.Fuellen(gehaeuse.rectTransform);
-            var kante = Bau.Bild("Kante", _halter, m.rundRand, RioHandyFarben.A(RioHandyFarben.Holz, 0.6f));
-            kante.pixelsPerUnitMultiplier = RioHandyVorlagen.RandRadius / 55f;
-            RioHandyBau.Fuellen(kante.rectTransform, 1f, 1f, 1f, 1f);
-            // Seitentasten, nur Deko
-            var t1 = Bau.Rund("Taste", _halter, RioHandyFarben.Erdbraun, 3f);
-            RioHandyBau.Setzen(t1.rectTransform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(-1f, -170f),
-                               new Vector2(5f, 74f));
-            var t2 = Bau.Rund("Taste", _halter, RioHandyFarben.Erdbraun, 3f);
-            RioHandyBau.Setzen(t2.rectTransform, new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(-1f, -262f),
-                               new Vector2(5f, 44f));
+            var innen = Bau.Rund("Blendengrund", _halter, RioHandyFarben.Nachtgruen, GehaeuseRadius - BlendeAussen);
+            RioHandyBau.Fuellen(innen.rectTransform, BlendeAussen, BlendeAussen, BlendeAussen, BlendeAussen);
 
-            var schirm = Bau.Rund("Schirm", _halter, Color.white, 44f);
+            var schirm = Bau.Rund("Schirm", _halter, Color.white, GehaeuseRadius - SchirmRand);
             schirm.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             Schirm = schirm.rectTransform;
             RioHandyBau.Fuellen(Schirm, SchirmRand, SchirmRand, SchirmRand, SchirmRand);
             RioHandyGlas.Schirm = Schirm;
 
-            var grund = Bau.Roh("Hintergrund", Schirm, m.hintergrund, Color.white);
+            // Ueber dem Display: Blende (deckt den harten, treppigen Rand der
+            // Maske mit einer weichen Kante ab) und die Holzkante
+            if (m.blende != null)
+                Bau.Ring("Blende", _halter, m.blende, RioHandyVorlagen.BlendeRadius, RioHandyFarben.Nachtgruen,
+                         GehaeuseRadius - BlendeAussen, BlendeAussen);
+            if (m.kante != null)
+                Bau.Ring("Kante", _halter, m.kante, RioHandyVorlagen.KanteRadius, RioHandyFarben.A(RioHandyFarben.Holz, 0.95f),
+                         GehaeuseRadius, 0f);
+
+            var grund = Bau.Roh("Hintergrund", Schirm, m.Hintergrund(0, false), Color.white);
             RioHandyBau.Fuellen(grund.rectTransform);
+            _grund = grund;
 
             // Hinter den Apps: der Hintergrund weichgezeichnet und abgedunkelt
             var appGrund = Bau.Kind("AppHintergrund", Schirm);
             RioHandyBau.Fuellen(appGrund);
             _appGrund = appGrund.gameObject.AddComponent<CanvasGroup>();
-            var unscharf = Bau.Roh("Unscharf", appGrund, m.hintergrundUnscharf, Color.white);
+            var unscharf = Bau.Roh("Unscharf", appGrund, m.Hintergrund(0, true), Color.white);
             RioHandyBau.Fuellen(unscharf.rectTransform);
+            _grundUnscharf = unscharf;
             var tint = Bau.Bild("Schleier", appGrund, null, RioHandyFarben.A(RioHandyFarben.Nachtgruen, 0.55f));
             RioHandyBau.Fuellen(tint.rectTransform);
             _appGrund.alpha = 0f;
@@ -232,6 +254,11 @@ namespace Rio.Handy
 
             StatusleisteBauen();
             NaviBauen();
+
+            // Helligkeit des Handys (Einstellungen): dunkelt nur den Bildschirm ab
+            _dunkel = Bau.Bild("Helligkeit", Schirm, null, RioHandyFarben.A(Color.black, 0f));
+            RioHandyBau.Fuellen(_dunkel.rectTransform);
+            _dunkel.gameObject.SetActive(false);
 
             _blitz = Bau.Bild("Blitz", Schirm, null, RioHandyFarben.A(Color.white, 0f));
             RioHandyBau.Fuellen(_blitz.rectTransform);
@@ -631,6 +658,7 @@ namespace Rio.Handy
         {
             float dt = Time.unscaledDeltaTime;
             SicherBereiche();
+            EinstellungenAnwenden();
             DebugTasten();
             Eingabe();
 
@@ -644,6 +672,7 @@ namespace Rio.Handy
             if (_zeiger == KeinZeiger) _wisch = Mathf.Lerp(_wisch, 0f, 1f - Mathf.Exp(-dt * 16f));
             if (_ui.activeSelf)
             {
+                Einpassen();
                 float e = 1f - Mathf.Pow(1f - _auf, 3f);
                 var weg = new Vector2(Groesse.x * 0.55f, -Groesse.y - 70f);
                 _halter.anchoredPosition = new Vector2(-Abstand.x, Abstand.y) + Vector2.LerpUnclamped(weg, Vector2.zero, e)
@@ -668,6 +697,41 @@ namespace Rio.Handy
             InHandSuchen();
             RioHaptik.Weiter();
         }
+
+        /// <summary>
+        /// Das Handy passt immer ganz in den sicheren Bereich (Aussparungen,
+        /// Gestenleiste, sehr breite oder fast quadratische Bildschirme):
+        /// fehlt Platz, wird es kleiner, nie groesser.
+        /// </summary>
+        void Einpassen()
+        {
+            var r = _sicher.rect;
+            if (r.width < 1f || r.height < 1f) return;
+            float s = Mathf.Min(1f, (r.height - Abstand.y - 8f) / Groesse.y, (r.width - Abstand.x - 8f) / Groesse.x);
+            s = Mathf.Max(0.5f, s);
+            if (Mathf.Abs(_halter.localScale.x - s) > 0.001f) _halter.localScale = new Vector3(s, s, 1f);
+        }
+
+        /// <summary>Hintergrund und Helligkeit aus den Handy-Einstellungen, nur wenn sie sich geaendert haben.</summary>
+        void EinstellungenAnwenden()
+        {
+            if (RioHandyEinstellungen.Stand == _einstellungenStand) return;
+            _einstellungenStand = RioHandyEinstellungen.Stand;
+            int h = Mathf.Clamp(RioHandyEinstellungen.Hintergrund, 0, Mittel.HintergrundAnzahl - 1);
+            if (_grund != null) _grund.texture = Mittel.Hintergrund(h, false);
+            var unscharf = Mittel.Hintergrund(h, true);
+            if (_grundUnscharf != null) _grundUnscharf.texture = unscharf;
+            RioHandyGlas.Bild = unscharf;
+            float dunkel = (1f - RioHandyEinstellungen.Helligkeit) * 0.85f;
+            _dunkel.color = RioHandyFarben.A(Color.black, dunkel);
+            if (_dunkel.gameObject.activeSelf != dunkel > 0.001f) _dunkel.gameObject.SetActive(dunkel > 0.001f);
+        }
+
+        /// <summary>Der gewaehlte Klingelton (Einstellungen).</summary>
+        public AudioClip Klingelton => Mittel.Klingelton(RioHandyEinstellungen.Klingelton);
+
+        /// <summary>Einen Ton zur Probe spielen (Einstellungen); null: aus. Teilt sich die Quelle mit der Stimme im Anruf.</summary>
+        public void Vorhoeren(AudioClip c) => Sprechen(c);
 
         void Zugeklappt()
         {
@@ -778,14 +842,19 @@ namespace Rio.Handy
 
         void BeiNachricht(RioNachricht n)
         {
-            Klang(Mittel.nachricht, 0.9f);
-            RioHaptik.Stoss(70, 150);
+            // Benachrichtigungen (Einstellungen): An, Lautlos (ohne Ton), Aus (nur im Chat)
+            var art = RioHandyEinstellungen.Benachrichtigungen;
+            if (art == RioBenachrichtigung.An)
+            {
+                Klang(Mittel.nachricht, 0.9f);
+                RioHaptik.Stoss(70, 150);
+            }
             if (_offen && _vorn is RioAppNachrichten app && app.Offen == n.kontakt)
             {
                 RioHandyEreignisse.Gelesen(n.kontakt);
                 return;
             }
-            BannerZeigen(n);
+            if (art != RioBenachrichtigung.Aus) BannerZeigen(n);
         }
 
         // ------------------------------------------------ Entwickler

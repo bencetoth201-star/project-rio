@@ -87,4 +87,18 @@ MonoBehaviour:
   zielhilfeReichweite: 2
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  schwungToene:
+  - {fileID: 8300000, guid: 72800421b745f7d48880064994c6cb64, type: 3}
+  - {fileID: 8300000, guid: c1897da3eef7aee44bdb1b2d64255c3b, type: 3}
+  - {fileID: 8300000, guid: 9ffebf323de1d1847b01d67effe29b05, type: 3}
+  trefferToene:
+  - {fileID: 8300000, guid: 39e1fdd21a6c46c40805382d76653b29, type: 3}
+  - {fileID: 8300000, guid: dad3fd0f69256cc43911a4d69e1c2ee6, type: 3}
+  - {fileID: 8300000, guid: 5945ca5b672e6fa4aa15d3b8c4a4b690, type: 3}
+  schwerTrefferTon: {fileID: 8300000, guid: 4af07b031a389c34bafe4bf09966e074, type: 3}
+  tonhoeheStreuung: 0.08
+  lautstaerkeStreuung: 0.15
+  haltung: {fileID: 0}
+  ankerPunkt: {x: 0, y: 0, z: 0}
+  griffLinks: {x: 0, y: 0, z: 0}
   platzhalter: Schlaege ueber Hand-IK statt eigener Animation; keine Deckung. Bild von Hand gezeichnet.

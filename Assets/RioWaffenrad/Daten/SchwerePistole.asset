@@ -87,4 +87,7 @@ MonoBehaviour:
   zielhilfeReichweite: 50
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  haltung: {fileID: 11400000, guid: b674500a26b397f44a97d20acbe29125, type: 2}
+  ankerPunkt: {x: 0, y: 0, z: 0}
+  griffLinks: {x: -0.035, y: -0.035, z: 0.005}
   platzhalter: Modell ist die Pistole, 15 % groesser.

@@ -35,8 +35,11 @@ namespace Rio.Figur.Editor
         // schlendert.
         public const float RateGehen = 1.00f;
         const float TempoSchlendern = RioFigurAnimator.TempoSchlendern;
-        const float TempoGehen = 1.70f;
-        const float TempoSprint = 4.40f;
+        const float TempoGehen = RioFigurAnimator.TempoGehen;
+        // Rennen (Joggen): der voll gedrueckte Stick. Gehoert zu rennen() in
+        // figur_bewegung.py und zu runSpeed in der Steuerung.
+        public const float TempoRennen = RioFigurAnimator.TempoRennen;
+        const float TempoSprint = RioFigurAnimator.TempoSprint;
         const float TempoHockengang = 1.43f;
         // Robben: gehoert zu ROBBEN_TEMPO in figur_bewegung.py und zu
         // proneSpeed in der Steuerung.
@@ -48,7 +51,7 @@ namespace Rio.Figur.Editor
         public static void Bauen()
         {
             var clips = ClipsLesen();
-            foreach (var n in new[] { "Stehen", "Gehen", "Schlendern", "Sprinten",
+            foreach (var n in new[] { "Stehen", "Gehen", "Schlendern", "Rennen", "Sprinten",
                                       "Anlaufen", "Abbremsen", "Springen",
                                       "LandenLeicht", "LandenSchwer",
                                       "Ducken", "DuckenGehen",
@@ -58,7 +61,8 @@ namespace Rio.Figur.Editor
                                       "WaffeGehen", "WaffeRueckwaerts",
                                       "WaffeLinks", "WaffeRechts",
                                       "Liegen", "Robben", "Hinlegen", "Aufstehen", "Handy",
-                                      "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark" })
+                                      "Selfie", "SelfieWinken", "SelfieJubeln", "SelfieLaessig", "SelfieStark",
+                                      "Schlag1", "Schlag2", "Schlag3", "SchlagSchwer" })
             {
                 if (clips.ContainsKey(n)) continue;
                 Debug.LogError($"[Rio] Clip '{n}' fehlt in {Modell}. Erst den "
@@ -123,9 +127,19 @@ namespace Rio.Figur.Editor
 
             var anlaufen = Zustand(sm, "Anlaufen", clips["Anlaufen"], spiegeln: true);
 
+            // Der Laufbaum: Stand, Schlendern, Gehen, Rennen, Sprinten ueber
+            // Tempo. Der Stand steht bei 0 mit drin, damit Anfahren und
+            // Ausrollen ohne Anlauf- oder Bremsclip weich in den Stand
+            // mischen. Unity gleicht die Zyklen der Kinder an; der Stand
+            // (4 s) laeuft darum im Baum so schnell, dass sein Zyklus so lang
+            // ist wie das Schlendern - sonst zoege er beim Mischen den Gang in
+            // die Zeitlupe, und die Fuesse rutschten. Weil er nur beim
+            // Anfahren und Ausrollen mitspielt, sieht man das nicht.
             var laufen = Zustand(sm, "Laufen", Baum(ac, "Laufen", "Tempo",
+                (clips["Stehen"], 0f, clips["Stehen"].length / clips["Schlendern"].length),
                 (clips["Schlendern"], TempoSchlendern, 1f),
                 (clips["Gehen"], TempoGehen, RateGehen),
+                (clips["Rennen"], TempoRennen, 1f),
                 (clips["Sprinten"], TempoSprint, 1f)));
             laufen.speedParameterActive = true;
             laufen.speedParameter = "Schritt";
@@ -263,6 +277,7 @@ namespace Rio.Figur.Editor
             WaffenEbene(ac, clips);
             HandyEbene(ac, clips);
             SelfieEbene(ac, clips);
+            NahkampfEbene(ac, clips);
 
             AssetDatabase.SaveAssets();
 
@@ -291,9 +306,58 @@ namespace Rio.Figur.Editor
 
             Debug.Log("[Rio] Figur-Controller gebaut: Stehen mit drei Pausen, Anlaufen "
                     + $"(Ueberblenden ab {anlaufEnde:F3}), Laufen ({TempoSchlendern}/"
-                    + $"{TempoGehen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken, "
+                    + $"{TempoGehen}/{TempoRennen}/{TempoSprint} m/s), Abbremsen, Springen, Landen, Ducken, "
                     + $"Hinlegen, Liegen/Robben ({TempoRobben} m/s), Aufstehen. "
-                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks und die Ebene Handy.");
+                    + "Dazu die Oberkoerper-Ebenen Waffe und WaffeLinks, Handy, Selfie und Nahkampf.");
+        }
+
+        /// <summary>
+        /// Die Ebene Nahkampf: Faustschlaege fuer Oberkoerper, Kopf und Arme.
+        ///
+        /// Ohne Uebergaenge im Automaten: RioFigurNahkampf blendet per
+        /// CrossFadeInFixedTime in den naechsten Schlag, so laeuft eine Kombo
+        /// nahtlos von Schlag zu Schlag, und das Gewicht der Ebene steuert es
+        /// auch selbst (ein, und nach der Kombo weich aus). Leer ist der
+        /// Ruhezustand ohne Clip. Die Beine kommen aus der Grundebene - man
+        /// kann im Schlagen gehen. Der Treffer kommt per Animation Event
+        /// "NahkampfTreffer" aus dem Clip (RioFigurImport.SchlagTreffer).
+        /// </summary>
+        static void NahkampfEbene(AnimatorController ac,
+                                  Dictionary<string, AnimationClip> clips)
+        {
+            var sm = new AnimatorStateMachine
+            {
+                name = "Nahkampf",
+                hideFlags = HideFlags.HideInHierarchy,
+            };
+            AssetDatabase.AddObjectToAsset(sm, ac);
+            sm.defaultState = sm.AddState("Leer");
+            foreach (var n in new[] { "Schlag1", "Schlag2", "Schlag3", "SchlagSchwer" })
+            {
+                var z = sm.AddState(n);
+                z.motion = clips[n];
+            }
+
+            var maske = new AvatarMask { name = "RioNahkampf" };
+            foreach (AvatarMaskBodyPart teil in
+                     System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            {
+                if (teil == AvatarMaskBodyPart.LastBodyPart) continue;
+                maske.SetHumanoidBodyPartActive(teil, teil == AvatarMaskBodyPart.Body
+                    || teil == AvatarMaskBodyPart.Head
+                    || teil == AvatarMaskBodyPart.LeftArm || teil == AvatarMaskBodyPart.RightArm
+                    || teil == AvatarMaskBodyPart.LeftFingers || teil == AvatarMaskBodyPart.RightFingers);
+            }
+            AssetDatabase.AddObjectToAsset(maske, ac);
+
+            ac.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Nahkampf",
+                stateMachine = sm,
+                avatarMask = maske,
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                defaultWeight = 0f,
+            });
         }
 
         /// <summary>

@@ -16,6 +16,9 @@ namespace Rio.Handy
     ///   schon da ist, bleibt - echte Grafiken, Toene und eigene Kontakte
     ///   kann man also einfach unter demselben Namen ablegen.
     /// - „Alles neu rechnen" ueberschreibt alles mit den Platzhaltern.
+    /// - „Formen und App-Prefabs neu bauen" rechnet nur die Rahmen-Formen
+    ///   neu und baut alle App-Prefabs aus dem Code; Kontakte, Toene und
+    ///   Hintergruende bleiben (nach Aenderungen an Bauen() einer App).
     ///
     /// Gebaut wird in einer leeren Zusatzszene, damit die offene Szene
     /// (die Karte) nicht veraendert wird.
@@ -39,7 +42,13 @@ namespace Rio.Handy
             Einrichten(true);
         }
 
-        public static string Einrichten(bool neu)
+        [MenuItem("Tools/Rio/Handy/Formen und App-Prefabs neu bauen")]
+        public static void FormenUndApps() => Einrichten(false, true);
+
+        public static string Einrichten(bool neu) => Einrichten(neu, false);
+
+        /// <summary>neu: alles ueberschreiben. bauten: Formen und App-Prefabs neu (der Rest bleibt).</summary>
+        public static string Einrichten(bool neu, bool bauten)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -50,11 +59,16 @@ namespace Rio.Handy
 
             int geschrieben = 0;
             // ---- Bilder
-            geschrieben += Png(Formen + "/Rund.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.RundPx, RioHandyVorlagen.RundRadius), neu);
-            geschrieben += Png(Formen + "/RundKlein.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.KleinPx, RioHandyVorlagen.KleinRadius), neu);
-            geschrieben += Png(Formen + "/RundGross.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.GrossPx, RioHandyVorlagen.GrossRadius), neu);
+            bool formen = neu || bauten;
+            geschrieben += Png(Formen + "/Rund.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.RundPx, RioHandyVorlagen.RundRadius), formen);
+            geschrieben += Png(Formen + "/RundKlein.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.KleinPx, RioHandyVorlagen.KleinRadius), formen);
+            geschrieben += Png(Formen + "/RundGross.png", () => RioHandyErzeugen.Rund(RioHandyVorlagen.GrossPx, RioHandyVorlagen.GrossRadius), formen);
             geschrieben += Png(Formen + "/RundRand.png",
-                               () => RioHandyErzeugen.RundRand(RioHandyVorlagen.RandPx, RioHandyVorlagen.RandRadius, RioHandyVorlagen.RandDicke), neu);
+                               () => RioHandyErzeugen.RundRand(RioHandyVorlagen.RandPx, RioHandyVorlagen.RandRadius, RioHandyVorlagen.RandDicke), formen);
+            geschrieben += Png(Formen + "/Kante.png",
+                               () => RioHandyErzeugen.RundRand(RioHandyVorlagen.KantePx, RioHandyVorlagen.KanteRadius, RioHandyVorlagen.KanteDicke), formen);
+            geschrieben += Png(Formen + "/Blende.png",
+                               () => RioHandyErzeugen.RundRand(RioHandyVorlagen.BlendePx, RioHandyVorlagen.BlendeRadius, RioHandyVorlagen.BlendeDicke), formen);
             geschrieben += Png(Formen + "/Kreis.png", () => RioHandyErzeugen.Glyphe(128, p => p.magnitude - 63f), neu);
             geschrieben += Png(Formen + "/Schatten.png",
                                () => RioHandyErzeugen.Schatten(RioHandyVorlagen.SchattenPx, RioHandyVorlagen.SchattenRadius,
@@ -71,6 +85,18 @@ namespace Rio.Handy
                 if (scharf == null) scharf = RioHandyErzeugen.Hintergrund(512, 1024);
                 return RioHandyErzeugen.Unscharf(scharf, 4, 4, 3, 0.82f);
             }, neu);
+            // Weitere Hintergruende zur Wahl (Einstellungen), je scharf und weichgezeichnet
+            for (int i = 1; i < RioHandyVorlagen.Hintergruende.Length; i++)
+            {
+                int art = i;
+                Texture2D bild = null;
+                geschrieben += Png(HintergrundPfad(i, false), () => bild = RioHandyErzeugen.Hintergrund(512, 1024, art), neu);
+                geschrieben += Png(HintergrundPfad(i, true), () =>
+                {
+                    if (bild == null) bild = RioHandyErzeugen.Hintergrund(512, 1024, art);
+                    return RioHandyErzeugen.Unscharf(bild, 4, 4, 3, 0.82f);
+                }, neu);
+            }
             foreach (var v in RioHandyVorlagen.Kontakte)
             {
                 var vorlage = v;
@@ -82,12 +108,19 @@ namespace Rio.Handy
             AlsSprite(Formen + "/RundKlein.png", RioHandyVorlagen.KleinRadius + 2);
             AlsSprite(Formen + "/RundGross.png", RioHandyVorlagen.GrossRadius + 2);
             AlsSprite(Formen + "/RundRand.png", RioHandyVorlagen.RandRadius + 4);
+            AlsSprite(Formen + "/Kante.png", RioHandyVorlagen.KanteRadius + 4);
+            AlsSprite(Formen + "/Blende.png", RioHandyVorlagen.BlendeRadius + 4);
             AlsSprite(Formen + "/Kreis.png", 0);
             AlsSprite(Formen + "/Schatten.png", RioHandyVorlagen.SchattenRadius + RioHandyVorlagen.SchattenWeich);
             foreach (var s in RioHandyErzeugen.Symbole) AlsSprite(Symbole + "/" + s.name + ".png", 0);
             foreach (var v in RioHandyVorlagen.Kontakte) AlsSprite(Portraets + "/" + v.datei + ".png", 0);
             AlsBild(Bilder + "/Hintergrund.png");
             AlsBild(Bilder + "/HintergrundUnscharf.png");
+            for (int i = 1; i < RioHandyVorlagen.Hintergruende.Length; i++)
+            {
+                AlsBild(HintergrundPfad(i, false));
+                AlsBild(HintergrundPfad(i, true));
+            }
 
             // ---- Toene
             foreach (var t in RioHandyErzeugen.Toene)
@@ -111,10 +144,22 @@ namespace Rio.Handy
             m.rundKlein = Lade<Sprite>(Formen + "/RundKlein.png");
             m.rundGross = Lade<Sprite>(Formen + "/RundGross.png");
             m.rundRand = Lade<Sprite>(Formen + "/RundRand.png");
+            m.kante = Lade<Sprite>(Formen + "/Kante.png");
+            m.blende = Lade<Sprite>(Formen + "/Blende.png");
             m.kreis = Lade<Sprite>(Formen + "/Kreis.png");
             m.schatten = Lade<Sprite>(Formen + "/Schatten.png");
             m.hintergrund = Lade<Texture2D>(Bilder + "/Hintergrund.png");
             m.hintergrundUnscharf = Lade<Texture2D>(Bilder + "/HintergrundUnscharf.png");
+            int nh = RioHandyVorlagen.Hintergruende.Length;
+            m.hintergruende = new Texture2D[nh];
+            m.hintergruendeUnscharf = new Texture2D[nh];
+            m.hintergruende[0] = m.hintergrund;
+            m.hintergruendeUnscharf[0] = m.hintergrundUnscharf;
+            for (int i = 1; i < nh; i++)
+            {
+                m.hintergruende[i] = Lade<Texture2D>(HintergrundPfad(i, false));
+                m.hintergruendeUnscharf[i] = Lade<Texture2D>(HintergrundPfad(i, true));
+            }
             var symbole = new List<Sprite>();
             foreach (var s in RioHandyErzeugen.Symbole)
             {
@@ -127,6 +172,9 @@ namespace Rio.Handy
             m.tippen = Lade<AudioClip>(Klaenge + "/Tippen.wav");
             m.nachricht = Lade<AudioClip>(Klaenge + "/Nachricht.wav");
             m.klingelton = Lade<AudioClip>(Klaenge + "/Klingelton.wav");
+            m.klingeltoene = new AudioClip[RioHandyVorlagen.Klingeltoene.Length];
+            for (int i = 0; i < m.klingeltoene.Length; i++)
+                m.klingeltoene[i] = Lade<AudioClip>(Klaenge + "/" + RioHandyVorlagen.Klingeltoene[i].datei + ".wav");
             m.waehlen = Lade<AudioClip>(Klaenge + "/Waehlen.wav");
             m.ausloeser = Lade<AudioClip>(Klaenge + "/Ausloeser.wav");
             m.auflegen = Lade<AudioClip>(Klaenge + "/Auflegen.wav");
@@ -178,7 +226,7 @@ namespace Rio.Handy
                 {
                     string pfad = Prefabs + "/App_" + v.name + ".prefab";
                     var prefab = AssetDatabase.LoadAssetAtPath<RioHandyApp>(pfad);
-                    if (prefab == null || neu)
+                    if (prefab == null || neu || bauten)
                     {
                         var app = v.bauen(bau);
                         prefab = PrefabUtility.SaveAsPrefabAsset(app.gameObject, pfad).GetComponent<RioHandyApp>();
@@ -198,7 +246,7 @@ namespace Rio.Handy
                 }
                 string anrufPfad = Prefabs + "/Anruf.prefab";
                 var anrufPrefab = AssetDatabase.LoadAssetAtPath<RioHandyApp>(anrufPfad);
-                if (anrufPrefab == null || neu)
+                if (anrufPrefab == null || neu || bauten)
                 {
                     var anruf = RioHandyAnruf.Bauen(bau);
                     anrufPrefab = PrefabUtility.SaveAsPrefabAsset(anruf.gameObject, anrufPfad).GetComponent<RioHandyApp>();
@@ -237,6 +285,9 @@ namespace Rio.Handy
         }
 
         // ------------------------------------------------ Hilfen
+
+        static string HintergrundPfad(int i, bool unscharf) =>
+            Bilder + "/Hintergrund_" + RioHandyVorlagen.Hintergruende[i] + (unscharf ? "_Unscharf" : "") + ".png";
 
         static RioHandyMittel.App Suchen(RioHandyMittel.App[] apps, string name)
         {

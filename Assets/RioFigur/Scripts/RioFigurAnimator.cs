@@ -26,9 +26,10 @@ namespace Rio.Figur
         [Tooltip("Der Animator der Figur. Leer: wird in den Kindern gesucht.")]
         public Animator animator;
 
-        [Tooltip("Wie schnell das Tempo im Animator nachzieht. Seit die "
-               + "Steuerung selbst beschleunigt, reicht wenig: es soll nur "
-               + "das Zittern des CharacterControllers an Kanten schlucken.")]
+        [Tooltip("Wie schnell das Tempo im Animator nachzieht (dampTime von "
+               + "SetFloat). Seit die Steuerung selbst weich beschleunigt, "
+               + "reicht wenig: es soll nur das Zittern des CharacterControllers "
+               + "an Kanten schlucken.")]
         public float tempoGlaettung = 0.05f;
 
         [Tooltip("Wie schnell die Laufrichtung im Anschlag nachzieht. Ohne "
@@ -54,9 +55,15 @@ namespace Rio.Figur
                + "die Figur etwas: umschauen, Gewicht verlagern, strecken.")]
         public Vector2 pausenAbstand = new Vector2(8f, 15f);
 
-        // Tempo des langsamen Gangs. Dieselbe Zahl steht in
-        // figur_bewegung.py (schlendern) und in RioFigurController.
+        // Die Tempi, fuer die die Gangarten gerechnet sind
+        // (figur_bewegung.py: schlendern, gehen, rennen, sprinten), zugleich
+        // die Schwellen im Laufbaum (RioFigurController). Die Steuerung darf
+        // anders schnell laufen: die Schrittrate rechnet von diesen Zahlen
+        // aus, also bleiben die Fuesse auch dann stehen.
         public const float TempoSchlendern = 0.85f;
+        public const float TempoGehen = 1.70f;
+        public const float TempoRennen = 3.00f;
+        public const float TempoSprint = 4.40f;
 
         // So weit faehrt die Figur im Clip Abbremsen, nachdem der vordere
         // Fuss aufgesetzt hat. Gerechnet in figur_bewegung.py (Abbremsen),
@@ -78,14 +85,13 @@ namespace Rio.Figur
         RioFlugmodus _flug;
         RioFigurWaffe _waffe;
         float _tempo;
-        float _tempoAenderung;
         float _tempoRoh;
         bool _geduckt;
         Vector2 _richtung;
         Vector2 _richtungAenderung;
 
         // Zykluslaengen der Gangarten, aus den Clips gelesen
-        float _dauerSchlendern = 1.10f, _dauerGehen = 0.84f, _dauerSprint = 0.66f;
+        float _dauerSchlendern = 1.10f, _dauerGehen = 0.84f, _dauerRennen = 0.72f, _dauerSprint = 0.66f;
 
         float _letztePhase;
         float _blockiertSeit;
@@ -115,6 +121,7 @@ namespace Rio.Figur
 
         static readonly int ZustandStehen = Animator.StringToHash("Stehen");
         static readonly int ZustandLaufen = Animator.StringToHash("Laufen");
+        static readonly int ZustandAnlaufen = Animator.StringToHash("Anlaufen");
 
         void Awake()
         {
@@ -137,6 +144,12 @@ namespace Rio.Figur
             ClipLaengenLesen();
         }
 
+        void OnDisable()
+        {
+            // Ohne dieses Bauteil spielt kein Anlauf, also auch kein Deckel
+            if (_steuerung != null) _steuerung.TempoDeckel = float.PositiveInfinity;
+        }
+
         void Update()
         {
             if (animator == null) return;
@@ -155,7 +168,10 @@ namespace Rio.Figur
             var waagerecht = Fliegt ? Vector3.zero : _cc.velocity;
             waagerecht.y = 0f;
             _tempoRoh = waagerecht.magnitude;
-            _tempo = Mathf.SmoothDamp(_tempo, _tempoRoh, ref _tempoAenderung, tempoGlaettung);
+            // Gedaempft im Animator selbst; was dort ankommt, gilt auch
+            // fuer die Schrittrate.
+            animator.SetFloat(ParamTempo, _tempoRoh, tempoGlaettung, dt);
+            _tempo = animator.GetFloat(ParamTempo);
 
             bool boden = Fliegt || _cc.isGrounded;
             float ziel = (Fliegt || _steuerung == null || !_steuerung.enabled)
@@ -170,13 +186,18 @@ namespace Rio.Figur
 
             Richtung(waagerecht);
 
-            animator.SetFloat(ParamTempo, _tempo);
             animator.SetFloat(ParamZiel, ziel);
             animator.SetBool(ParamBoden, boden);
             animator.SetBool(ParamGeduckt, _geduckt);
             animator.SetFloat(ParamSeitwaerts, _richtung.x);
             animator.SetFloat(ParamVorwaerts, _richtung.y);
-            animator.SetFloat(ParamSchritt, SchrittRate(_tempo));
+            // Der gedaempfte Wert haengt beim Beschleunigen etwas nach; die
+            // Rate gleicht das aus, damit die Schritte zum echten Tempo
+            // passen (hoechstens 25 Prozent, damit Ruckler an Kanten nicht
+            // durchschlagen).
+            float nachzug = _tempo > TempoSchlendern
+                          ? Mathf.Clamp(_tempoRoh / _tempo, 0.8f, 1.25f) : 1f;
+            animator.SetFloat(ParamSchritt, SchrittRate(_tempo) * nachzug);
             animator.SetFloat(ParamSchrittDucken, SchrittRateDucken(_tempo));
             // Bauchlage (RioFigurHaltung ueber die Steuerung). Robben
             // laeuft so schnell, wie die Figur kriecht.
@@ -189,6 +210,18 @@ namespace Rio.Figur
 
             var info = animator.GetCurrentAnimatorStateInfo(0);
             bool wechselt = animator.IsInTransition(0);
+
+            // Der Clip Anlaufen faehrt bis Gehtempo an. Will der Spieler
+            // rennen, wartet die Steuerung damit, bis der Clip in den
+            // Laufbaum uebergeht - sonst rutschten die Fuesse im Anlauf.
+            if (_steuerung != null)
+            {
+                // Auch waehrend des Ueberblendens hinaus: solange der Clip
+                // noch mitspielt, gehoeren seine Fuesse zum Gehtempo.
+                bool imAnlauf = info.shortNameHash == ZustandAnlaufen
+                                || (wechselt && animator.GetNextAnimatorStateInfo(0).shortNameHash == ZustandAnlaufen);
+                _steuerung.TempoDeckel = imAnlauf ? TempoGehen : float.PositiveInfinity;
+            }
 
             Anlaufen(ziel, zielt, boden, dt);
             AnhaltenAufSchritt(info, wechselt, ziel, zielt, boden);
@@ -203,29 +236,29 @@ namespace Rio.Figur
         /// Wie schnell die Schritte laufen muessen, damit die Fuesse beim
         /// echten Tempo am Boden stehen bleiben.
         ///
-        /// Der Mischbaum Laufen kennt Schlendern, Gehen und Sprinten, jedes
-        /// fuer genau ein Tempo gerechnet. Dazwischen mischt Unity zwei
-        /// Clips und spielt sie mit einer gemittelten Zykluslaenge; ihr
-        /// Schritt ist dann so lang wie das Mittel der beiden Schritte.
-        /// Daraus faellt ein Tempo, mit dem die Fuesse von selbst nach
-        /// hinten wandern, und das passt fast nie genau zum echten. Die
-        /// Rate gleicht den Rest aus. Unter dem langsamsten Gang laeuft
-        /// Schlendern entsprechend langsamer, aber nie unter 30 Prozent -
-        /// darunter spielt ohnehin der Stand.
+        /// Der Mischbaum Laufen kennt Stand, Schlendern, Gehen, Rennen und
+        /// Sprinten, jede Gangart fuer genau ein Tempo gerechnet. Dazwischen
+        /// mischt Unity zwei Clips und spielt sie mit einer gemittelten
+        /// Zykluslaenge; ihr Schritt ist dann so lang wie das Mittel der
+        /// beiden Schritte. Daraus faellt ein Tempo, mit dem die Fuesse von
+        /// selbst nach hinten wandern, und das passt fast nie genau zum
+        /// echten. Die Rate gleicht den Rest aus. Unter dem Schlendern
+        /// mischt der Baum den Stand hinein, die Schritte werden kuerzer
+        /// statt langsamer: Rate 1. Ueber dem Sprint laeuft er schneller.
         /// </summary>
         float SchrittRate(float v)
         {
-            float gehen = _steuerung != null ? _steuerung.walkSpeed : 1.70f;
-            float sprint = _steuerung != null ? _steuerung.sprintSpeed : 4.40f;
-            if (v <= TempoSchlendern)
-                return Mathf.Clamp(v / TempoSchlendern, 0.3f, 1f);
-            if (v <= gehen)
-                return v / Eigentempo(TempoSchlendern, _dauerSchlendern, gehen, _dauerGehen,
-                                      (v - TempoSchlendern) / (gehen - TempoSchlendern));
-            if (v <= sprint)
-                return v / Eigentempo(gehen, _dauerGehen, sprint, _dauerSprint,
-                                      (v - gehen) / (sprint - gehen));
-            return v / sprint;
+            if (v <= TempoSchlendern) return 1f;
+            if (v <= TempoGehen)
+                return v / Eigentempo(TempoSchlendern, _dauerSchlendern, TempoGehen, _dauerGehen,
+                                      (v - TempoSchlendern) / (TempoGehen - TempoSchlendern));
+            if (v <= TempoRennen)
+                return v / Eigentempo(TempoGehen, _dauerGehen, TempoRennen, _dauerRennen,
+                                      (v - TempoGehen) / (TempoRennen - TempoGehen));
+            if (v <= TempoSprint)
+                return v / Eigentempo(TempoRennen, _dauerRennen, TempoSprint, _dauerSprint,
+                                      (v - TempoRennen) / (TempoSprint - TempoRennen));
+            return v / TempoSprint;
         }
 
         static float Eigentempo(float v0, float t0, float v1, float t1, float w)
@@ -259,6 +292,7 @@ namespace Rio.Figur
                 if (trenner >= 0) n = n.Substring(trenner + 1);
                 if (n == "Schlendern") _dauerSchlendern = c.length;
                 else if (n == "Gehen") _dauerGehen = c.length;
+                else if (n == "Rennen") _dauerRennen = c.length;
                 else if (n == "Sprinten") _dauerSprint = c.length;
             }
         }
