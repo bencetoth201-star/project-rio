@@ -14,10 +14,13 @@ namespace Rio
     public class RioVersion : MonoBehaviour
     {
         /// <summary>Hier erhoehen.</summary>
-        public const string Nummer = "0.01";
+        public const string Nummer = "0.02";
 
         RectTransform _sicher;
         Rect _gemerkt;
+        Canvas _canvas;
+        Text _text;
+        float _skalaGemerkt = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Anlegen()
@@ -30,9 +33,9 @@ namespace Rio
 
         void Awake()
         {
-            var canvas = gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 400;
+            _canvas = gameObject.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 400;
             var skal = gameObject.AddComponent<CanvasScaler>();
             skal.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             skal.referenceResolution = new Vector2(1920f, 1080f);
@@ -45,19 +48,34 @@ namespace Rio
             var rt = (RectTransform)go.transform;
             rt.SetParent(_sicher, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
-            rt.anchoredPosition = new Vector2(8f, 4f);
-            rt.sizeDelta = new Vector2(200f, 20f);
-            var t = go.GetComponent<Text>();
-            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            t.fontSize = 13;
-            t.alignment = TextAnchor.LowerLeft;
-            t.color = new Color(0.96f, 0.92f, 0.84f, 0.55f);
-            t.raycastTarget = false;
-            t.text = "v" + Nummer;
+            rt.anchoredPosition = new Vector2(10f, 6f);
+            rt.sizeDelta = new Vector2(300f, 60f);
+            _text = go.GetComponent<Text>();
+            _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _text.fontSize = 16;
+            _text.fontStyle = FontStyle.Bold;
+            _text.alignment = TextAnchor.LowerLeft;
+            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _text.verticalOverflow = VerticalWrapMode.Overflow;
+            _text.color = new Color(0.96f, 0.92f, 0.84f, 0.85f);
+            _text.raycastTarget = false;
+            _text.text = "v" + Nummer;
+            // Schatten: auch vor hellen Waenden und Himmel lesbar
+            var schatten = go.AddComponent<Shadow>();
+            schatten.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            schatten.effectDistance = new Vector2(1.5f, -1.5f);
             Anordnen();
         }
 
-        void Update() => Anordnen();
+        void Update()
+        {
+            Anordnen();
+            // Klein, aber nie unter 13 Bildpunkte auf dem Schirm (kleines Game-Fenster)
+            float s = _canvas.scaleFactor;
+            if (Mathf.Approximately(s, _skalaGemerkt)) return;
+            _skalaGemerkt = s;
+            _text.fontSize = Mathf.Max(16, Mathf.CeilToInt(13f / Mathf.Max(0.05f, s)));
+        }
 
         void Anordnen()
         {
