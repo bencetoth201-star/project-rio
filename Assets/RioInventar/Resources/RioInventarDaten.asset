@@ -29,3 +29,4 @@ MonoBehaviour:
   ausdauerFaktor: 1.5
   rueckkaufAnteil: 0.3
   wiederkommen: 4
+  duffelbagPrefab: {fileID: 8917747593597529330, guid: bc46e44e5d2c8424e9f01f8ddf29e27c, type: 3}

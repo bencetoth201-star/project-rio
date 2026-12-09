@@ -278,6 +278,8 @@ namespace Rio.Figur.Editor
             HandyEbene(ac, clips);
             SelfieEbene(ac, clips);
             NahkampfEbene(ac, clips);
+            // Ebene Konsum (Heal/Droge, Rio.Inventar) als oberste; ueberlebt so den Neubau
+            Rio.Inventar.RioKonsumWerkzeug.EbeneEinbauen(ac);
 
             AssetDatabase.SaveAssets();
 

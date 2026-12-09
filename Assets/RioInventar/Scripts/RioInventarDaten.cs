@@ -47,6 +47,10 @@ namespace Rio.Inventar
         [Tooltip("Nach so vielen Sekunden steht der Spieler wieder auf.")]
         public float wiederkommen = 4f;
 
+        [Header("Prefabs")]
+        [Tooltip("Duffelbag zum Ablegen und fuer den Dev-Knopf (Assets/RioInventar/Prefabs/Duffelbag).")]
+        public GameObject duffelbagPrefab;
+
         static RioInventarDaten _da;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

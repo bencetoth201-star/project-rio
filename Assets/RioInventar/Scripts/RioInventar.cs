@@ -135,10 +135,20 @@ namespace Rio.Inventar
                 Melden("Leben ist voll");
                 return false;
             }
+            // Mit Figur erst die Animation; das Leben kommt an ihrem Ende
+            var k = RioKonsum.Spieler;
+            if (k != null) return k.Starten(RioGut.Heal, () => HealWirkt(leben));
+            HealWirkt(leben);
+            return true;
+        }
+
+        /// <summary>Die Wirkung eines Heals (am Ende der Animation).</summary>
+        internal static void HealWirkt(RioLeben leben)
+        {
+            if (leben == null || !leben.Lebt || Heals <= 0) return;
             leben.Heilen(Daten.healMenge);
             Heals--;
             Melden("+" + Mathf.RoundToInt(Daten.healMenge) + " Leben");
-            return true;
         }
 
         /// <summary>Eine Packung konsumieren: kurz mehr Ausdauer.</summary>
@@ -149,10 +159,31 @@ namespace Rio.Inventar
                 Melden("Keine Packungen");
                 return false;
             }
+            var k = RioKonsum.Spieler;
+            if (k != null) return k.Starten(RioGut.Packung, PackungWirkt);
+            PackungWirkt();
+            return true;
+        }
+
+        /// <summary>Die Wirkung einer Packung (am Ende der Animation).</summary>
+        internal static void PackungWirkt()
+        {
+            if (Packungen <= 0) return;
             Packungen--;
             _rauschBis = Time.time + Daten.rauschDauer;
             Melden("Mehr Ausdauer für " + Mathf.RoundToInt(Daten.rauschDauer) + " s");
-            return true;
+        }
+
+        /// <summary>Eine Duffelbag in die Welt (Prefab aus den Daten, sonst Platzhalter).</summary>
+        public static RioDuffelbag BagErzeugen(Vector3 ort, Quaternion drehung)
+        {
+            var pf = Daten.duffelbagPrefab;
+            var go = pf != null ? UnityEngine.Object.Instantiate(pf, ort, drehung) : new GameObject("Duffelbag");
+            go.name = "Duffelbag";
+            go.transform.SetPositionAndRotation(ort, drehung);
+            var bag = go.GetComponent<RioDuffelbag>();
+            if (bag == null) bag = go.AddComponent<RioDuffelbag>();
+            return bag;
         }
 
         // ------------------------------------------------ Duffelbag
@@ -191,11 +222,7 @@ namespace Rio.Inventar
         {
             if (!HatBag) return null;
             var bag = _bag;
-            if (bag == null)
-            {
-                var go = new GameObject("Duffelbag");
-                bag = go.AddComponent<RioDuffelbag>();
-            }
+            if (bag == null) bag = BagErzeugen(ort, drehung);
             bag.Leeren();
             bag.heals = Mathf.Max(0, Heals - NormalMax(RioGut.Heal));
             bag.packungen = Mathf.Max(0, Packungen - NormalMax(RioGut.Packung));

@@ -16,7 +16,12 @@ namespace Rio.Inventar
     /// Bargeld.
     ///
     /// In der Naehe eines Lagers (RioLager) oder einer liegenden Bag
-    /// erscheinen unten Knoepfe: EINLAGERN / HOLEN (F / T), BAG AUFHEBEN (F).
+    /// erscheinen unten Knoepfe: EINLAGERN / HOLEN (E / T), BAG AUFHEBEN (E).
+    /// E ist die Interact-Taste der Input Actions (F gehoert dem Dev-Fliegen).
+    ///
+    /// Heal und Packung laufen ueber RioKonsum (Animation, Wirkung am Ende);
+    /// die Leiste haengt es an den Animator der Figur. Dazu im Developer-Feld
+    /// der Knopf "Duffelbag spawnen".
     ///
     /// Haengt sich an das RioLeben des Spielers: beim Tod RioInventar.Tod,
     /// nach RioInventarDaten.wiederkommen steht er wieder auf.
@@ -83,6 +88,33 @@ namespace Rio.Inventar
             _schrift = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             RioInventar.Starten();
             Bauen();
+            if (RioDev.Erlaubt) RioDev.Knopf("Inventar", "DUFFELBAG\nSPAWNEN", BagSpawnen);
+        }
+
+        /// <summary>Dev: Duffelbag 1,5 m vor dem Spieler auf den Boden.</summary>
+        static string BagSpawnen()
+        {
+            var w = RioKampfStatus.Spieler?.Wurzel;
+            if (w == null) return "Keine Spielfigur";
+            var vor = Vorne(w);
+            RioInventar.BagErzeugen(Boden(w.position + vor * 1.5f), Quaternion.LookRotation(-vor, Vector3.up));
+            return "Duffelbag gespawnt";
+        }
+
+        static Vector3 Vorne(Transform w)
+        {
+            Vector3 vor = w.forward;
+            vor.y = 0f;
+            if (vor.sqrMagnitude < 0.01f) vor = Vector3.forward;
+            return vor.normalized;
+        }
+
+        /// <summary>Der Boden unter einem Punkt (sonst der Punkt selbst).</summary>
+        static Vector3 Boden(Vector3 ort)
+        {
+            if (Physics.Raycast(ort + Vector3.up * 1.5f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore))
+                return hit.point;
+            return ort;
         }
 
         void OnEnable() => RioInventar.Meldung += Melden;
@@ -140,6 +172,20 @@ namespace Rio.Inventar
             }
             if (_leben.wiederkommen <= 0f) _leben.wiederkommen = RioInventarDaten.Da.wiederkommen;
             _leben.Gestorben += Gestorben;
+            RioKonsum.Anhaengen(FigurAnimator(w), _leben);
+        }
+
+        /// <summary>Der Animator der Figur, am liebsten der mit der Ebene Konsum.</summary>
+        static Animator FigurAnimator(Transform w)
+        {
+            Animator erster = null;
+            foreach (var a in w.GetComponentsInChildren<Animator>())
+            {
+                if (a.runtimeAnimatorController == null || !a.isHuman) continue;
+                if (a.GetLayerIndex(RioKonsumNamen.Ebene) >= 0) return a;
+                if (erster == null) erster = a;
+            }
+            return erster;
         }
 
         void Gestorben(RioTreffer t) => RioInventar.Tod();
@@ -152,7 +198,7 @@ namespace Rio.Inventar
                 if (kb.hKey.wasPressedThisFrame) RioInventar.Heilen(_leben);
                 if (kb.jKey.wasPressedThisFrame) RioInventar.Konsumieren();
                 if (kb.vKey.wasPressedThisFrame && RioInventar.HatBag) BagAblegen(w);
-                if (kb.fKey.wasPressedThisFrame) AktionA();
+                if (kb.eKey.wasPressedThisFrame && !rad) AktionA();
                 if (kb.tKey.wasPressedThisFrame && _lager != null) _lager.Auslagern();
             }
 
@@ -197,14 +243,8 @@ namespace Rio.Inventar
         /// <summary>Bag vor die Fuesse, auf den Boden darunter.</summary>
         void BagAblegen(Transform w)
         {
-            Vector3 vor = w.forward;
-            vor.y = 0f;
-            if (vor.sqrMagnitude < 0.01f) vor = Vector3.forward;
-            vor.Normalize();
-            Vector3 ort = w.position + vor * 0.7f;
-            if (Physics.Raycast(ort + Vector3.up * 1.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
-                ort = hit.point;
-            RioInventar.BagAblegen(ort, Quaternion.LookRotation(vor, Vector3.up));
+            var vor = Vorne(w);
+            RioInventar.BagAblegen(Boden(w.position + vor * 0.7f), Quaternion.LookRotation(vor, Vector3.up));
         }
 
         static bool Trifft(RectTransform rt, Vector2 pos) =>
@@ -269,7 +309,7 @@ namespace Rio.Inventar
                 Zeigen(_knopfA.rt, true);
                 Zeigen(_knopfB.rt, false);
                 _knopfA.rt.anchoredPosition = new Vector2(0f, 150f);
-                KnopfText(_knopfA, -1, 0, Touchscreen.current != null ? "BAG AUFHEBEN" : "BAG AUFHEBEN   [F]");
+                KnopfText(_knopfA, -1, 0, Touchscreen.current != null ? "BAG AUFHEBEN" : "BAG AUFHEBEN   [E]");
                 return;
             }
             if (_lager != null)
@@ -281,7 +321,7 @@ namespace Rio.Inventar
                 _knopfB.rt.anchoredPosition = new Vector2(145f, 150f);
                 int mit = RioInventar.Bricks, drin = _lager.bricks;
                 if (mit != _knopfA.a || _knopfA.b != 1)
-                    KnopfText(_knopfA, mit, 1, "EINLAGERN " + mit + (touch ? "" : "   [F]"));
+                    KnopfText(_knopfA, mit, 1, "EINLAGERN " + mit + (touch ? "" : "   [E]"));
                 if (drin != _knopfB.a)
                     KnopfText(_knopfB, drin, 1, "HOLEN " + drin + (touch ? "" : "   [T]"));
                 return;
