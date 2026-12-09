@@ -71,6 +71,8 @@ namespace Rio.Figur
         readonly Dictionary<RioWaffenDaten, Modell> _modelle = new Dictionary<RioWaffenDaten, Modell>();
         Modell _gezeigt;
         RioWaffenInventar.Eintrag _ausgeruestet, _letzteSchusswaffe, _ziel;
+        // Feuermodus je Waffe, wenn umgeschaltet (Auto/Einzel)
+        readonly Dictionary<RioWaffenDaten, RioFeuermodus> _modi = new Dictionary<RioWaffenDaten, RioFeuermodus>();
         bool _ruestet, _radOffen, _sperrtBlick;
         int _gemeldetMag = int.MinValue, _gemeldetRes = int.MinValue;
 
@@ -205,6 +207,16 @@ namespace Rio.Figur
                 Rio.Player.ThirdPersonCamera.Schulter = Rio.Player.ThirdPersonCamera.Schulter >= 0f ? -1f : 1f;
             if (RioKampfEingabe.KugelKameraSchalter && !_radOffen) RioKugelKamera.Umschalten();
 
+            // Feuermodus Auto/Einzel (B, Knopf MODUS), je Waffe gemerkt
+            if (RioKampfEingabe.FeuermodusWechsel && !_radOffen && schusswaffe && _schuss != null
+                && _ausgeruestet.daten.modusWechsel)
+            {
+                _schuss.feuermodus = _schuss.feuermodus == RioFeuermodus.Auto ? RioFeuermodus.Einzel : RioFeuermodus.Auto;
+                _modi[_ausgeruestet.daten] = _schuss.feuermodus;
+                var klick = RioKampfMittel.Da;
+                if (klick != null) RioKlang.Spielen(klick.zoomKlick, transform.position + Vector3.up * 1.5f, 0.5f);
+            }
+
             // Munitionsstand der Waffe in der Hand ins Inventar, nur wenn er sich aendert
             if (_ausgeruestet == null || _schuss == null || !_ausgeruestet.daten.HatMunition) return;
             if (_schuss.Schuesse == _gemeldetMag && _schuss.Reserve == _gemeldetRes) return;
@@ -308,7 +320,7 @@ namespace Rio.Figur
             s.ZweibeinAusgeklappt = false;
             s.magazin = Mathf.Max(1, d.magazin);
             s.schaden = d.schaden;
-            s.feuermodus = d.Modus;
+            s.feuermodus = d.modusWechsel && _modi.TryGetValue(d, out var gemerkt) ? gemerkt : d.Modus;
             s.salve = Mathf.Max(1, d.salve);
             s.pellets = Mathf.Max(1, d.pellets);
             s.abfallAb = d.abfallAb;
@@ -397,6 +409,7 @@ namespace Rio.Figur
 
         public Transform Wurzel => transform.root;
         public RioWaffenDaten Waffe => (_phase == 1 ? _ziel : _ausgeruestet)?.daten;
+        public RioFeuermodus Feuermodus => _schuss != null ? _schuss.feuermodus : RioFeuermodus.Einzel;
         public bool Schusswaffe => _ausgeruestet != null && _ausgeruestet.daten.IstSchusswaffe && _waffe.Gezogen;
         public bool Nahkampf => _ausgeruestet != null && _ausgeruestet.daten.IstNahkampf;
         public bool Zielt => _waffe != null && _waffe.Zielt;

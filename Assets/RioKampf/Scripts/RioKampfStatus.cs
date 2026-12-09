@@ -13,6 +13,7 @@ namespace Rio.Kampf
         /// <summary>Die Wurzel der Figur - Treffer mit dieser Quelle sind die eigenen.</summary>
         Transform Wurzel { get; }
         RioWaffenDaten Waffe { get; }
+        RioFeuermodus Feuermodus { get; }
         bool Schusswaffe { get; }
         bool Nahkampf { get; }
         bool Zielt { get; }

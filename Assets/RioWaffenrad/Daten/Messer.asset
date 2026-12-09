@@ -16,6 +16,8 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 1cc37e89be2fb1f4094705895385da8d, type: 3}
   iconIstPlatzhalter: 1
   klasse: 0
+  stufe: 0
+  einkaufspreis: 150
   prefab: {fileID: 8580601831132953967, guid: 33212aba13886774c9829f0f98592ac1, type: 3}
   figurTeil: 
   griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
@@ -27,6 +29,7 @@ MonoBehaviour:
   reserveMax: 0
   schaden: 34
   feuermodus: 0
+  modusWechsel: 0
   salve: 3
   reichweite: 120
   schussabstand: 0.17

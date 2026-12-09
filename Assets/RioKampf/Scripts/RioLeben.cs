@@ -78,6 +78,13 @@ namespace Rio.Kampf
             }
         }
 
+        /// <summary>Lebenspunkte dazu, hoechstens bis lebenMax (nur lebend; Heal aus der Schnellleiste).</summary>
+        public void Heilen(float menge)
+        {
+            if (!Lebt || menge <= 0f) return;
+            Leben = Mathf.Min(lebenMax, Leben + menge);
+        }
+
         /// <summary>Volle Lebenspunkte, sofort.</summary>
         public void Heilen()
         {

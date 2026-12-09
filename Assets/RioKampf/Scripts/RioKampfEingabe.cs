@@ -55,8 +55,8 @@ namespace Rio.Kampf
         /// </summary>
         public static bool Gesperrt;
 
-        static bool _touchNachladen, _touchTipp, _touchZoom, _touchSchulter;
-        static bool _atem, _zoom, _schulter, _kugelKamera;
+        static bool _touchNachladen, _touchTipp, _touchZoom, _touchSchulter, _touchModus;
+        static bool _atem, _zoom, _schulter, _kugelKamera, _modus;
         static int _bild = -1;
         static bool _feuer, _feuerVorher, _nachladen, _zielen;
 
@@ -64,8 +64,8 @@ namespace Rio.Kampf
         static void Zuruecksetzen()
         {
             TouchFeuer = TouchZielen = _touchNachladen = _touchTipp = false;
-            TouchHaltung = TouchAtem = _touchZoom = _touchSchulter = false;
-            _atem = _zoom = _schulter = _kugelKamera = false;
+            TouchHaltung = TouchAtem = _touchZoom = _touchSchulter = _touchModus = false;
+            _atem = _zoom = _schulter = _kugelKamera = _modus = false;
             Gesperrt = false;
             _bild = -1;
             _feuer = _feuerVorher = _nachladen = _zielen = false;
@@ -85,6 +85,12 @@ namespace Rio.Kampf
 
         /// <summary>Schulter-Knopf auf dem Schirm getippt.</summary>
         public static void TouchSchulterDruecken() => _touchSchulter = true;
+
+        /// <summary>Feuermodus-Knopf auf dem Schirm getippt.</summary>
+        public static void TouchModusDruecken() => _touchModus = true;
+
+        /// <summary>Feuermodus Auto/Einzel umschalten (B, Knopf MODUS).</summary>
+        public static bool FeuermodusWechsel { get { Lesen(); return _modus; } }
 
         /// <summary>Atem anhalten gehalten (nur im Anschlag sinnvoll).</summary>
         public static bool Atem { get { Lesen(); return _atem; } }
@@ -225,12 +231,17 @@ namespace Rio.Kampf
 
             _kugelKamera = tasten != null && tasten.kKey.wasPressedThisFrame;
 
+            bool modus = _touchModus;
+            _touchModus = false;
+            if (tasten != null && tasten.bKey.wasPressedThisFrame) modus = true;
+            _modus = modus;
+
             bool zielen = TouchZielen;
             if (pad != null && pad.leftTrigger.ReadValue() > 0.5f) zielen = true;
             _zielen = zielen;
 
             if (Gesperrt)
-                _feuer = _nachladen = _atem = _zoom = _schulter = _kugelKamera = _zielen = false;
+                _feuer = _nachladen = _atem = _zoom = _schulter = _kugelKamera = _zielen = _modus = false;
 
             GeraetBestimmen(maus, pad);
         }

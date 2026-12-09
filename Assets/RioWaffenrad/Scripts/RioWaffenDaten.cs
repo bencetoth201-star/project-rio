@@ -31,6 +31,12 @@ namespace Rio.Waffenrad
 
         public RioWaffenKlasse klasse = RioWaffenKlasse.Pistole;
 
+        [Tooltip("Tier: Basic ist beim Tod weg, Premium landet bei der Gang (Rueckkauf, Rio.Inventar.RioGang).")]
+        public RioWaffenStufe stufe = RioWaffenStufe.Basic;
+
+        [Tooltip("buyPrice: Einkaufspreis in R$. Der Rueckkauf bei der Gang kostet einen Teil davon (RioInventarDaten).")]
+        public int einkaufspreis;
+
         [Header("Modell")]
         [Tooltip("Modell, das in die rechte Hand kommt. Leer: nichts in der Hand "
                + "(Faust) oder die Waffe ist schon Teil der Figur (siehe unten).")]
@@ -66,6 +72,9 @@ namespace Rio.Waffenrad
         public float schaden = 25f;
 
         public RioFeuermodus feuermodus = RioFeuermodus.Einzel;
+
+        [Tooltip("Zwischen Auto und Einzel umschaltbar (Taste B, Knopf MODUS). Start: feuermodus.")]
+        public bool modusWechsel;
 
         [Tooltip("Schuss je Salve (nur Feuermodus Salve).")]
         public int salve = 3;
@@ -296,6 +305,9 @@ namespace Rio.Waffenrad
         public RioFeuermodus Modus => automatisch && feuermodus == RioFeuermodus.Einzel
                                       ? RioFeuermodus.Auto : feuermodus;
     }
+
+    /// <summary>Tier einer Waffe: was beim Tod mit ihr passiert.</summary>
+    public enum RioWaffenStufe { Basic, Premium }
 
     /// <summary>Einzelfeuer, Dauerfeuer oder Salve.</summary>
     public enum RioFeuermodus { Einzel, Auto, Salve }

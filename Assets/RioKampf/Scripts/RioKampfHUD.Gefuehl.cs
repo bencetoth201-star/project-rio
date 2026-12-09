@@ -73,7 +73,7 @@ namespace Rio.Kampf
         float _keinPlatzGemerkt = -99f, _kugelGemerkt = -99f;
         bool _ueberhitztGemerkt, _leerGemerkt;
 
-        Knopf _kHaltung, _kAtem, _kZoom, _kSchulter;
+        Knopf _kHaltung, _kAtem, _kZoom, _kSchulter, _kModus;
 
         // ------------------------------------------------ Aufbau
 
@@ -164,6 +164,7 @@ namespace Rio.Kampf
             _kSchulter = KnopfBauen("Schulter", "SCHULTER", new Vector2(-560f, 265f), 92f, 14);
             _kAtem = KnopfBauen("Atem", "ATEM", new Vector2(-575f, 120f), 112f, 20);
             _kZoom = KnopfBauen("Zoom", "ZOOM", new Vector2(-470f, 410f), 92f, 18);
+            _kModus = KnopfBauen("Modus", "AUTO", new Vector2(-310f, 470f), 92f, 16);
         }
 
         // ------------------------------------------------ jedes Bild

@@ -28,8 +28,6 @@ namespace Rio.Kampf
         public float karteWeite = 55f;
         [Tooltip("Bilder je Sekunde fuer die Karte. Wenig spart Akku.")]
         public float karteTakt = 12f;
-        [Tooltip("Gang-Rang unter der Karte (vorerst ein fester Text).")]
-        public string rang = "Soldado";
         [Tooltip("Ruestung, mit der das HUD das RioLeben des Spielers anlegt (vorerst zum Testen).")]
         public float startRuestung = 50f;
 
@@ -171,6 +169,8 @@ namespace Rio.Kampf
             _lebenRing.fillAmount = _spielerLeben.Anteil;
             _ruestungRing.fillAmount = _spielerLeben.RuestungAnteil;
 
+            // Gang-Rang (Rio.Inventar.RioRang; sinkt beim Rueckkauf bei der Gang)
+            string rang = Rio.Inventar.RioRang.Name;
             if (!ReferenceEquals(_rangGemerkt, rang))
             {
                 _rangGemerkt = rang;

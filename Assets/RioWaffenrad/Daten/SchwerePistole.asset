@@ -16,6 +16,8 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 8d8f9230ac37ea845a174f17fc9063de, type: 3}
   iconIstPlatzhalter: 1
   klasse: 1
+  stufe: 0
+  einkaufspreis: 1500
   prefab: {fileID: -5777274111690383302, guid: 987ac9537f158f34d97c3785b89ffda2, type: 3}
   figurTeil: 
   griffPosition: {x: 0.07550164, y: 0.15025373, z: 0.018317575}
@@ -27,6 +29,7 @@ MonoBehaviour:
   reserveMax: 70
   schaden: 45
   feuermodus: 0
+  modusWechsel: 0
   salve: 3
   reichweite: 120
   schussabstand: 0.4
@@ -87,6 +90,11 @@ MonoBehaviour:
   zielhilfeReichweite: 50
   zielhilfeNurImAnschlag: 0
   automatisch: 0
+  schwungToene: []
+  trefferToene: []
+  schwerTrefferTon: {fileID: 0}
+  tonhoeheStreuung: 0.08
+  lautstaerkeStreuung: 0.15
   haltung: {fileID: 11400000, guid: b674500a26b397f44a97d20acbe29125, type: 2}
   ankerPunkt: {x: 0, y: 0, z: 0}
   griffLinks: {x: -0.035, y: -0.035, z: 0.005}

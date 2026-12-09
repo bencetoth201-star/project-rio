@@ -47,6 +47,9 @@ namespace Rio.Waffenrad
         /// <summary>Rad geht auf (true) oder zu (false).</summary>
         public static event Action<bool> OffenGeaendert;
 
+        /// <summary>Radius des Rads in Oberflaechenmass (1080 hoch); die Schnellleiste steht daneben.</summary>
+        public static float Radius { get; private set; }
+
         // ------------------------------------------------ Einstellungen
 
         [Header("Bedienung")]
@@ -824,6 +827,7 @@ namespace Rio.Waffenrad
             float kleiner = Mathf.Min(_sicherheit.width, _sicherheit.height) / s;
             float durchmesser = Mathf.Min(kleiner * radAnteil, radHoechstens);
             _radius = durchmesser * 0.5f;
+            Radius = _radius;
             _innen = _radius * InnenAnteil;
             _rad.sizeDelta = new Vector2(durchmesser, durchmesser);
             _rad.anchoredPosition = Vector2.zero;

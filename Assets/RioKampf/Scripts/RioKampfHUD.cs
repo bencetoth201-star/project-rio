@@ -78,7 +78,7 @@ namespace Rio.Kampf
 
         RectTransform _munition;
         Image _waffenBild;
-        Text _magText, _resText, _strichText, _nameText, _hinweis;
+        Text _magText, _resText, _strichText, _nameText, _hinweis, _modusText;
         RectTransform _ladeFuellung;
         GameObject _ladeBalken;
 
@@ -125,6 +125,8 @@ namespace Rio.Kampf
 
         void OnEnable() => RioKampfRegeln.Getroffen += Getroffen;
         void OnDisable() => RioKampfRegeln.Getroffen -= Getroffen;
+
+        static string ModusText(RioFeuermodus m) => m == RioFeuermodus.Auto ? "AUTO" : "EINZEL";
 
         static string Zahl(int n) => n >= 0 && n < 1000 ? _zahlen[n] : (n < 0 ? "∞" : "999+");
 
@@ -282,6 +284,7 @@ namespace Rio.Kampf
             {
                 if (_gezeigtMag != -2)
                 {
+                    _modusText.text = "";
                     _magText.text = "";
                     _resText.text = "";
                     _strichText.enabled = false;
@@ -291,6 +294,10 @@ namespace Rio.Kampf
                 _hinweis.enabled = false;
                 return;
             }
+
+            // Feuermodus nur bei umschaltbaren Waffen (Sturmgewehr: B)
+            string modusWort = w.modusWechsel ? ModusText(st.Feuermodus) : "";
+            if (!ReferenceEquals(modusWort, _modusText.text)) _modusText.text = modusWort;
 
             int mag = st.Magazin, res = st.Reserve, gr = st.MagazinGroesse;
             _strichText.enabled = true;
@@ -344,6 +351,7 @@ namespace Rio.Kampf
                     Zeigen(_kSchulter.rt, false);
                     Zeigen(_kAtem.rt, false);
                     Zeigen(_kZoom.rt, false);
+                    Zeigen(_kModus.rt, false);
                 }
             }
             if (!an) return;
@@ -355,6 +363,13 @@ namespace Rio.Kampf
             Zeigen(_kSchulter.rt, schuss);
             Zeigen(_kAtem.rt, st.HatAtem && st.ImFernrohr);
             Zeigen(_kZoom.rt, st.ImFernrohr && st.ZoomStufen > 1);
+            bool modus = schuss && st.Waffe != null && st.Waffe.modusWechsel;
+            Zeigen(_kModus.rt, modus);
+            if (modus)
+            {
+                string modusText = ModusText(st.Feuermodus);
+                if (!ReferenceEquals(modusText, _kModus.text.text)) _kModus.text.text = modusText;
+            }
 
             string feuerText = st.Nahkampf ? "SCHLAG" : "FEUER";
             if (!ReferenceEquals(feuerText, _gezeigtFeuerText))
@@ -382,6 +397,7 @@ namespace Rio.Kampf
                     if (schuss && Trifft(_laden, an0)) { RioKampfEingabe.TouchNachladenDruecken(); laden = true; }
                     if (Trifft(_kZoom, an0)) RioKampfEingabe.TouchZoomDruecken();
                     if (Trifft(_kSchulter, an0)) RioKampfEingabe.TouchSchulterDruecken();
+                    if (modus && Trifft(_kModus, an0)) RioKampfEingabe.TouchModusDruecken();
                 }
                 if (!t.press.isPressed) continue;
                 Vector2 wo = t.position.ReadValue();
@@ -583,6 +599,10 @@ namespace Rio.Kampf
             trenner.pivot = new Vector2(0.5f, 0.5f);
             trenner.sizeDelta = new Vector2(-32f, 2f);
             trenner.anchoredPosition = new Vector2(3f, -70f);
+            var modusFarbe = Sand;
+            modusFarbe.a = 0.8f;
+            _modusText = Schrift("Modus", _munition, 18, FontStyle.Bold, TextAnchor.LowerLeft, modusFarbe);
+            Platz(_modusText, new Vector2(0f, 0f), new Vector2(20f, 14f), new Vector2(120f, 26f), new Vector2(0f, 0f));
             _magText = Schrift("Magazin", _munition, 46, FontStyle.Bold, TextAnchor.LowerRight, Sand);
             Platz(_magText, new Vector2(1f, 0f), new Vector2(-96f, 4f), new Vector2(110f, 56f), new Vector2(1f, 0f));
             var resFarbe = Sand;

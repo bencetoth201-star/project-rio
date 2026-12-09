@@ -52,6 +52,31 @@ namespace Rio.Waffenrad
 
         readonly List<Eintrag>[] _jeKlasse = new List<Eintrag>[RioWaffenKlassen.Anzahl];
         readonly int[] _wahl = new int[RioWaffenKlassen.Anzahl];
+        bool _fuellt;
+
+        /// <summary>
+        /// Hoechstens so viele Waffen ohne Faust (Waffenrad-Slots); 0: frei.
+        /// Setzt Rio.Inventar (4, mit Duffelbag 6). Gilt fuer neue Waffen,
+        /// nicht fuer den Startsatz aus Fuellen.
+        /// </summary>
+        public int Grenze { get; set; }
+
+        /// <summary>Wie viele Waffen ohne Faust.</summary>
+        public int WaffenAnzahl
+        {
+            get
+            {
+                int n = 0;
+                foreach (var l in _jeKlasse)
+                    if (l != null)
+                        foreach (var e in l)
+                            if (e != Faust) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Kein Platz fuer eine weitere Waffe.</summary>
+        public bool Voll => Grenze > 0 && WaffenAnzahl >= Grenze;
 
         void Awake()
         {
@@ -76,19 +101,22 @@ namespace Rio.Waffenrad
             Aktuell = Vorige = Faust = null;
             if (satz == null) return;
 
+            _fuellt = true;
             if (satz.faust != null) Faust = Hinzufuegen(satz.faust, 0, 0);
             foreach (var p in satz.waffen)
             {
                 if (p == null || p.waffe == null || p.waffe == satz.faust) continue;
                 Hinzufuegen(p.waffe, p.magazin < 0 ? p.waffe.magazin : p.magazin, p.reserve);
             }
+            _fuellt = false;
             Aktuell = Faust;
         }
 
         /// <summary>
         /// Eine Waffe dazu. Hat man sie schon, kommt nur die Munition dazu.
+        /// Ohne freien Slot (Grenze) null, ausser ohneGrenze (Waffen aus der Duffelbag).
         /// </summary>
-        public Eintrag Hinzufuegen(RioWaffenDaten daten, int magazin, int reserve)
+        public Eintrag Hinzufuegen(RioWaffenDaten daten, int magazin, int reserve, bool ohneGrenze = false)
         {
             if (daten == null) return null;
             var liste = _jeKlasse[(int)daten.klasse];
@@ -99,6 +127,8 @@ namespace Rio.Waffenrad
                 if (e == Aktuell) Gewechselt?.Invoke(e);
                 return e;
             }
+            // Neue Waffe nur mit freiem Slot (null: kein Platz)
+            if (!_fuellt && !ohneGrenze && Voll) return null;
             var neu = new Eintrag
             {
                 daten = daten,
@@ -107,6 +137,37 @@ namespace Rio.Waffenrad
             };
             liste.Add(neu);
             return neu;
+        }
+
+        /// <summary>
+        /// Eine Waffe weg (Tod, Duffelbag). War sie in der Hand, kommt die
+        /// Faust. Die Faust selbst bleibt immer.
+        /// </summary>
+        public bool Entfernen(Eintrag e)
+        {
+            if (e == null || e == Faust) return false;
+            int k = (int)e.daten.klasse;
+            var liste = _jeKlasse[k];
+            int i = liste.IndexOf(e);
+            if (i < 0) return false;
+            liste.RemoveAt(i);
+            if (_wahl[k] >= liste.Count) _wahl[k] = Mathf.Max(0, liste.Count - 1);
+            if (Vorige == e) Vorige = null;
+            if (Aktuell == e)
+            {
+                Aktuell = null;
+                Waehlen(Faust);
+            }
+            return true;
+        }
+
+        /// <summary>Alle Waffen ohne Faust in die Liste (nach Klasse sortiert).</summary>
+        public void Sammeln(List<Eintrag> ziel)
+        {
+            foreach (var l in _jeKlasse)
+                if (l != null)
+                    foreach (var e in l)
+                        if (e != Faust) ziel.Add(e);
         }
 
         /// <summary>Wie viele Waffen in dieser Klasse.</summary>

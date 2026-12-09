@@ -19,6 +19,9 @@ namespace Rio.Figur
     /// fuer atemDauer Sekunden auf atemRuhe. Danach - oder beim Loslassen -
     /// wackelt es atemNachher Sekunden lang staerker, und die Luft fuellt
     /// sich wieder auf. Erst ab einem Viertel Luft geht es erneut.
+    /// Ist die Luft leer und der Spieler haelt weiter an, bleibt es ruhig,
+    /// kostet aber atemSchaden Lebenspunkte je Sekunde (RioLeben des
+    /// Spielers); Loslassen beendet das, die Luft fuellt sich wieder.
     ///
     /// Zoomstufen: RioWaffenDaten.zoom und zoomStufen, umgeschaltet mit
     /// Mausrad, Steuerkreuz hoch oder Zoom-Knopf. Beim Waffenwechsel
@@ -29,6 +32,9 @@ namespace Rio.Figur
     public class RioFigurFernrohr : MonoBehaviour
     {
         const float NochmalAb = 0.25f;
+
+        [Tooltip("Luft leer und weiter angehalten: so viele Lebenspunkte je Sekunde. 0: dann wird von selbst ausgeatmet.")]
+        public float atemSchaden = 5f;
 
         /// <summary>Luft, 1 voll bis 0 leer.</summary>
         public float Luft { get; private set; } = 1f;
@@ -47,6 +53,7 @@ namespace Rio.Figur
         float _zeit, _anteil, _abstand = 100f;
         bool _frei = true;   // Atem-Taste seit dem letzten Ausatmen losgelassen
         Transform _wurzel;
+        RioLeben _leben;
         static readonly RaycastHit[] _treffer = new RaycastHit[12];
 
         void Awake() => _wurzel = transform.root;
@@ -102,8 +109,15 @@ namespace Rio.Figur
 
             if (Haelt)
             {
-                Luft -= dt / Mathf.Max(0.1f, d != null ? d.atemDauer : 3f);
-                if (!will || Luft <= 0f) Ausatmen(d);
+                // Packung aus der Schnellleiste: kurz mehr Ausdauer, der Atem haelt laenger
+                Luft -= dt / Mathf.Max(0.1f, (d != null ? d.atemDauer : 3f) * Rio.Inventar.RioInventar.AusdauerFaktor);
+                if (!will) Ausatmen(d);
+                else if (Luft <= 0f)
+                {
+                    // Leer, aber weiter angehalten: ruhig bleiben kostet Leben
+                    if (atemSchaden > 0f) Ersticken(atemSchaden * dt);
+                    else Ausatmen(d);
+                }
             }
             else if (will && _frei && !nachher && Luft >= NochmalAb)
             {
@@ -128,6 +142,21 @@ namespace Rio.Figur
                 soll = Mathf.Lerp(1f, d.atemNachherStaerke, Mathf.SmoothStep(0f, 1f, rest));
             }
             _ruhe = Mathf.MoveTowards(_ruhe, soll, dt * (Haelt ? 4f : 3f));
+        }
+
+        void Ersticken(float menge)
+        {
+            if (_leben == null)
+            {
+                // Dasselbe RioLeben wie das HUD (Spieler-Wurzel); fehlt es, eins anlegen
+                _leben = _wurzel.GetComponentInChildren<RioLeben>();
+                if (_leben == null)
+                {
+                    _leben = _wurzel.gameObject.AddComponent<RioLeben>();
+                    _leben.zielhilfe = false;
+                }
+            }
+            _leben.Treffen(new RioTreffer { schaden = menge });
         }
 
         void Ausatmen(RioWaffenDaten d)

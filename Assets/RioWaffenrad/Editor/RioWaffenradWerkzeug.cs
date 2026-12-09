@@ -52,6 +52,7 @@ namespace Rio.Waffenrad.Editor
             // Kampfwerte (Tools → Rio → Kampf)
             public float schaden = 25f;
             public RioFeuermodus modus = RioFeuermodus.Einzel;
+            public bool wechsel;
             public int salve = 3, pellets = 1;
             public float abfallAb, abfallBis, abfallRest = 1f;
             public float huefte = 5f, zuwachs = 0.4f, zuwachsMax = 3f, laufen = 1.2f;
@@ -114,7 +115,7 @@ namespace Rio.Waffenrad.Editor
             new Vorlage { datei = "Sturmgewehr", name = "Sturmgewehr", klasse = RioWaffenKlasse.Gewehr,
                 modell = "sturmgewehr", magazin = 30, reserveMax = 300, startMag = 30, startRes = 90,
                 reichweite = 150f, abstand = 0.085f, streuung = 0.7f, laden = 2.4f, auto = true,
-                schaden = 22f, modus = RioFeuermodus.Salve, salve = 3, huefte = 3f, zuwachs = 0.35f, zuwachsMax = 3.5f,
+                schaden = 22f, modus = RioFeuermodus.Auto, wechsel = true, huefte = 3f, zuwachs = 0.35f, zuwachsMax = 3.5f,
                 rueck = new Vector2(0.4f, 1.1f), abfallAb = 40f, abfallBis = 120f, abfallRest = 0.6f,
                 zoom = 0.7f, zielTempo = 0.75f, ton = "Sturmgewehr", blitz = 0.2f, hinweis = Haltung,
                 spur = new Vector2Int(2, 3), schuetteln = 0.10f, fovStoss = 0.4f, haptikMs = 12, haptikStaerke = 140 },
@@ -276,6 +277,7 @@ namespace Rio.Waffenrad.Editor
         {
             d.schaden = v.schaden;
             d.feuermodus = v.modus;
+            d.modusWechsel = v.wechsel;
             d.automatisch = false;
             d.salve = v.salve;
             d.pellets = v.pellets;
