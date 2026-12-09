@@ -14,7 +14,7 @@ namespace Rio
     public class RioVersion : MonoBehaviour
     {
         /// <summary>Hier erhoehen.</summary>
-        public const string Nummer = "0.03";
+        public const string Nummer = "0.04";
 
         RectTransform _sicher;
         Rect _gemerkt;

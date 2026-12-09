@@ -41,6 +41,12 @@ namespace Rio.Inventar
         [Tooltip("Ausdauer waehrenddessen (Atem im Fernrohr haelt so viel laenger).")]
         public float ausdauerFaktor = 1.5f;
 
+        [Header("Konsum-Toene (optional)")]
+        [Tooltip("Ton zur Heal-Animation (Spritze), laeuft ab dem Start des Clips. Leer: eingebauter Platzhalter.")]
+        public AudioClip tonHeal;
+        [Tooltip("Ton zur Drogen-Animation (Pillendose), laeuft ab dem Start des Clips. Leer: eingebauter Platzhalter.")]
+        public AudioClip tonDroge;
+
         [Header("Tod")]
         [Tooltip("Rueckkauf einer Premium-Waffe bei der Gang: Anteil vom Einkaufspreis.")]
         [Range(0f, 1f)] public float rueckkaufAnteil = 0.3f;

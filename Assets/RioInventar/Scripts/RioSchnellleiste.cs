@@ -5,23 +5,25 @@ using Rio.Waffenrad;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static Rio.Inventar.RioInventarUi;
 
 namespace Rio.Inventar
 {
     /// <summary>
     /// Schnellleiste neben dem Waffenrad (solange es offen ist): feste
-    /// Slots mit Anzahl - Heal (tippen oder H: heilen), Packung (tippen
-    /// oder J: konsumieren, kurz mehr Ausdauer), Bricks (nur Anzeige),
-    /// und mit Duffelbag die Bag (tippen oder V: ablegen). Darueber das
-    /// Bargeld.
+    /// Slots mit Anzahl (Taschen und getragene Bag) - Heal (tippen oder H:
+    /// heilen), Packung (tippen oder J: konsumieren, kurz mehr Ausdauer),
+    /// Bricks (nur Anzeige), und mit Duffelbag die Bag (tippen oder I:
+    /// Bag-Fenster; V legt sie direkt ab). Darueber das Bargeld.
     ///
-    /// In der Naehe eines Lagers (RioLager) oder einer liegenden Bag
-    /// erscheinen unten Knoepfe: EINLAGERN / HOLEN (E / T), BAG AUFHEBEN (E).
-    /// E ist die Interact-Taste der Input Actions (F gehoert dem Dev-Fliegen).
+    /// In der Naehe einer liegenden Bag erscheinen unten OEFFNEN (E, das
+    /// Bag-Fenster RioBagFenster) und AUFHEBEN (T), sonst bei einem Lager
+    /// (RioLager) EINLAGERN / HOLEN (E / T). E ist die Interact-Taste der
+    /// Input Actions (F gehoert dem Dev-Fliegen).
     ///
-    /// Heal und Packung laufen ueber RioKonsum (Animation, Wirkung am Ende);
-    /// die Leiste haengt es an den Animator der Figur. Dazu im Developer-Feld
-    /// der Knopf "Duffelbag spawnen".
+    /// Heal und Packung laufen ueber RioKonsum (Animation, Wirkung im
+    /// passenden Moment); die Leiste haengt es an den Animator der Figur.
+    /// Dazu im Developer-Feld der Knopf "Duffelbag spawnen".
     ///
     /// Haengt sich an das RioLeben des Spielers: beim Tod RioInventar.Tod,
     /// nach RioInventarDaten.wiederkommen steht er wieder auf.
@@ -31,13 +33,6 @@ namespace Rio.Inventar
     /// </summary>
     public class RioSchnellleiste : MonoBehaviour
     {
-        static readonly Color Dunkelgruen = Hex(0x1F3A2B);
-        static readonly Color Waldgruen = Hex(0x2E5E3E);
-        static readonly Color Blattgruen = Hex(0x6DB35F);
-        static readonly Color Erdbraun = Hex(0x5A3E2B);
-        static readonly Color Sand = Hex(0xD8C3A0);
-        static readonly Color SandHell = Hex(0xF4EAD6);
-
         const float SlotB = 220f, SlotH = 88f, Luecke = 10f, GeldH = 42f;
 
         class Feld
@@ -67,12 +62,10 @@ namespace Rio.Inventar
         bool _bagGezeigt, _touchGemerkt;
         Rect _sicherGemerkt;
         Vector2Int _schirmGemerkt;
-        Font _schrift;
         RioLeben _leben;
         RioLager _lager;
         RioDuffelbag _bagNah;
         readonly double[] _touchStart = new double[10];
-        readonly List<Object> _muell = new List<Object>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Anlegen()
@@ -85,7 +78,6 @@ namespace Rio.Inventar
 
         void Awake()
         {
-            _schrift = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             RioInventar.Starten();
             Bauen();
             if (RioDev.Erlaubt) RioDev.Knopf("Inventar", "DUFFELBAG\nSPAWNEN", BagSpawnen);
@@ -101,7 +93,7 @@ namespace Rio.Inventar
             return "Duffelbag gespawnt";
         }
 
-        static Vector3 Vorne(Transform w)
+        internal static Vector3 Vorne(Transform w)
         {
             Vector3 vor = w.forward;
             vor.y = 0f;
@@ -110,7 +102,7 @@ namespace Rio.Inventar
         }
 
         /// <summary>Der Boden unter einem Punkt (sonst der Punkt selbst).</summary>
-        static Vector3 Boden(Vector3 ort)
+        internal static Vector3 Boden(Vector3 ort)
         {
             if (Physics.Raycast(ort + Vector3.up * 1.5f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore))
                 return hit.point;
@@ -123,8 +115,6 @@ namespace Rio.Inventar
         void OnDestroy()
         {
             if (_leben != null) _leben.Gestorben -= Gestorben;
-            for (int i = 0; i < _muell.Count; i++)
-                if (_muell[i] != null) Destroy(_muell[i]);
         }
 
         // ------------------------------------------------ jedes Bild
@@ -146,7 +136,9 @@ namespace Rio.Inventar
             var inv = RioWaffenInventar.Spieler;
             if (inv != null && inv.Grenze != RioInventar.WaffenSlots) inv.Grenze = RioInventar.WaffenSlots;
 
-            bool frei = !RioKampfEingabe.Gesperrt && !RioHandy.IstOffen && _leben != null && _leben.Lebt;
+            // Bag-Fenster offen (oder gerade zu): es hat die Eingabe
+            bool frei = !RioKampfEingabe.Gesperrt && !RioHandy.IstOffen && !RioBagFenster.IstOffen
+                        && !RioBagFenster.GeradeZu && _leben != null && _leben.Lebt;
             bool rad = RioWaffenrad.IstOffen && frei;
             Zeigen(_leiste, rad);
             if (rad) LeisteSetzen();
@@ -198,8 +190,9 @@ namespace Rio.Inventar
                 if (kb.hKey.wasPressedThisFrame) RioInventar.Heilen(_leben);
                 if (kb.jKey.wasPressedThisFrame) RioInventar.Konsumieren();
                 if (kb.vKey.wasPressedThisFrame && RioInventar.HatBag) BagAblegen(w);
+                if (kb.iKey.wasPressedThisFrame && RioInventar.HatBag) RioBagFenster.Oeffnen(RioInventar.GetrageneBag);
                 if (kb.eKey.wasPressedThisFrame && !rad) AktionA();
-                if (kb.tKey.wasPressedThisFrame && _lager != null) _lager.Auslagern();
+                if (kb.tKey.wasPressedThisFrame && !rad) AktionB();
             }
 
             // Tippen: jeder neue Finger, die Maus nur mit freiem Zeiger
@@ -227,17 +220,25 @@ namespace Rio.Inventar
             {
                 if (Trifft(_heal.rt, pos)) RioInventar.Heilen(_leben);
                 else if (Trifft(_packung.rt, pos)) RioInventar.Konsumieren();
-                else if (RioInventar.HatBag && Trifft(_bag.rt, pos)) BagAblegen(w);
+                else if (RioInventar.HatBag && Trifft(_bag.rt, pos)) RioBagFenster.Oeffnen(RioInventar.GetrageneBag);
                 return;
             }
             if (Trifft(_knopfA.rt, pos)) AktionA();
-            else if (_lager != null && Trifft(_knopfB.rt, pos)) _lager.Auslagern();
+            else if (Trifft(_knopfB.rt, pos)) AktionB();
         }
 
+        /// <summary>E: liegende Bag oeffnen, sonst ins Lager.</summary>
         void AktionA()
         {
-            if (_bagNah != null) RioInventar.BagAufheben(_bagNah);
+            if (_bagNah != null) RioBagFenster.Oeffnen(_bagNah);
             else if (_lager != null) _lager.Einlagern();
+        }
+
+        /// <summary>T: liegende Bag aufheben, sonst aus dem Lager holen.</summary>
+        void AktionB()
+        {
+            if (_bagNah != null) RioInventar.BagAufheben(_bagNah);
+            else if (_lager != null) _lager.Auslagern();
         }
 
         /// <summary>Bag vor die Fuesse, auf den Boden darunter.</summary>
@@ -246,9 +247,6 @@ namespace Rio.Inventar
             var vor = Vorne(w);
             RioInventar.BagAblegen(Boden(w.position + vor * 0.7f), Quaternion.LookRotation(vor, Vector3.up));
         }
-
-        static bool Trifft(RectTransform rt, Vector2 pos) =>
-            rt != null && rt.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(rt, pos, null);
 
         // ------------------------------------------------ Anzeige
 
@@ -264,7 +262,7 @@ namespace Rio.Inventar
                 _touchGemerkt = touch;
                 _heal.name.text = touch ? "HEAL" : "HEAL   [H]";
                 _packung.name.text = touch ? "PACKUNG" : "PACKUNG   [J]";
-                _bag.name.text = touch ? "BAG ABLEGEN" : "BAG ABLEGEN   [V]";
+                _bag.name.text = touch ? "BAG ÖFFNEN" : "BAG ÖFFNEN   [I]";
             }
 
             FeldSetzen(_heal, RioInventar.Heals, RioInventar.Max(RioGut.Heal));
@@ -279,7 +277,11 @@ namespace Rio.Inventar
                 _bag.rt.gameObject.SetActive(bag);
                 LeisteHoehe();
             }
-            if (bag) FeldSetzen(_bag, RioInventar.WaffenSlots, -1);
+            if (bag)
+            {
+                var b = RioInventar.GetrageneBag;
+                FeldSetzen(_bag, b.heals + b.packungen + b.bricks + b.waffen.Count, -1);
+            }
 
             int geld = RioInventar.Bargeld;
             if (geld != _geldGezeigt)
@@ -294,9 +296,9 @@ namespace Rio.Inventar
             if (n == f.n && max == f.max) return;
             f.n = n;
             f.max = max;
-            // Bag-Feld: Slots statt Anzahl
-            f.zahl.text = max < 0 ? n + " Waffen-Slots" : n + " / " + max;
-            f.zahl.fontSize = max < 0 ? 20 : 30;
+            // Bag-Feld: was drin ist statt Anzahl / Limit
+            f.zahl.text = max < 0 ? (n == 0 ? "leer" : n + " drin") : n + " / " + max;
+            f.zahl.fontSize = max < 0 ? 24 : 30;
             var c = f.icon.color;
             c.a = n > 0 || max < 0 ? 1f : 0.35f;
             f.icon.color = c;
@@ -306,10 +308,13 @@ namespace Rio.Inventar
         {
             if (_bagNah != null)
             {
+                bool touch = Touchscreen.current != null;
                 Zeigen(_knopfA.rt, true);
-                Zeigen(_knopfB.rt, false);
-                _knopfA.rt.anchoredPosition = new Vector2(0f, 150f);
-                KnopfText(_knopfA, -1, 0, Touchscreen.current != null ? "BAG AUFHEBEN" : "BAG AUFHEBEN   [E]");
+                Zeigen(_knopfB.rt, true);
+                _knopfA.rt.anchoredPosition = new Vector2(-145f, 150f);
+                _knopfB.rt.anchoredPosition = new Vector2(145f, 150f);
+                KnopfText(_knopfA, -1, 0, touch ? "ÖFFNEN" : "ÖFFNEN   [E]");
+                KnopfText(_knopfB, -1, 0, touch ? "AUFHEBEN" : "AUFHEBEN   [T]");
                 return;
             }
             if (_lager != null)
@@ -386,7 +391,7 @@ namespace Rio.Inventar
             _sicher.anchorMax = Vector2.one;
             _sicher.offsetMin = _sicher.offsetMax = Vector2.zero;
 
-            var rund = RundBild();
+            var rund = Rund();
 
             // Leiste: Spalte rechts neben dem Rad, mittig
             _leiste = Kind("Leiste", _sicher);
@@ -471,7 +476,7 @@ namespace Rio.Inventar
             spur.sizeDelta = new Vector2(-24f, 4f);
             spur.anchoredPosition = new Vector2(3f, 4f);
             f.balken = spur.GetComponent<Image>();
-            f.balken.sprite = WeissBild();
+            f.balken.sprite = Weiss();
             f.balken.type = Image.Type.Filled;
             f.balken.fillMethod = Image.FillMethod.Horizontal;
             f.balken.fillAmount = 0f;
@@ -484,7 +489,7 @@ namespace Rio.Inventar
             k.rt = Flaeche(name, _sicher, rund, A(Erdbraun, 0.94f));
             k.rt.anchorMin = k.rt.anchorMax = new Vector2(0.5f, 0f);
             k.rt.pivot = new Vector2(0.5f, 0f);
-            k.rt.sizeDelta = new Vector2(270f, 76f);
+            k.rt.sizeDelta = new Vector2(270f, 88f);
             var leiste = Flaeche("Leiste", k.rt, null, Waldgruen);
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);
@@ -495,183 +500,6 @@ namespace Rio.Inventar
             Strecken((RectTransform)k.text.transform);
             k.rt.gameObject.SetActive(false);
             return k;
-        }
-
-        // ------------------------------------------------ Bausteine
-
-        RectTransform Kind(string name, Transform eltern)
-        {
-            var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rt.SetParent(eltern, false);
-            return rt;
-        }
-
-        RectTransform Flaeche(string name, Transform eltern, Sprite bild, Color farbe)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(eltern, false);
-            var img = go.GetComponent<Image>();
-            img.sprite = bild;
-            img.color = farbe;
-            img.raycastTarget = false;
-            if (bild != null && bild.border != Vector4.zero) img.type = Image.Type.Sliced;
-            return rt;
-        }
-
-        Text Schrift(string name, Transform eltern, int groesse, FontStyle stil, TextAnchor anker, Color farbe)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(eltern, false);
-            var t = go.GetComponent<Text>();
-            t.font = _schrift;
-            t.fontSize = groesse;
-            t.fontStyle = stil;
-            t.alignment = anker;
-            t.color = farbe;
-            t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
-        }
-
-        static void Platz(RectTransform rt, Vector2 anker, Vector2 wo, Vector2 groesse, Vector2 pivot)
-        {
-            rt.anchorMin = rt.anchorMax = anker;
-            rt.pivot = pivot;
-            rt.sizeDelta = groesse;
-            rt.anchoredPosition = wo;
-        }
-
-        static void Strecken(RectTransform rt)
-        {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-        }
-
-        static void Zeigen(Component c, bool an)
-        {
-            if (c != null && c.gameObject.activeSelf != an) c.gameObject.SetActive(an);
-        }
-
-        static Color A(Color c, float a)
-        {
-            c.a = a;
-            return c;
-        }
-
-        static Color Hex(int rgb) =>
-            new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
-
-        // ------------------------------------------------ Bilder (einmal erzeugt)
-
-        enum Form { Heal, Packung, Brick, Bag }
-
-        Sprite _weiss;
-
-        Sprite WeissBild()
-        {
-            if (_weiss != null) return _weiss;
-            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { name = "RioLeisteWeiss" };
-            var f = new Color32[16];
-            for (int i = 0; i < f.Length; i++) f[i] = new Color32(255, 255, 255, 255);
-            tex.SetPixels32(f);
-            tex.Apply(false, true);
-            _weiss = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 100f);
-            _muell.Add(tex);
-            _muell.Add(_weiss);
-            return _weiss;
-        }
-
-        /// <summary>Abgerundetes Viereck zum Strecken (9-Slice).</summary>
-        Sprite RundBild()
-        {
-            const int px = 48, r = 12;
-            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
-            {
-                name = "RioLeisteRund", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
-            };
-            var farben = new Color32[px * px];
-            for (int y = 0; y < px; y++)
-                for (int x = 0; x < px; x++)
-                {
-                    var q = new Vector2(Mathf.Abs(x + 0.5f - px * 0.5f), Mathf.Abs(y + 0.5f - px * 0.5f))
-                            - new Vector2(px * 0.5f - r, px * 0.5f - r);
-                    float d = new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude
-                              + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - r;
-                    farben[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
-                }
-            tex.SetPixels32(farben);
-            tex.Apply(false, true);
-            var s = Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), 100f, 0,
-                                  SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
-            _muell.Add(tex);
-            _muell.Add(s);
-            return s;
-        }
-
-        /// <summary>Icon aus einer Form (Abstandsfeld, -1 bis 1), weiss mit weichem Rand.</summary>
-        Sprite Icon(Form form)
-        {
-            const int px = 96;
-            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
-            {
-                name = "RioLeisteIcon", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
-            };
-            var farben = new Color32[px * px];
-            for (int y = 0; y < px; y++)
-                for (int x = 0; x < px; x++)
-                {
-                    var p = new Vector2((x + 0.5f) / px * 2f - 1f, (y + 0.5f) / px * 2f - 1f);
-                    float d = Abstand(form, p) * px * 0.5f;
-                    farben[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
-                }
-            tex.SetPixels32(farben);
-            tex.Apply(false, true);
-            var s = Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), 100f);
-            _muell.Add(tex);
-            _muell.Add(s);
-            return s;
-        }
-
-        static float Abstand(Form form, Vector2 p)
-        {
-            switch (form)
-            {
-                case Form.Heal:
-                    // Kreuz
-                    return Mathf.Min(Box(p, Vector2.zero, new Vector2(0.24f, 0.78f), 0.08f),
-                                     Box(p, Vector2.zero, new Vector2(0.78f, 0.24f), 0.08f));
-                case Form.Packung:
-                    // Kleiner Beutel mit Verschluss oben
-                    float beutel = Box(p, new Vector2(0f, -0.12f), new Vector2(0.56f, 0.7f), 0.16f);
-                    return Mathf.Max(beutel, -Box(p, new Vector2(0f, 0.36f), new Vector2(0.7f, 0.05f), 0f));
-                case Form.Brick:
-                    // Block mit zwei Klebebaendern
-                    float block = Box(p, Vector2.zero, new Vector2(0.86f, 0.5f), 0.08f);
-                    float band = Mathf.Min(Box(p, new Vector2(-0.32f, 0f), new Vector2(0.05f, 0.6f), 0f),
-                                           Box(p, new Vector2(0.32f, 0f), new Vector2(0.05f, 0.6f), 0f));
-                    return Mathf.Max(block, -band);
-                default:
-                    // Tasche mit Griff
-                    float koerper = Kapsel(p, new Vector2(-0.48f, -0.2f), new Vector2(0.48f, -0.2f), 0.4f);
-                    float griff = Mathf.Max(Mathf.Abs((p - new Vector2(0f, 0.2f)).magnitude - 0.34f) - 0.08f, 0.2f - p.y);
-                    return Mathf.Min(koerper, griff);
-            }
-        }
-
-        static float Box(Vector2 p, Vector2 c, Vector2 halb, float r)
-        {
-            var q = new Vector2(Mathf.Abs(p.x - c.x), Mathf.Abs(p.y - c.y)) - halb + new Vector2(r, r);
-            return new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - r;
-        }
-
-        static float Kapsel(Vector2 p, Vector2 a, Vector2 b, float r)
-        {
-            Vector2 pa = p - a, ba = b - a;
-            float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / Vector2.Dot(ba, ba));
-            return (pa - ba * h).magnitude - r;
         }
     }
 }

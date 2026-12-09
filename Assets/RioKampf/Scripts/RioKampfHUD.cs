@@ -141,6 +141,7 @@ namespace Rio.Kampf
             Touch(st, rad);
             Optionen(rad);
             Karte(st, rad, RioKugelKamera.Aktiv);
+            Schaden();
 
             if (st == null)
             {
@@ -505,6 +506,9 @@ namespace Rio.Kampf
             senk.anchorMin = new Vector2(0.5f, 0.06f);
             senk.anchorMax = new Vector2(0.5f, 0.94f);
             _fernrohr.gameObject.SetActive(false);
+
+            // Roter Schadens-Rand: ueber dem Fernrohr, unter dem HUD
+            SchadenBauen();
 
             _sicher = new GameObject("Sicher", typeof(RectTransform)).GetComponent<RectTransform>();
             _sicher.SetParent(_wurzel, false);

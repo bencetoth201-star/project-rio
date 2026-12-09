@@ -22,6 +22,11 @@ namespace Rio.Figur
     /// Ist die Luft leer und der Spieler haelt weiter an, bleibt es ruhig,
     /// kostet aber atemSchaden Lebenspunkte je Sekunde (RioLeben des
     /// Spielers); Loslassen beendet das, die Luft fuellt sich wieder.
+    /// Der Schaden kommt in Ticks (alle atemTakt Sekunden ein Treffer der
+    /// Art Atem), damit HUD und Ton jeden Tick zeigen koennen.
+    ///
+    /// Jeder Schaden im Fernrohr (RioLeben.OnDamaged) gibt einen kurzen
+    /// Kamera-Wackler (schadenWackler Grad).
     ///
     /// Zoomstufen: RioWaffenDaten.zoom und zoomStufen, umgeschaltet mit
     /// Mausrad, Steuerkreuz hoch oder Zoom-Knopf. Beim Waffenwechsel
@@ -35,6 +40,12 @@ namespace Rio.Figur
 
         [Tooltip("Luft leer und weiter angehalten: so viele Lebenspunkte je Sekunde. 0: dann wird von selbst ausgeatmet.")]
         public float atemSchaden = 5f;
+
+        [Tooltip("Der Atem-Schaden kommt in Ticks: alle so viele Sekunden atemSchaden * atemTakt.")]
+        public float atemTakt = 0.5f;
+
+        [Tooltip("Schaden im Fernrohr: so stark ruckt die Kamera kurz (Grad).")]
+        public float schadenWackler = 0.6f;
 
         /// <summary>Luft, 1 voll bis 0 leer.</summary>
         public float Luft { get; private set; } = 1f;
@@ -52,6 +63,11 @@ namespace Rio.Figur
         float _nachherBis = -99f, _nachherDauer = 1f, _ruhe = 1f;
         float _zeit, _anteil, _abstand = 100f;
         bool _frei = true;   // Atem-Taste seit dem letzten Ausatmen losgelassen
+        bool _imBild;        // gerade durchs Fernrohr
+        float _tickUhr;      // bis zum naechsten Atem-Tick
+        float _ruck;         // Kamera-Wackler nach Schaden, 1 bis 0
+        float _lebenSuchenAb;
+        RioLeben _gehoert;   // dessen OnDamaged hier ankommt
         Transform _wurzel;
         RioLeben _leben;
         static readonly RaycastHit[] _treffer = new RaycastHit[12];
@@ -62,6 +78,38 @@ namespace Rio.Figur
         {
             ThirdPersonCamera.Wackeln = Vector2.zero;
             Haelt = false;
+            _ruck = 0f;
+        }
+
+        void OnDestroy()
+        {
+            if (_gehoert != null) _gehoert.OnDamaged -= Beschaedigt;
+        }
+
+        /// <summary>Das RioLeben des Spielers (HUD und Atem teilen es); fehlt es, eins anlegen.</summary>
+        RioLeben Leben(bool anlegen)
+        {
+            if (_leben == null && _wurzel != null)
+            {
+                _leben = _wurzel.GetComponentInChildren<RioLeben>();
+                if (_leben == null && anlegen)
+                {
+                    _leben = _wurzel.gameObject.AddComponent<RioLeben>();
+                    _leben.zielhilfe = false;
+                }
+            }
+            if (_leben != _gehoert)
+            {
+                if (_gehoert != null) _gehoert.OnDamaged -= Beschaedigt;
+                _gehoert = _leben;
+                if (_gehoert != null) _gehoert.OnDamaged += Beschaedigt;
+            }
+            return _leben;
+        }
+
+        void Beschaedigt(RioTreffer t)
+        {
+            if (_imBild) _ruck = 1f;
         }
 
         /// <summary>
@@ -95,6 +143,12 @@ namespace Rio.Figur
             }
 
             Aktiv = fernrohr && imFernrohr && daten.wackeln > 0f;
+            _imBild = fernrohr && imFernrohr;
+            if (_gehoert == null && Time.time >= _lebenSuchenAb)
+            {
+                _lebenSuchenAb = Time.time + 1f;
+                Leben(false);
+            }
             Atmen(daten, Aktiv);
             Wackeln(daten);
             Bild(fernrohr && imFernrohr);
@@ -105,6 +159,7 @@ namespace Rio.Figur
             float dt = Time.deltaTime;
             bool will = aktiv && RioKampfEingabe.Atem && !RioKugelKamera.Aktiv;
             bool nachher = Time.time < _nachherBis;
+            bool erstickt = false;
             if (!RioKampfEingabe.Atem) _frei = true;
 
             if (Haelt)
@@ -114,8 +169,19 @@ namespace Rio.Figur
                 if (!will) Ausatmen(d);
                 else if (Luft <= 0f)
                 {
-                    // Leer, aber weiter angehalten: ruhig bleiben kostet Leben
-                    if (atemSchaden > 0f) Ersticken(atemSchaden * dt);
+                    // Leer, aber weiter angehalten: ruhig bleiben kostet Leben,
+                    // in Ticks (der erste sofort)
+                    if (atemSchaden > 0f)
+                    {
+                        erstickt = true;
+                        _tickUhr -= dt;
+                        if (_tickUhr <= 0f)
+                        {
+                            float takt = Mathf.Max(0.05f, atemTakt);
+                            _tickUhr += takt;
+                            Ersticken(atemSchaden * takt);
+                        }
+                    }
                     else Ausatmen(d);
                 }
             }
@@ -132,6 +198,7 @@ namespace Rio.Figur
                 Luft = Mathf.MoveTowards(Luft, 1f, dt / Mathf.Max(0.1f, d != null ? d.atemDauer : 3f));
             }
             Luft = Mathf.Clamp01(Luft);
+            if (!erstickt) _tickUhr = 0f;
 
             // Ruhe-Faktor fuers Wackeln: angehalten fast still, danach staerker
             float soll = 1f;
@@ -146,17 +213,17 @@ namespace Rio.Figur
 
         void Ersticken(float menge)
         {
-            if (_leben == null)
+            // Dasselbe RioLeben wie das HUD (Spieler-Wurzel)
+            var leben = Leben(true);
+            if (leben == null) return;
+            leben.Treffen(new RioTreffer
             {
-                // Dasselbe RioLeben wie das HUD (Spieler-Wurzel); fehlt es, eins anlegen
-                _leben = _wurzel.GetComponentInChildren<RioLeben>();
-                if (_leben == null)
-                {
-                    _leben = _wurzel.gameObject.AddComponent<RioLeben>();
-                    _leben.zielhilfe = false;
-                }
-            }
-            _leben.Treffen(new RioTreffer { schaden = menge });
+                schaden = menge,
+                art = RioTrefferArt.Atem,
+                zone = RioZone.Koerper,
+                punkt = leben.Zielpunkt,
+                quelle = _wurzel.gameObject,
+            });
         }
 
         void Ausatmen(RioWaffenDaten d)
@@ -180,9 +247,22 @@ namespace Rio.Figur
             }
             // Ins Fernrohr hinein blendet das Wackeln ein, statt zu springen
             _anteil = Mathf.MoveTowards(_anteil, ziel, Time.deltaTime * Mathf.Max(0.5f, ziel) * 3f);
+
+            // Schaden im Fernrohr: kurzer Ruck, schnell abklingend (nur im Bild)
+            var ruck = Vector2.zero;
+            if (!_imBild) _ruck = 0f;
+            if (_ruck > 0f)
+            {
+                _ruck = Mathf.MoveTowards(_ruck, 0f, Time.deltaTime / 0.35f);
+                float s = schadenWackler * _ruck * _ruck;
+                float r = Time.time * 23f;
+                ruck = new Vector2((Mathf.PerlinNoise(r, 1.7f) - 0.5f) * 2f,
+                                   (Mathf.PerlinNoise(4.2f, r) - 0.5f) * 2f + 0.4f) * s;
+            }
+
             if (_anteil <= 0.0001f)
             {
-                ThirdPersonCamera.Wackeln = Vector2.zero;
+                ThirdPersonCamera.Wackeln = ruck;
                 return;
             }
 
@@ -191,7 +271,7 @@ namespace Rio.Figur
             // Langsame Acht (wie beim Atmen) und ein wenig Zittern darueber
             float x = Mathf.Sin(_zeit) + (Mathf.PerlinNoise(_zeit * 0.9f, 3.1f) - 0.5f) * 0.6f;
             float y = Mathf.Sin(_zeit * 2f) * 0.5f + (Mathf.PerlinNoise(7.3f, _zeit * 0.9f) - 0.5f) * 0.6f;
-            ThirdPersonCamera.Wackeln = new Vector2(x, y) * _anteil;
+            ThirdPersonCamera.Wackeln = new Vector2(x, y) * _anteil + ruck;
         }
 
         void Bild(bool imFernrohr)

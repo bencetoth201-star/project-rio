@@ -53,6 +53,15 @@ namespace Rio.Kampf
         public RioTreffer LetzterTreffer { get; private set; }
 
         public event Action<RioTreffer> Getroffen;
+
+        /// <summary>
+        /// Jeder Schaden, der wirklich abgezogen wurde - Schuss, Nahkampf,
+        /// Atem, spaeter alles andere -, gleich nach dem Abziehen (Leben ist
+        /// schon neu). Fuer Rueckmeldung: HUD-Vignette, Lebensring, Ton,
+        /// Kamera-Wackler. Getroffen bleibt fuer Treffer-Reaktionen.
+        /// </summary>
+        public event Action<RioTreffer> OnDamaged;
+
         public event Action<RioTreffer> Gestorben;
         public event Action Wiederbelebt;
 
@@ -68,9 +77,11 @@ namespace Rio.Kampf
         {
             if (!Lebt) return;
             LetzterTreffer = t;
+            float vorher = Leben;
             Leben = Mathf.Max(0f, Leben - t.schaden);
             if (t.taumeln > 0f) TaumelnBis = Mathf.Max(TaumelnBis, Time.time + t.taumeln);
             Getroffen?.Invoke(t);
+            if (Leben < vorher) OnDamaged?.Invoke(t);
             if (!Lebt)
             {
                 if (wiederkommen > 0f) _wiederAb = Time.time + wiederkommen;

@@ -150,12 +150,10 @@ namespace Rio.Kampf
         void Karte(IRioKampfStatus st, bool rad, bool kugel)
         {
             var w = st?.Wurzel;
-            bool an = zeigeKarte && w != null && !rad && !kugel && !st.ImFernrohr;
-            Zeigen(_karte, an);
-            if (!an) return;
 
-            // Leben und Ruestung aus dem RioLeben des Spielers
-            if (w != _spielerGemerkt || _spielerLeben == null)
+            // Leben und Ruestung aus dem RioLeben des Spielers (auch bei
+            // ausgeblendeter Karte: der Schadens-Rand hoert darauf)
+            if (w != null && (w != _spielerGemerkt || _spielerLeben == null))
             {
                 _spielerGemerkt = w;
                 _spielerLeben = w.GetComponentInParent<RioLeben>();
@@ -166,6 +164,11 @@ namespace Rio.Kampf
                     _spielerLeben.ruestung = startRuestung;
                 }
             }
+
+            // Im Fernrohr aus - ausser kurz nach Schaden (Lebensring blinkt)
+            bool an = zeigeKarte && w != null && !rad && !kugel && (!st.ImFernrohr || KarteWegenSchaden);
+            Zeigen(_karte, an);
+            if (!an) return;
             _lebenRing.fillAmount = _spielerLeben.Anteil;
             _ruestungRing.fillAmount = _spielerLeben.RuestungAnteil;
 
@@ -229,6 +232,7 @@ namespace Rio.Kampf
 
         void OnDestroy()
         {
+            SchadenLoesen();
             if (_karteCam != null) Destroy(_karteCam.gameObject);
             if (_karteRt != null)
             {

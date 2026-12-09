@@ -51,6 +51,10 @@ namespace Rio.Kampf
         public AudioClip atemAus;
         [Tooltip("Zoomstufe im Zielfernrohr.")]
         public AudioClip zoomKlick;
+        [Tooltip("Atem-Schaden (HUD): Herzschlag je Tick. Leer: Platzhalter aus RioSynth.")]
+        public AudioClip herzschlag;
+        [Tooltip("Atem-Schaden (HUD): Keuchen. Leer: Platzhalter aus RioSynth.")]
+        public AudioClip keuchen;
 
         [Header("Testbereich")]
         public GameObject dummyModell;

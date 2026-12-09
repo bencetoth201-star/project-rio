@@ -31,8 +31,8 @@ namespace Rio.Kampf
     /// <summary>Wo ein Treffer sitzt.</summary>
     public enum RioZone { Koerper, Kopf, Glied }
 
-    /// <summary>Womit getroffen wurde.</summary>
-    public enum RioTrefferArt { Schuss, Nahkampf }
+    /// <summary>Womit getroffen wurde. Atem: Luft im Zielfernrohr zu lange angehalten.</summary>
+    public enum RioTrefferArt { Schuss, Nahkampf, Atem }
 
     /// <summary>Ein Treffer, so wie er beim Ziel ankommt.</summary>
     public struct RioTreffer
