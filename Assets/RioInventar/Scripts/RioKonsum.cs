@@ -3,30 +3,36 @@ using Rio.Handy;
 using Rio.Kampf;
 using Rio.Waffenrad;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Rio.Inventar
 {
+    /// <summary>Was RioKonsum abspielen kann (je ein Zustand auf der Ebene Konsum).</summary>
+    public enum RioAktion { Heal, Pillen, Chick, Zigarre, Aufheben, Ablegen, Reinlegen }
+
     /// <summary>
-    /// Heal und Droge mit Animation auf der Ebene "Konsum" (Oberkoerper-
+    /// Kurze Oberkoerper-Animationen auf der Ebene "Konsum" (Oberkoerper-
     /// Maske, Override, Gewicht 1; die Beine laufen weiter, man kann dabei
-    /// gehen). Zustaende Idle (leer, laesst die Ebenen darunter durch),
-    /// UseHeal und UseDrug: hinein per Trigger mit 0,15 s Uebergang, zurueck
-    /// per Exit Time mit 0,15 s. Gebaut von RioKonsumWerkzeug.
+    /// gehen): Heal, Drogen (Pillen, Chick, Zigarre) und die Bag-Aktionen
+    /// Aufheben, Ablegen, Reinlegen. Zustaende: Idle (leer, laesst die
+    /// Ebenen darunter durch) und je Aktion einer; hinein per Trigger mit
+    /// 0,15 s Uebergang, zurueck per Exit Time mit 0,15 s. Gebaut von
+    /// RioKonsumWerkzeug.
     ///
-    /// Ablauf: Waffe wegstecken (warten, bis sie weg ist) - Trigger setzen,
-    /// Ton - Event KonsumProp: Prop (Spritze, Pillendose) in der rechten
-    /// Hand einblenden - Event KonsumWirkung: im richtigen Moment (Nadel
-    /// drin, Pille geschluckt) wirkt es, erst dann ist das Item verbraucht -
-    /// Event KonsumEnde: Prop aus, Sperre los, Waffe wieder ziehen.
+    /// Ablauf beim Benutzen: Waffe wegstecken (warten, bis sie weg ist) -
+    /// Trigger, Ton - Event KonsumProp: Prop ueber den RioHalter in die
+    /// Hand - Event KonsumWirkung: im richtigen Moment (Nadel drin, Pille
+    /// geschluckt, Zug genommen) wirkt es, erst dann ist das Item verbraucht
+    /// - Event KonsumEnde: Prop aus, Sperre los, Waffe wieder ziehen.
+    /// Bag-Aktionen: ohne Wegstecken und ohne Prop; KonsumWirkung ist der
+    /// Moment des Greifens bzw. Loslassens.
     ///
     /// Waehrenddessen kein Schiessen, Zielen, Rad, Waffenwechsel
-    /// (RioKampfEingabe.Gesperrt) und kein erneutes Ausloesen (erst wieder,
-    /// wenn die Ebene ganz in Idle ist). Sprint, Treffer (jeder Schaden),
-    /// Tod und Handy brechen ab; vor der Wirkung bleibt das Item erhalten.
-    /// Events aus einem abgebrochenen Lauf zaehlen nicht (Phase und Clip
-    /// werden geprueft); fehlt ein Event, greift es nach Cliplaenge plus
-    /// sicherheit trotzdem.
+    /// (RioKampfEingabe.Gesperrt), keine Haltung, kein erneutes Ausloesen
+    /// (erst wieder, wenn die Ebene ganz in Idle ist). Beim Benutzen brechen
+    /// Sprint, Treffer (jeder Schaden), Tod und Handy ab; vor der Wirkung
+    /// bleibt das Item erhalten. Events aus einem abgebrochenen Lauf zaehlen
+    /// nicht (Phase und Clip werden geprueft); fehlt ein Event, greift es
+    /// nach der Event-Zeit plus sicherheit trotzdem.
     ///
     /// Sitzt am Animator der Spielfigur; die Schnellleiste haengt es an.
     /// Ohne Ebene im Controller wirkt alles sofort.
@@ -36,10 +42,13 @@ namespace Rio.Inventar
     {
         public static RioKonsum Spieler { get; private set; }
 
-        /// <summary>Laeuft gerade ein Konsum (beim Spieler), Wegstecken eingeschlossen?</summary>
+        /// <summary>Laeuft gerade etwas (beim Spieler), Wegstecken eingeschlossen?</summary>
         public static bool Aktiv => Spieler != null && Spieler._phase != Phase.Aus;
 
-        [Header("Abbruch (vor der Wirkung bleibt das Item erhalten)")]
+        /// <summary>Die laufende Aktion (nur gueltig, solange Aktiv).</summary>
+        public static RioAktion Laufend => Spieler != null ? Spieler._aktion : RioAktion.Heal;
+
+        [Header("Abbruch beim Benutzen (vor der Wirkung bleibt das Item erhalten)")]
         [Tooltip("Jeder Schaden bricht ab.")]
         public bool abbruchBeiTreffer = true;
         [Tooltip("Sprinten bricht ab.")]
@@ -49,7 +58,7 @@ namespace Rio.Inventar
         public float sprintAb = 3.8f;
 
         [Header("Ablauf")]
-        [Tooltip("Waffe vorher wegstecken und danach wieder ziehen.")]
+        [Tooltip("Waffe vor dem Benutzen wegstecken und danach wieder ziehen.")]
         public bool waffeWeg = true;
         [Tooltip("Hoechstens so lange aufs Wegstecken warten (Sekunden).")]
         public float wegsteckenMax = 1.2f;
@@ -61,38 +70,34 @@ namespace Rio.Inventar
         [Header("Ton")]
         [Range(0f, 1f)] public float lautstaerke = 0.8f;
 
-        [Header("Prop in der rechten Hand")]
-        [Tooltip("Handmitte im Hand-Knochen (Meter), gemessen am Mesh der Figur. Das Prop liegt laengs der Hand.")]
-        public Vector3 griff = new Vector3(0.075f, 0.147f, 0.015f);
-        [Tooltip("Sekunden zum Ein- und Ausblenden des Props.")]
-        public float propBlende = 0.12f;
-
         enum Phase { Aus, Wegstecken, Spielt }
 
-        static readonly int TrigHeal = Animator.StringToHash(RioKonsumNamen.TriggerHeal);
-        static readonly int TrigDrug = Animator.StringToHash(RioKonsumNamen.TriggerDroge);
         static readonly int ZustandIdle = Animator.StringToHash(RioKonsumNamen.Idle);
         static readonly int ParamTempo = Animator.StringToHash("Tempo");
 
         Animator _anim;
+        RioHalter _halter;
         Rio.Player.BlockCharacterController _figur;
         int _ebene = -1;
         bool _hatTempo;
         RioLeben _leben;
         Phase _phase;
-        RioGut _gut;
+        RioAktion _aktion;
+        GameObject _prop;
+        AudioClip _ton;
         Action _wirkung;
-        bool _gewirkt, _sperrt;
+        bool _gewirkt, _sperrt, _benutzen;
         float _phaseAb;
         RioWaffenInventar.Eintrag _waffe;
-        Transform _hand;
         AudioSource _quelle;
-        AudioClip _tonHeal, _tonDroge;
 
-        // Props: an den Hand-Knochen gehaengt, Groesse blendet ein und aus
-        GameObject _spritze, _doese, _prop;
-        Vector3 _propGroesse;
-        float _propAnteil, _propZiel;
+        // Je Aktion: Trigger, der tatsaechliche Clip im Controller und seine Event-Zeiten
+        readonly int[] _trigger = new int[RioKonsumNamen.Anzahl];
+        readonly string[] _clip = new string[RioKonsumNamen.Anzahl];
+        readonly float[] _wirkZeit = new float[RioKonsumNamen.Anzahl];
+        readonly float[] _endZeit = new float[RioKonsumNamen.Anzahl];
+        readonly bool[] _hatZustand = new bool[RioKonsumNamen.Anzahl];
+        readonly AudioClip[] _platzhalter = new AudioClip[RioKonsumNamen.Anzahl];
 
         /// <summary>An den Animator der Figur haengen (einmal).</summary>
         public static RioKonsum Anhaengen(Animator anim, RioLeben leben)
@@ -109,13 +114,14 @@ namespace Rio.Inventar
         {
             _anim = GetComponent<Animator>();
             if (_anim == null) return;
+            _halter = RioHalter.An(_anim, true);
             _ebene = _anim.GetLayerIndex(RioKonsumNamen.Ebene);
             foreach (var p in _anim.parameters)
                 if (p.nameHash == ParamTempo) _hatTempo = true;
-            if (_anim.isHuman) _hand = _anim.GetBoneTransform(HumanBodyBones.RightHand);
             _figur = GetComponentInParent<Rio.Player.BlockCharacterController>();
             // Die Ebene bleibt immer an: Idle ist leer und laesst durch
             if (_ebene >= 0) _anim.SetLayerWeight(_ebene, 1f);
+            ClipsLesen();
 
             _quelle = gameObject.AddComponent<AudioSource>();
             _quelle.playOnAwake = false;
@@ -126,14 +132,43 @@ namespace Rio.Inventar
             _quelle.dopplerLevel = 0f;
         }
 
+        /// <summary>
+        /// Welche Clips der Controller je Aktion spielt (eigener Platzhalter
+        /// oder ein eingezogener Mixamo-Clip) und wann deren Events kommen.
+        /// </summary>
+        void ClipsLesen()
+        {
+            var clips = _anim.runtimeAnimatorController != null ? _anim.runtimeAnimatorController.animationClips : null;
+            for (int i = 0; i < RioKonsumNamen.Anzahl; i++)
+            {
+                var a = RioKonsumNamen.Von((RioAktion)i);
+                _trigger[i] = Animator.StringToHash(a.trigger);
+                _clip[i] = a.clip;
+                _wirkZeit[i] = a.wirkung;
+                _endZeit[i] = a.ende;
+                foreach (var p in _anim.parameters)
+                    if (p.nameHash == _trigger[i]) _hatZustand[i] = true;
+                if (clips == null) continue;
+                foreach (var c in clips)
+                {
+                    if (c == null || (c.name != a.clip && c.name != a.mixamo)) continue;
+                    _clip[i] = c.name;
+                    foreach (var e in c.events)
+                    {
+                        if (e.functionName == "KonsumWirkung") _wirkZeit[i] = e.time;
+                        else if (e.functionName == "KonsumEnde") _endZeit[i] = e.time;
+                    }
+                    if (c.name == a.mixamo) break;   // Mixamo-Clip geht vor
+                }
+            }
+        }
+
         void Start()
         {
-            // Props vorab bauen, nicht erst im Animation Event
-            if (_hand != null)
-            {
-                Spritze();
-                Doese();
-            }
+            // Props vorab anlegen, nicht erst im Animation Event
+            var d = RioInventarDaten.Da;
+            foreach (var g in RioInventar.Gueter)
+                if (d.Von(g).prop != null) _halter?.Vorbereiten(d.Von(g).prop);
         }
 
         void LebenSetzen(RioLeben leben)
@@ -153,8 +188,6 @@ namespace Rio.Inventar
         {
             if (_leben != null) _leben.OnDamaged -= Beschaedigt;
             if (Spieler == this) Spieler = null;
-            if (_spritze != null) Destroy(_spritze);
-            if (_doese != null) Destroy(_doese);
         }
 
         bool HatEbene => _anim != null && _ebene >= 0 && _anim.isActiveAndEnabled;
@@ -162,23 +195,41 @@ namespace Rio.Inventar
         /// <summary>Die Ebene ist ganz in Idle (kein Clip blendet mehr aus).</summary>
         bool InIdle => !_anim.IsInTransition(_ebene) && _anim.GetCurrentAnimatorStateInfo(_ebene).shortNameHash == ZustandIdle;
 
+        /// <summary>Gerade frei fuer eine neue Aktion?</summary>
+        public bool Frei => _phase == Phase.Aus && (!HatEbene || InIdle);
+
         // ------------------------------------------------ Ablauf
 
         /// <summary>
-        /// Konsum starten; die Wirkung kommt im passenden Moment der
-        /// Animation. false, wenn gerade einer laeuft (oder noch ausblendet).
+        /// Heal oder Droge benutzen; die Wirkung kommt im passenden Moment
+        /// der Animation. false, wenn gerade etwas laeuft (oder noch ausblendet).
         /// </summary>
-        public bool Starten(RioGut gut, Action wirkung)
+        public bool Benutzen(RioGut gut, Action wirkung)
+        {
+            var aktion = gut == RioGut.Heal ? RioAktion.Heal : gut == RioGut.Chick ? RioAktion.Chick
+                       : gut == RioGut.Zigarre ? RioAktion.Zigarre : RioAktion.Pillen;
+            var ware = RioInventarDaten.Da.Von(gut);
+            return Starten(aktion, wirkung, true, ware.prop, ware.ton);
+        }
+
+        /// <summary>Bag-Aktion (Aufheben, Ablegen, Reinlegen): wirkung im Moment des Greifens.</summary>
+        public bool Aktion(RioAktion aktion, Action wirkung) => Starten(aktion, wirkung, false, null, null);
+
+        bool Starten(RioAktion aktion, Action wirkung, bool benutzen, GameObject prop, AudioClip ton)
         {
             if (_phase != Phase.Aus) return false;
-            if (!HatEbene)
+            if (!HatEbene || !_hatZustand[(int)aktion])
             {
                 wirkung?.Invoke();
                 return true;
             }
             if (!InIdle) return false;
+            if (benutzen && RioBagFenster.IstOffen) RioBagFenster.Schliessen();
 
-            _gut = gut;
+            _aktion = aktion;
+            _benutzen = benutzen;
+            _prop = prop;
+            _ton = ton != null ? ton : Platzhalter(aktion);
             _wirkung = wirkung;
             _gewirkt = false;
             _phase = Phase.Wegstecken;
@@ -188,7 +239,7 @@ namespace Rio.Inventar
 
             var inv = RioWaffenInventar.Spieler;
             _waffe = null;
-            if (waffeWeg && inv != null && inv.Aktuell != null && inv.Aktuell != inv.Faust)
+            if (benutzen && waffeWeg && inv != null && inv.Aktuell != null && inv.Aktuell != inv.Faust)
             {
                 _waffe = inv.Aktuell;
                 inv.Waehlen(inv.Faust);
@@ -210,13 +261,12 @@ namespace Rio.Inventar
         {
             _phase = Phase.Spielt;
             _phaseAb = Time.time;
-            _anim.ResetTrigger(TrigHeal);
-            _anim.ResetTrigger(TrigDrug);
-            _anim.SetTrigger(_gut == RioGut.Heal ? TrigHeal : TrigDrug);
-            var ton = _gut == RioGut.Heal ? TonHeal() : TonDroge();
-            if (ton != null)
+            for (int i = 0; i < _trigger.Length; i++)
+                if (_hatZustand[i]) _anim.ResetTrigger(_trigger[i]);
+            _anim.SetTrigger(_trigger[(int)_aktion]);
+            if (_ton != null)
             {
-                _quelle.clip = ton;
+                _quelle.clip = _ton;
                 _quelle.volume = lautstaerke;
                 _quelle.pitch = UnityEngine.Random.Range(0.97f, 1.03f);
                 _quelle.Play();
@@ -226,10 +276,10 @@ namespace Rio.Inventar
         /// <summary>Animation Event: Prop in die Hand (am Anfang des Clips).</summary>
         public void KonsumProp(AnimationEvent e)
         {
-            if (Gilt(e)) PropZeigen(_gut == RioGut.Heal ? Spritze() : Doese());
+            if (Gilt(e) && _prop != null) _halter?.Zeigen(_prop);
         }
 
-        /// <summary>Animation Event: jetzt wirkt es (Nadel drin, Pille geschluckt).</summary>
+        /// <summary>Animation Event: jetzt wirkt es (Nadel drin, geschluckt, Zug, gegriffen).</summary>
         public void KonsumWirkung(AnimationEvent e)
         {
             if (Gilt(e)) Wirken();
@@ -246,8 +296,7 @@ namespace Rio.Inventar
         {
             if (_phase != Phase.Spielt) return false;
             var clip = e.animatorClipInfo.clip;
-            string soll = _gut == RioGut.Heal ? RioKonsumNamen.ClipHeal : RioKonsumNamen.ClipDroge;
-            return clip == null || clip.name == soll;
+            return clip == null || clip.name == _clip[(int)_aktion];
         }
 
         void Wirken()
@@ -264,7 +313,7 @@ namespace Rio.Inventar
             if (_phase == Phase.Aus) return;
             if (!_gewirkt) Wirken();
             _phase = Phase.Aus;
-            PropZeigen(null);
+            _halter?.Ausblenden();
             Freigeben();
         }
 
@@ -278,14 +327,14 @@ namespace Rio.Inventar
             _wirkung = null;
             if (HatEbene)
             {
-                _anim.ResetTrigger(TrigHeal);
-                _anim.ResetTrigger(TrigDrug);
+                for (int i = 0; i < _trigger.Length; i++)
+                    if (_hatZustand[i]) _anim.ResetTrigger(_trigger[i]);
                 if (spielt) _anim.CrossFadeInFixedTime(ZustandIdle, blende, _ebene);
             }
             if (_quelle != null && _quelle.isPlaying) _quelle.Stop();
-            PropZeigen(null);
+            _halter?.Ausblenden();
             Freigeben();
-            if (vorher && !string.IsNullOrEmpty(meldung)) RioInventar.Melden(meldung);
+            if (vorher && !string.IsNullOrEmpty(meldung)) RioInventar.Warnen(meldung);
         }
 
         void Freigeben()
@@ -302,7 +351,7 @@ namespace Rio.Inventar
 
         void Beschaedigt(RioTreffer t)
         {
-            if (_phase != Phase.Aus && abbruchBeiTreffer) Abbrechen("Abgebrochen – Treffer");
+            if (_phase != Phase.Aus && _benutzen && abbruchBeiTreffer) Abbrechen("Abgebrochen – Treffer");
         }
 
         void Update()
@@ -311,7 +360,7 @@ namespace Rio.Inventar
 
             if (_leben != null && !_leben.Lebt) { Abbrechen(null); return; }
             if (RioHandy.IstOffen) { Abbrechen(null); return; }
-            if (abbruchBeiSprint && Sprintet())
+            if (_benutzen && abbruchBeiSprint && Sprintet())
             {
                 Abbrechen("Abgebrochen – Sprint");
                 return;
@@ -326,9 +375,9 @@ namespace Rio.Inventar
             }
 
             // Event verpasst (Animator gedrosselt o. ae.): trotzdem wirken und enden
-            bool heal = _gut == RioGut.Heal;
-            if (!_gewirkt && t > (heal ? RioKonsumNamen.HealWirkung : RioKonsumNamen.DrogeWirkung) + sicherheit) Wirken();
-            if (t > (heal ? RioKonsumNamen.HealEnde : RioKonsumNamen.DrogeEnde) + sicherheit) Beenden();
+            int i = (int)_aktion;
+            if (!_gewirkt && t > _wirkZeit[i] + sicherheit) Wirken();
+            if (t > _endZeit[i] + sicherheit) Beenden();
         }
 
         /// <summary>
@@ -341,121 +390,11 @@ namespace Rio.Inventar
             return _hatTempo && _anim.GetFloat(ParamTempo) > sprintAb;
         }
 
-        void LateUpdate()
+        AudioClip Platzhalter(RioAktion a)
         {
-            // Prop ein- und ausblenden (Groesse)
-            if (_prop == null) return;
-            _propAnteil = Mathf.MoveTowards(_propAnteil, _propZiel, Time.deltaTime / Mathf.Max(0.01f, propBlende));
-            float s = Mathf.SmoothStep(0f, 1f, _propAnteil);
-            _prop.transform.localScale = _propGroesse * s;
-            if (_propAnteil <= 0f && _propZiel <= 0f)
-            {
-                _prop.SetActive(false);
-                _prop = null;
-            }
-        }
-
-        // ------------------------------------------------ Props
-
-        void PropZeigen(GameObject p)
-        {
-            if (p == null)
-            {
-                _propZiel = 0f;
-                return;
-            }
-            if (_prop != null && _prop != p) _prop.SetActive(false);
-            if (_prop != p) _propAnteil = 0f;
-            _prop = p;
-            _propZiel = 1f;
-            _propGroesse = p == _spritze ? _spritzeGroesse : _doeseGroesse;
-            _prop.transform.localScale = _propGroesse * 0.001f;
-            _prop.SetActive(true);
-        }
-
-        Vector3 _spritzeGroesse, _doeseGroesse;
-
-        /// <summary>Spritze laengs der Hand: Kolben in der Faust, Nadel vorne hinaus.</summary>
-        GameObject Spritze()
-        {
-            if (_spritze != null) return _spritze;
-            var weiss = new Color(0.92f, 0.93f, 0.92f);
-            _spritze = PropBauen("Prop_Spritze", out _spritzeGroesse,
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.0975f, 0f), new Vector3(0.034f, 0.0225f, 0.034f), weiss, 0.6f),
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.1475f, 0f), new Vector3(0.034f, 0.0275f, 0.034f), new Color(0.43f, 0.70f, 0.37f), 0.7f),
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.178f, 0f), new Vector3(0.016f, 0.004f, 0.016f), new Color(0.35f, 0.24f, 0.17f), 0.3f),
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.196f, 0f), new Vector3(0.005f, 0.014f, 0.005f), new Color(0.78f, 0.8f, 0.83f), 0.9f));
-            return _spritze;
-        }
-
-        /// <summary>Braune Pillendose mit weissem Deckel und Etikett.</summary>
-        GameObject Doese()
-        {
-            if (_doese != null) return _doese;
-            _doese = PropBauen("Prop_Pillendose", out _doeseGroesse,
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.11f, 0f), new Vector3(0.048f, 0.04f, 0.048f), new Color(0.55f, 0.32f, 0.12f), 0.65f),
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.105f, 0f), new Vector3(0.0486f, 0.018f, 0.0486f), new Color(0.86f, 0.8f, 0.68f), 0.2f),
-                (PrimitiveType.Cylinder, new Vector3(0f, 0.157f, 0f), new Vector3(0.052f, 0.008f, 0.052f), new Color(0.95f, 0.95f, 0.93f), 0.4f));
-            return _doese;
-        }
-
-        /// <summary>
-        /// Prop aus einfachen Teilen (y laengs der Hand, Ursprung in der
-        /// Handmitte), an den Hand-Knochen gehaengt.
-        /// </summary>
-        GameObject PropBauen(string name, out Vector3 groesse,
-                             params (PrimitiveType art, Vector3 pos, Vector3 skala, Color farbe, float glanz)[] teile)
-        {
-            var go = new GameObject(name);
-            foreach (var t in teile)
-            {
-                var g = GameObject.CreatePrimitive(t.art);
-                // Kein Collider (sonst stoesst die Figur an ihr eigenes Prop);
-                // Destroy statt DestroyImmediate, das geht auch im Event
-                var c = g.GetComponent<Collider>();
-                if (c != null)
-                {
-                    c.enabled = false;
-                    Destroy(c);
-                }
-                g.transform.SetParent(go.transform, false);
-                g.transform.localPosition = t.pos;
-                g.transform.localScale = t.skala;
-                var r = g.GetComponent<Renderer>();
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                var mpb = new MaterialPropertyBlock();
-                mpb.SetColor("_BaseColor", t.farbe);
-                mpb.SetColor("_Color", t.farbe);
-                mpb.SetFloat("_Smoothness", t.glanz);
-                r.SetPropertyBlock(mpb);
-            }
-            if (_hand != null)
-            {
-                go.transform.SetPositionAndRotation(_hand.position + _hand.rotation * griff,
-                                                    _hand.rotation * Quaternion.FromToRotation(Vector3.up, griff.normalized));
-                go.transform.SetParent(_hand, true);
-            }
-            groesse = go.transform.localScale;
-            go.SetActive(false);
-            return go;
-        }
-
-        // ------------------------------------------------ Toene
-
-        AudioClip TonHeal()
-        {
-            var d = RioInventarDaten.Da;
-            if (d.tonHeal != null) return d.tonHeal;
-            if (_tonHeal == null) _tonHeal = RioKonsumToene.Heal();
-            return _tonHeal;
-        }
-
-        AudioClip TonDroge()
-        {
-            var d = RioInventarDaten.Da;
-            if (d.tonDroge != null) return d.tonDroge;
-            if (_tonDroge == null) _tonDroge = RioKonsumToene.Droge();
-            return _tonDroge;
+            int i = (int)a;
+            if (_platzhalter[i] == null) _platzhalter[i] = RioKonsumToene.Fuer(a);
+            return _platzhalter[i];
         }
     }
 
@@ -463,28 +402,63 @@ namespace Rio.Inventar
     public static class RioKonsumNamen
     {
         public const string Ebene = "Konsum";
-        public const string Idle = "Idle", ZustandHeal = "UseHeal", ZustandDroge = "UseDrug";
-        public const string TriggerHeal = "UseHeal", TriggerDroge = "UseDrug";
-        public const string ClipHeal = "Konsum_Heal", ClipDroge = "Konsum_Droge";
+        public const string Idle = "Idle";
 
-        /// <summary>Heal: Spritze in den linken Oberarm.</summary>
-        public const float HealLaenge = 1.65f, HealProp = 0.06f, HealWirkung = 0.8f, HealEnde = 1.36f;
-
-        /// <summary>Droge: Pillendose an den Mund, Kopf zurueck, schlucken.</summary>
-        public const float DrogeLaenge = 1.5f, DrogeProp = 0.06f, DrogeWirkung = 0.92f, DrogeEnde = 1.22f;
-
-        /// <summary>Uebergaenge Idle &lt;-&gt; Use (Sekunden).</summary>
+        /// <summary>Uebergaenge Idle &lt;-&gt; Aktion (Sekunden).</summary>
         public const float Uebergang = 0.15f;
+
+        /// <summary>Ein Zustand der Ebene: Name, Trigger, Clip und Event-Zeiten des Platzhalters.</summary>
+        public struct Ablauf
+        {
+            public string zustand, trigger, clip;
+            /// <summary>Clipname eines eingezogenen Mixamo-Clips (Dateiname in RioFigur/Animationen/Mixamo), sonst null.</summary>
+            public string mixamo;
+            public float laenge, prop, wirkung, ende;
+        }
+
+        public const int Anzahl = 7;
+
+        static readonly Ablauf[] Ablaeufe =
+        {
+            // Heal: Spritze in den linken Oberarm
+            new Ablauf { zustand = "UseHeal", trigger = "UseHeal", clip = "Konsum_Heal", laenge = 1.65f, prop = 0.06f, wirkung = 0.8f, ende = 1.36f },
+            // Pillen: Dose an den Mund, Kopf zurueck, schlucken
+            new Ablauf { zustand = "UseDrug", trigger = "UseDrug", clip = "Konsum_Droge", laenge = 1.5f, prop = 0.06f, wirkung = 0.92f, ende = 1.22f },
+            // Chick: an den Mund, Zug, ausatmen
+            new Ablauf { zustand = "UseChick", trigger = "UseChick", clip = "Konsum_Chick", mixamo = "Chick", laenge = 2.2f, prop = 0.06f, wirkung = 1.05f, ende = 1.9f },
+            // Zigarre: an den Mund, langer Zug, ausatmen
+            new Ablauf { zustand = "UseZigarre", trigger = "UseZigarre", clip = "Konsum_Zigarre", mixamo = "Zigarre", laenge = 2.6f, prop = 0.06f, wirkung = 1.3f, ende = 2.3f },
+            // Bag aufheben: buecken, greifen, hoch (0,6 s)
+            new Ablauf { zustand = "Aufheben", trigger = "Aufheben", clip = "Aktion_Aufheben", laenge = 0.6f, prop = 0.02f, wirkung = 0.3f, ende = 0.43f },
+            // Bag ablegen: buecken, loslassen, hoch (0,6 s)
+            new Ablauf { zustand = "Ablegen", trigger = "Ablegen", clip = "Aktion_Ablegen", laenge = 0.6f, prop = 0.02f, wirkung = 0.32f, ende = 0.43f },
+            // Waffe in die Bag: Arm nach unten vorn, loslassen
+            new Ablauf { zustand = "Reinlegen", trigger = "Reinlegen", clip = "Aktion_Reinlegen", laenge = 0.55f, prop = 0.02f, wirkung = 0.27f, ende = 0.38f },
+        };
+
+        public static Ablauf Von(RioAktion a) => Ablaeufe[(int)a];
     }
 
     /// <summary>
     /// Platzhalter-Toene im Takt der Clips (zur Laufzeit gerechnet,
-    /// RioSynth). Heal: Kappe ab, Nadel, Klick und Zischen des Injektors.
-    /// Droge: Deckel, Pillen klappern, Schlucken.
+    /// RioSynth). Eigene Aufnahmen gehen je Gut in RioInventarDaten (ton).
     /// </summary>
     public static class RioKonsumToene
     {
-        public static AudioClip Heal()
+        public static AudioClip Fuer(RioAktion a)
+        {
+            switch (a)
+            {
+                case RioAktion.Heal: return Heal();
+                case RioAktion.Pillen: return Droge();
+                case RioAktion.Chick: return Rauchen("RioKonsumChick", 0.42f, 1.0f, 0.55f, 1.5f);
+                case RioAktion.Zigarre: return Rauchen("RioKonsumZigarre", 0.5f, 1.2f, 0.85f, 1.9f);
+                case RioAktion.Reinlegen: return Stoff("RioAktionReinlegen", 0.55f, 0.24f, true);
+                default: return Stoff("RioAktion" + a, 0.6f, 0.3f, false);
+            }
+        }
+
+        static AudioClip Heal()
         {
             var zisch = new RioSynth.Band(21, 0.35f, 0.92f);
             return RioSynth.Machen("RioKonsumHeal", 1.3f, t =>
@@ -499,7 +473,7 @@ namespace Rio.Inventar
             });
         }
 
-        public static AudioClip Droge()
+        static AudioClip Droge()
         {
             var z = new System.Random(5);
             var klapper = new float[7];
@@ -512,6 +486,45 @@ namespace Rio.Inventar
                     a += RioSynth.Klick(t, klapper[i], 2600f + i * 230f, 0.004f) * (0.35f + 0.08f * (i % 3));
                 a += Schluck(t, 0.88f, 1f) + Schluck(t, 1.02f, 0.55f);
                 a += luft.Naechster() * RioSynth.Glocke(t, 0.9f, 0.05f) * 0.12f;
+                return a;
+            });
+        }
+
+        /// <summary>Feuerzeug (Reibrad, Flamme), Zug (Knistern, Einatmen), Ausatmen.</summary>
+        static AudioClip Rauchen(string name, float feuer, float zugAb, float zugLang, float ausAb)
+        {
+            var flamme = new RioSynth.Band(31, 0.02f, 0.12f);
+            var knister = new System.Random(17);
+            var atem = new RioSynth.Band(37, 0.05f, 0.35f);
+            var aus = new RioSynth.Band(41, 0.03f, 0.22f);
+            return RioSynth.Machen(name, ausAb + 0.9f, t =>
+            {
+                // Reibrad: drei schnelle Klicks, dann kurz die Flamme
+                float a = RioSynth.Klick(t, feuer - 0.12f, 3400f, 0.003f) * 0.35f
+                        + RioSynth.Klick(t, feuer - 0.08f, 3900f, 0.003f) * 0.3f
+                        + RioSynth.Klick(t, feuer - 0.04f, 3600f, 0.003f) * 0.3f;
+                a += flamme.Naechster() * RioSynth.Glocke(t, feuer + 0.12f, 0.12f) * 0.22f;
+                // Zug: leises Einatmen mit Glut-Knistern
+                float zug = t < zugAb || t > zugAb + zugLang ? 0f : Mathf.Sin(Mathf.PI * (t - zugAb) / zugLang);
+                a += atem.Naechster() * zug * 0.16f;
+                if (zug > 0.2f && knister.NextDouble() < 0.0016) a += 0.25f;
+                // Ausatmen: weiches Rauschen
+                float raus = t < ausAb ? 0f : RioSynth.Huelle(t - ausAb, 0.08f, 0.35f);
+                a += aus.Naechster() * raus * 0.3f;
+                return a;
+            });
+        }
+
+        /// <summary>Stoff rascheln, dumpfes Absetzen; mit Reissverschluss (Reinlegen).</summary>
+        static AudioClip Stoff(string name, float laenge, float moment, bool zipper)
+        {
+            var rascheln = new RioSynth.Band(53, 0.15f, 0.6f);
+            var z = new System.Random(59);
+            return RioSynth.Machen(name, laenge + 0.2f, t =>
+            {
+                float a = rascheln.Naechster() * RioSynth.Glocke(t, moment - 0.05f, 0.12f) * 0.28f;
+                a += RioSynth.Klick(t, moment, 140f, 0.04f) * 0.55f;
+                if (zipper && t > moment - 0.2f && t < moment - 0.02f && z.NextDouble() < 0.02) a += 0.18f;
                 return a;
             });
         }

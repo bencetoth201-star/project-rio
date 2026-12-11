@@ -56,19 +56,20 @@ namespace Rio.Inventar
         /// <summary>Alle Bricks des Spielers hierher.</summary>
         public int Einlagern()
         {
-            int n = RioInventar.Weg(RioGut.Brick, RioInventar.Bricks);
+            // Abgeben meldet die Menge (Hinweis unten), hier nur der Fehlfall
+            int n = RioInventar.Abgeben(RioGut.Brick, RioInventar.Bricks);
             bricks += n;
-            RioInventar.Melden(n > 0 ? n + " Brick(s) eingelagert (" + anzeigeName + ": " + bricks + ")" : "Keine Bricks dabei");
+            if (n == 0) RioInventar.Warnen("Keine Bricks dabei");
             return n;
         }
 
         /// <summary>Bricks zum Spieler, so viele ins Limit passen.</summary>
         public int Auslagern()
         {
-            int n = RioInventar.Dazu(RioGut.Brick, bricks);
+            // Aufnehmen meldet die Menge (Hinweis unten), hier nur der Fehlfall
+            int n = RioInventar.Aufnehmen(RioGut.Brick, bricks);
             bricks -= n;
-            RioInventar.Melden(n > 0 ? n + " Brick(s) geholt (" + anzeigeName + ": " + bricks + ")"
-                                     : bricks > 0 ? "Kein Platz für Bricks" : "Lager ist leer");
+            if (n == 0) RioInventar.Warnen(bricks > 0 ? "Kein Platz für Bricks" : "Lager ist leer");
             return n;
         }
     }

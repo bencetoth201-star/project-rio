@@ -164,8 +164,7 @@ namespace Rio.Figur
 
             if (Haelt)
             {
-                // Packung aus der Schnellleiste: kurz mehr Ausdauer, der Atem haelt laenger
-                Luft -= dt / Mathf.Max(0.1f, (d != null ? d.atemDauer : 3f) * Rio.Inventar.RioInventar.AusdauerFaktor);
+                Luft -= dt / Mathf.Max(0.1f, d != null ? d.atemDauer : 3f);
                 if (!will) Ausatmen(d);
                 else if (Luft <= 0f)
                 {
@@ -243,7 +242,8 @@ namespace Rio.Figur
             if (Aktiv)
             {
                 var h = RioFigurHaltung.Spieler;
-                ziel = d.wackeln * (h != null ? h.Wackeln : 1f) * _ruhe;
+                // Droge (Pillen, Chick, Zigarre): ruhige Hand, das Wackeln sinkt
+                ziel = d.wackeln * (h != null ? h.Wackeln : 1f) * _ruhe * Rio.Inventar.RioInventar.RuhigeHand;
             }
             // Ins Fernrohr hinein blendet das Wackeln ein, statt zu springen
             _anteil = Mathf.MoveTowards(_anteil, ziel, Time.deltaTime * Mathf.Max(0.5f, ziel) * 3f);

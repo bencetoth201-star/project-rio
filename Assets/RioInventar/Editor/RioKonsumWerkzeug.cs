@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Rio.Inventar
 {
     /// <summary>
-    /// Baut die zwei Konsum-Clips und die Ebene "Konsum" im Figur-Controller.
+    /// Baut die Konsum-Clips und die Ebene "Konsum" im Figur-Controller:
+    /// Heal, Pillen, Chick, Zigarre, Bag aufheben, ablegen, Waffe reinlegen.
     ///
     /// Heal (1,65 s): linker Arm abgespreizt, Kopf schaut hin, die rechte
     /// Hand setzt die Spritze mit hohem Ellbogen oben am linken Oberarm
@@ -20,16 +21,21 @@ namespace Rio.Inventar
     ///
     /// Die Clips sind Humanoid-Muskelkurven auf der Grundhaltung aus
     /// "Stehen" (figur.fbx). Die Haltungen sind an der Figur gerechnet
-    /// (Hand-, Kopf- und Oberarm-Mesh vermessen; Nadelspitze an die
-    /// Oberarm-Oberflaeche, Dosenoeffnung an den Mund) und hier als Zahlen
-    /// eingetragen. Animation Events (RioKonsum): KonsumProp am Anfang,
+    /// (Hand-, Kopf- und Oberarm-Mesh vermessen - ohne die Waffen-Meshes,
+    /// die auch an der Hand haengen; Nadelspitze an die Oberarm-Oberflaeche,
+    /// Dosenoeffnung bzw. Filter an den Mund) und hier als Zahlen
+    /// eingetragen. Sie passen zu den Props aus RioPropWerkzeug. Animation Events (RioKonsum): KonsumProp am Anfang,
     /// KonsumWirkung im richtigen Moment, KonsumEnde vor dem Ausblenden.
     ///
     /// Ebene: Oberkoerper-Maske (Rumpf, Kopf, Arme; die Beine laufen
-    /// weiter), Override, Gewicht 1. Zustaende Idle (leer, Standard),
-    /// UseHeal, UseDrug. Idle -&gt; Use per Trigger ohne Exit Time, 0,15 s;
-    /// Use -&gt; Idle per Exit Time, 0,15 s vor Clipende. Kein AnyState, also
-    /// kein Neustart aus sich selbst.
+    /// weiter), Override, Gewicht 1. Zustaende Idle (leer, Standard) und je
+    /// Aktion einer (RioKonsumNamen). Idle -&gt; Aktion per Trigger ohne Exit
+    /// Time, 0,15 s; zurueck per Exit Time, 0,15 s vor Clipende. Kein
+    /// AnyState, also kein Neustart aus sich selbst.
+    ///
+    /// Chick und Zigarre: liegt RioFigur/Animationen/Mixamo/Chick.fbx bzw.
+    /// Zigarre.fbx im Projekt, nimmt der Zustand diesen Clip (Events werden
+    /// eingetragen), sonst einen Platzhalter (Hand an den Mund, Zug, ausatmen).
     ///
     /// Menue Tools/Rio/Konsum-Animationen bauen; RioFigurController.Bauen
     /// ruft EbeneEinbauen ebenfalls auf, damit die Ebene einen Neubau
@@ -50,10 +56,11 @@ namespace Rio.Inventar
             { "Spine Twist Left-Right", -0.12f }, { "Neck Nod Down-Up", -0.1f }, { "Neck Turn Left-Right", -0.22f },
             { "Head Nod Down-Up", -0.293f }, { "Head Tilt Left-Right", -0.12f }, { "Head Turn Left-Right", -0.5f },
             { "Left Arm Down-Up", -0.08f }, { "Left Arm Front-Back", 0.22f }, { "Left Arm Twist In-Out", 0.1f },
-            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f }, { "Right Shoulder Down-Up", 0.177f },
-            { "Right Shoulder Front-Back", -0.442f }, { "Right Arm Down-Up", 0.048f }, { "Right Arm Front-Back", -0.501f },
-            { "Right Arm Twist In-Out", -0.03f }, { "Right Forearm Stretch", 0.074f }, { "Right Forearm Twist In-Out", -0.013f },
-            { "Right Hand Down-Up", -0.675f }, { "Right Hand In-Out", -0.774f },
+            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f },
+            { "Right Shoulder Down-Up", 0.087f }, { "Right Shoulder Front-Back", -0.479f },
+            { "Right Arm Down-Up", -0.228f }, { "Right Arm Front-Back", -0.613f }, { "Right Arm Twist In-Out", 0.021f },
+            { "Right Forearm Stretch", 0.198f }, { "Right Forearm Twist In-Out", 0.223f },
+            { "Right Hand Down-Up", -0.876f }, { "Right Hand In-Out", -0.486f },
         };
 
         // Nadel an der Haut
@@ -62,10 +69,11 @@ namespace Rio.Inventar
             { "Spine Twist Left-Right", -0.12f }, { "Neck Nod Down-Up", -0.1f }, { "Neck Turn Left-Right", -0.22f },
             { "Head Nod Down-Up", -0.293f }, { "Head Tilt Left-Right", -0.12f }, { "Head Turn Left-Right", -0.5f },
             { "Left Arm Down-Up", -0.08f }, { "Left Arm Front-Back", 0.22f }, { "Left Arm Twist In-Out", 0.1f },
-            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f }, { "Right Shoulder Down-Up", 0.126f },
-            { "Right Shoulder Front-Back", -0.516f }, { "Right Arm Down-Up", -0.027f }, { "Right Arm Front-Back", -0.501f },
-            { "Right Arm Twist In-Out", -0.03f }, { "Right Forearm Stretch", 0.074f }, { "Right Forearm Twist In-Out", -0.013f },
-            { "Right Hand Down-Up", -0.85f }, { "Right Hand In-Out", -0.812f },
+            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f }, { "Right Shoulder Down-Up", 0.1f },
+            { "Right Shoulder Front-Back", -0.491f }, { "Right Arm Down-Up", -0.203f },
+            { "Right Arm Front-Back", -0.613f }, { "Right Arm Twist In-Out", -0.067f },
+            { "Right Forearm Stretch", 0.161f }, { "Right Forearm Twist In-Out", 0.274f },
+            { "Right Hand Down-Up", -0.888f }, { "Right Hand In-Out", -0.623f },
         };
 
         // Nadel 1,8 cm drin, Kolben gedrueckt
@@ -74,10 +82,11 @@ namespace Rio.Inventar
             { "Spine Twist Left-Right", -0.12f }, { "Neck Nod Down-Up", -0.1f }, { "Neck Turn Left-Right", -0.22f },
             { "Head Nod Down-Up", -0.293f }, { "Head Tilt Left-Right", -0.12f }, { "Head Turn Left-Right", -0.5f },
             { "Left Arm Down-Up", -0.08f }, { "Left Arm Front-Back", 0.22f }, { "Left Arm Twist In-Out", 0.1f },
-            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f }, { "Right Shoulder Down-Up", 0.149f },
-            { "Right Shoulder Front-Back", -0.457f }, { "Right Arm Down-Up", 0.009f }, { "Right Arm Front-Back", -0.537f },
-            { "Right Arm Twist In-Out", -0.042f }, { "Right Forearm Stretch", 0.074f }, { "Right Forearm Twist In-Out", 0.011f },
-            { "Right Hand Down-Up", -0.863f }, { "Right Hand In-Out", -0.825f },
+            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f },
+            { "Right Shoulder Down-Up", 0.086f }, { "Right Shoulder Front-Back", -0.442f },
+            { "Right Arm Down-Up", -0.19f }, { "Right Arm Front-Back", -0.613f }, { "Right Arm Twist In-Out", -0.091f },
+            { "Right Forearm Stretch", 0.111f }, { "Right Forearm Twist In-Out", 0.298f },
+            { "Right Hand Down-Up", -0.876f }, { "Right Hand In-Out", -0.561f },
         };
 
         // Heraus, Hand zurueck und etwas tiefer
@@ -86,37 +95,87 @@ namespace Rio.Inventar
             { "Spine Twist Left-Right", -0.12f }, { "Neck Nod Down-Up", -0.1f }, { "Neck Turn Left-Right", -0.22f },
             { "Head Nod Down-Up", -0.293f }, { "Head Tilt Left-Right", -0.12f }, { "Head Turn Left-Right", -0.5f },
             { "Left Arm Down-Up", -0.08f }, { "Left Arm Front-Back", 0.22f }, { "Left Arm Twist In-Out", 0.1f },
-            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f }, { "Right Shoulder Down-Up", 0.078f },
-            { "Right Shoulder Front-Back", -0.282f }, { "Right Arm Down-Up", -0.048f }, { "Right Arm Front-Back", -0.501f },
-            { "Right Arm Twist In-Out", -0.055f }, { "Right Forearm Stretch", 0.098f }, { "Right Hand Down-Up", -0.711f },
-            { "Right Hand In-Out", -0.524f },
+            { "Left Forearm Stretch", 0.05f }, { "Left Forearm Twist In-Out", 0.1f },
+            { "Right Shoulder Down-Up", 0.062f }, { "Right Shoulder Front-Back", -0.294f },
+            { "Right Arm Down-Up", -0.377f }, { "Right Arm Front-Back", -0.613f }, { "Right Arm Twist In-Out", -0.003f },
+            { "Right Forearm Stretch", 0.273f }, { "Right Forearm Twist In-Out", 0.273f },
+            { "Right Hand Down-Up", -0.852f }, { "Right Hand In-Out", -0.181f },
         };
 
         // Droge: Dose vor der Brust, Blick runter
         static readonly Dictionary<string, float> DrogeHeben = new Dictionary<string, float>
         {
-            { "Neck Nod Down-Up", -0.1f }, { "Head Nod Down-Up", -0.243f }, { "Right Shoulder Front-Back", 0.359f },
-            { "Right Arm Front-Back", 0.069f }, { "Right Arm Twist In-Out", -0.15f }, { "Right Forearm Stretch", 0.189f },
-            { "Right Forearm Twist In-Out", -0.453f }, { "Right Hand Down-Up", 0.776f }, { "Right Hand In-Out", -0.752f },
+            { "Neck Nod Down-Up", -0.1f }, { "Head Nod Down-Up", -0.243f }, { "Right Shoulder Down-Up", -0.053f },
+            { "Right Shoulder Front-Back", 0.239f }, { "Right Arm Down-Up", -0.814f },
+            { "Right Arm Front-Back", 0.045f }, { "Right Arm Twist In-Out", 0.059f },
+            { "Right Forearm Stretch", 0.115f }, { "Right Forearm Twist In-Out", 0.574f },
+            { "Right Hand Down-Up", -0.802f }, { "Right Hand In-Out", -0.59f },
         };
 
         // Dosenoeffnung am Mund, Ellbogen nach aussen
         static readonly Dictionary<string, float> DrogeMund = new Dictionary<string, float>
         {
-            { "Head Nod Down-Up", 0.057f }, { "Right Shoulder Down-Up", 0.084f }, { "Right Shoulder Front-Back", -0.191f },
-            { "Right Arm Down-Up", -0.154f }, { "Right Arm Front-Back", -0.131f }, { "Right Arm Twist In-Out", -0.038f },
-            { "Right Forearm Stretch", -0.211f }, { "Right Forearm Twist In-Out", -0.453f }, { "Right Hand Down-Up", 0.751f },
-            { "Right Hand In-Out", -0.639f },
+            { "Head Nod Down-Up", 0.057f }, { "Right Shoulder Down-Up", 0.075f },
+            { "Right Shoulder Front-Back", -0.313f }, { "Right Arm Down-Up", -0.064f },
+            { "Right Arm Front-Back", -0.155f }, { "Right Arm Twist In-Out", 0.136f },
+            { "Right Forearm Stretch", -0.297f }, { "Right Forearm Twist In-Out", 0.697f },
+            { "Right Hand Down-Up", -0.726f }, { "Right Hand In-Out", -0.491f },
         };
 
         // Kopf weit in den Nacken, Ellbogen aussen und hoch (von hinten gut zu sehen)
         static readonly Dictionary<string, float> DrogeSchlucken = new Dictionary<string, float>
         {
             { "Spine Front-Back", -0.106f }, { "Chest Front-Back", -0.1f }, { "Neck Nod Down-Up", 0.32f },
-            { "Head Nod Down-Up", 0.607f }, { "Right Shoulder Down-Up", 0.097f }, { "Right Shoulder Front-Back", -0.431f },
-            { "Right Arm Down-Up", 0.222f }, { "Right Arm Front-Back", -0.131f }, { "Right Arm Twist In-Out", 0.126f },
-            { "Right Forearm Stretch", -0.334f }, { "Right Forearm Twist In-Out", -0.33f }, { "Right Hand Down-Up", 0.653f },
-            { "Right Hand In-Out", -0.526f },
+            { "Head Nod Down-Up", 0.607f }, { "Right Shoulder Down-Up", 0.083f },
+            { "Right Shoulder Front-Back", -0.341f }, { "Right Arm Down-Up", 0.214f },
+            { "Right Arm Front-Back", -0.155f }, { "Right Arm Twist In-Out", 0.239f },
+            { "Right Forearm Stretch", -0.519f }, { "Right Forearm Twist In-Out", 0.721f },
+            { "Right Hand Down-Up", -0.392f }, { "Right Hand In-Out", -0.617f },
+        };
+
+        // Rauchen (Stengel quer zwischen Zeige- und Mittelfinger): Filter an
+        // den Lippen, Hand vor dem Mund, Ellbogen tief
+        static readonly Dictionary<string, float> RauchZug = new Dictionary<string, float>
+        {
+            { "Head Nod Down-Up", 0.037f }, { "Right Shoulder Down-Up", 0.089f },
+            { "Right Shoulder Front-Back", -0.025f }, { "Right Arm Down-Up", -0.09f },
+            { "Right Arm Front-Back", -0.415f }, { "Right Arm Twist In-Out", 0.045f },
+            { "Right Forearm Stretch", -0.525f }, { "Right Forearm Twist In-Out", 0.837f },
+            { "Right Hand Down-Up", -0.038f }, { "Right Hand In-Out", -0.287f },
+        };
+
+        // Hand vor der Brust, Stengel waagrecht (anzuenden, halten)
+        static readonly Dictionary<string, float> RauchHalten = new Dictionary<string, float>
+        {
+            { "Head Nod Down-Up", 0.037f }, { "Right Shoulder Front-Back", 0.105f }, { "Right Arm Down-Up", -0.639f },
+            { "Right Arm Front-Back", 0.058f }, { "Right Arm Twist In-Out", 0.157f },
+            { "Right Forearm Stretch", -0.511f }, { "Right Forearm Twist In-Out", 0.063f },
+            { "Right Hand Down-Up", 0.137f }, { "Right Hand In-Out", -0.629f },
+        };
+
+        // Ausatmen: wie halten, Kopf hoch
+        static Dictionary<string, float> RauchAus => new Dictionary<string, float>(RauchHalten)
+        {
+            ["Neck Nod Down-Up"] = 0.12f,
+            ["Head Nod Down-Up"] = 0.32f,
+        };
+
+        // Buecken: Rumpf weit vor, rechter Arm greift nach unten vorn
+        static readonly Dictionary<string, float> Buecken = new Dictionary<string, float>
+        {
+            { "Spine Front-Back", 1f }, { "Chest Front-Back", 0.6f }, { "UpperChest Front-Back", 0.4f },
+            { "Neck Nod Down-Up", -0.25f }, { "Head Nod Down-Up", -0.3f },
+            { "Right Shoulder Down-Up", -0.15f }, { "Right Arm Down-Up", -0.45f }, { "Right Arm Front-Back", 0.6f },
+            { "Right Forearm Stretch", 0.9f }, { "Right Hand Down-Up", 0.1f },
+            { "Left Arm Down-Up", -0.5f }, { "Left Arm Front-Back", 0.35f }, { "Left Forearm Stretch", 0.7f },
+        };
+
+        // Halb gebueckt: Waffe vorn unten in die Bag legen
+        static readonly Dictionary<string, float> Reinlegen = new Dictionary<string, float>
+        {
+            { "Spine Front-Back", 0.55f }, { "Chest Front-Back", 0.3f }, { "Neck Nod Down-Up", -0.2f },
+            { "Head Nod Down-Up", -0.3f }, { "Right Arm Down-Up", -0.35f }, { "Right Arm Front-Back", 0.75f },
+            { "Right Forearm Stretch", 0.75f }, { "Right Hand Down-Up", 0.2f },
         };
 
         [MenuItem("Tools/Rio/Konsum-Animationen bauen", priority = 42)]
@@ -136,7 +195,7 @@ namespace Rio.Inventar
         public static void EbeneEinbauen(AnimatorController ac)
         {
             var clips = ClipsBauen();
-            if (clips.heal == null) return;
+            if (clips == null) return;
 
             // Alte Ebene samt Zustaenden und Maske raus
             var ebenen = ac.layers;
@@ -145,35 +204,34 @@ namespace Rio.Inventar
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(ac)))
                 if (o is AvatarMask alt && alt.name == "RioKonsum") Object.DestroyImmediate(alt, true);
 
-            foreach (var p in new[] { RioKonsumNamen.TriggerHeal, RioKonsumNamen.TriggerDroge })
-                if (!ac.parameters.Any(x => x.name == p))
-                    ac.AddParameter(p, AnimatorControllerParameterType.Trigger);
-
             var sm = new AnimatorStateMachine { name = EbeneName, hideFlags = HideFlags.HideInHierarchy };
             AssetDatabase.AddObjectToAsset(sm, ac);
             var idle = sm.AddState(RioKonsumNamen.Idle, new Vector3(300f, 0f));
             sm.defaultState = idle;
             float u = RioKonsumNamen.Uebergang;
-            foreach (var (name, clip, trigger, y) in new[]
+            for (int i = 0; i < RioKonsumNamen.Anzahl; i++)
             {
-                (RioKonsumNamen.ZustandHeal, clips.heal, RioKonsumNamen.TriggerHeal, -120f),
-                (RioKonsumNamen.ZustandDroge, clips.droge, RioKonsumNamen.TriggerDroge, 120f),
-            })
-            {
-                var z = sm.AddState(name, new Vector3(600f, y));
+                var a = RioKonsumNamen.Von((RioAktion)i);
+                var clip = clips[i];
+                if (!ac.parameters.Any(x => x.name == a.trigger))
+                    ac.AddParameter(a.trigger, AnimatorControllerParameterType.Trigger);
+
+                var z = sm.AddState(a.zustand, new Vector3(600f, -300f + i * 100f));
                 z.motion = clip;
 
+                // Hinein sofort per Trigger, kein Neustart aus sich selbst
                 var hin = idle.AddTransition(z);
-                hin.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+                hin.AddCondition(AnimatorConditionMode.If, 0f, a.trigger);
                 hin.hasExitTime = false;
                 hin.hasFixedDuration = true;
                 hin.duration = u;
                 hin.canTransitionToSelf = false;
                 hin.interruptionSource = TransitionInterruptionSource.None;
 
+                // Zurueck kurz vor Clipende
                 var zurueck = z.AddTransition(idle);
                 zurueck.hasExitTime = true;
-                zurueck.exitTime = (clip.length - u) / clip.length;
+                zurueck.exitTime = Mathf.Clamp01((clip.length - u) / clip.length);
                 zurueck.hasFixedDuration = true;
                 zurueck.duration = u;
                 zurueck.interruptionSource = TransitionInterruptionSource.None;
@@ -203,7 +261,8 @@ namespace Rio.Inventar
             AssetDatabase.SaveAssets();
         }
 
-        static (AnimationClip heal, AnimationClip droge) ClipsBauen()
+        /// <summary>Je Aktion der Clip (Reihenfolge wie RioAktion); null bei Fehler.</summary>
+        static AnimationClip[] ClipsBauen()
         {
             AnimationClip stehen = null;
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath(Modell))
@@ -213,17 +272,19 @@ namespace Rio.Inventar
             if (stehen == null)
             {
                 Debug.LogError("[Rio] Clip 'Stehen' fehlt in " + Modell + ".");
-                return (null, null);
+                return null;
             }
             var basis = new Dictionary<string, float>();
             foreach (var b in AnimationUtility.GetCurveBindings(stehen))
                 basis[b.propertyName] = AnimationUtility.GetEditorCurve(stehen, b).Evaluate(0f);
 
             if (!AssetDatabase.IsValidFolder(Ordner)) AssetDatabase.CreateFolder("Assets/RioInventar", "Animationen");
+            var clips = new AnimationClip[RioKonsumNamen.Anzahl];
 
             // Heal: hoch und ansetzen, stechen, Kolben druecken und halten,
             // heraus, zurueck, runter
-            var heal = Clip(RioKonsumNamen.ClipHeal, basis, RioKonsumNamen.HealLaenge, new[]
+            var h = RioKonsumNamen.Von(RioAktion.Heal);
+            clips[(int)RioAktion.Heal] = Clip(h, basis, new[]
             {
                 (0f, (Dictionary<string, float>)null),
                 (0.34f, HealAnsetzen),
@@ -232,22 +293,18 @@ namespace Rio.Inventar
                 (0.94f, HealDruck),
                 (1.02f, HealStich),
                 (1.16f, HealZurueck),
-                (RioKonsumNamen.HealLaenge, null),
-            }, new[]
-            {
-                (RioKonsumNamen.HealProp, "KonsumProp"),
-                (RioKonsumNamen.HealWirkung, "KonsumWirkung"),
-                (RioKonsumNamen.HealEnde, "KonsumEnde"),
+                (h.laenge, null),
             });
 
-            // Droge: Dose vor die Brust, kurz schuetteln (klappern), an den
+            // Pillen: Dose vor die Brust, kurz schuetteln (klappern), an den
             // Mund, Kopf in den Nacken (schlucken), runter
             var schuetteln = new Dictionary<string, float>(DrogeHeben)
             {
                 ["Right Hand Down-Up"] = DrogeHeben["Right Hand Down-Up"] - 0.14f,
                 ["Right Forearm Stretch"] = DrogeHeben["Right Forearm Stretch"] + 0.04f,
             };
-            var droge = Clip(RioKonsumNamen.ClipDroge, basis, RioKonsumNamen.DrogeLaenge, new[]
+            var p = RioKonsumNamen.Von(RioAktion.Pillen);
+            clips[(int)RioAktion.Pillen] = Clip(p, basis, new[]
             {
                 (0f, (Dictionary<string, float>)null),
                 (0.28f, DrogeHeben),
@@ -256,14 +313,109 @@ namespace Rio.Inventar
                 (0.66f, DrogeMund),
                 (0.86f, DrogeSchlucken),
                 (1.04f, DrogeSchlucken),
-                (RioKonsumNamen.DrogeLaenge, null),
-            }, new[]
-            {
-                (RioKonsumNamen.DrogeProp, "KonsumProp"),
-                (RioKonsumNamen.DrogeWirkung, "KonsumWirkung"),
-                (RioKonsumNamen.DrogeEnde, "KonsumEnde"),
+                (p.laenge, null),
             });
-            return (heal, droge);
+
+            // Chick und Zigarre: Mixamo-Clip, wenn er im Projekt liegt
+            // (RioFigur/Animationen/Mixamo/Chick.fbx bzw. Zigarre.fbx),
+            // sonst Platzhalter: vor die Brust (anzuenden), an den Mund,
+            // Zug halten, Hand runter und ausatmen, zurueck
+            clips[(int)RioAktion.Chick] = Mixamo(RioKonsumNamen.Von(RioAktion.Chick))
+                ?? Rauchen(RioKonsumNamen.Von(RioAktion.Chick), basis, 0.3f, 0.55f, 0.85f, 1.5f, 1.72f);
+            clips[(int)RioAktion.Zigarre] = Mixamo(RioKonsumNamen.Von(RioAktion.Zigarre))
+                ?? Rauchen(RioKonsumNamen.Von(RioAktion.Zigarre), basis, 0.35f, 0.65f, 1.02f, 1.85f, 2.12f);
+
+            // Bag aufheben und ablegen: buecken, greifen bzw. loslassen, hoch
+            var auf = RioKonsumNamen.Von(RioAktion.Aufheben);
+            clips[(int)RioAktion.Aufheben] = Clip(auf, basis, new[]
+            {
+                (0f, (Dictionary<string, float>)null),
+                (0.24f, Buecken),
+                (0.34f, Buecken),
+                (auf.laenge, null),
+            });
+            var ab = RioKonsumNamen.Von(RioAktion.Ablegen);
+            clips[(int)RioAktion.Ablegen] = Clip(ab, basis, new[]
+            {
+                (0f, (Dictionary<string, float>)null),
+                (0.26f, Buecken),
+                (0.36f, Buecken),
+                (ab.laenge, null),
+            });
+            var rein = RioKonsumNamen.Von(RioAktion.Reinlegen);
+            clips[(int)RioAktion.Reinlegen] = Clip(rein, basis, new[]
+            {
+                (0f, (Dictionary<string, float>)null),
+                (0.22f, Reinlegen),
+                (0.3f, Reinlegen),
+                (rein.laenge, null),
+            });
+            return clips;
+        }
+
+        static AnimationClip Rauchen(RioKonsumNamen.Ablauf a, Dictionary<string, float> basis,
+                                     float heben, float mundAb, float mund, float mundBis, float aus)
+        {
+            return Clip(a, basis, new[]
+            {
+                (0f, (Dictionary<string, float>)null),
+                (heben, RauchHalten),
+                (mundAb, RauchHalten),
+                (mund, RauchZug),
+                (mundBis, RauchZug),
+                (aus, RauchAus),
+                (a.laenge, null),
+            });
+        }
+
+        /// <summary>
+        /// Eingezogener Mixamo-Clip (z. B. "Smoking" als Chick.fbx): keine
+        /// Schleife, Events an die Stellen des Platzhalters (anteilig zur
+        /// Laenge). Gibt null zurueck, wenn die Datei fehlt.
+        /// "Tools/Rio/Mixamo neu einstellen" setzt die Events zurueck -
+        /// danach dieses Werkzeug noch einmal laufen lassen.
+        /// </summary>
+        static AnimationClip Mixamo(RioKonsumNamen.Ablauf a)
+        {
+            if (string.IsNullOrEmpty(a.mixamo)) return null;
+            string pfad = "Assets/RioFigur/Animationen/Mixamo/" + a.mixamo + ".fbx";
+            var imp = AssetImporter.GetAtPath(pfad) as ModelImporter;
+            if (imp == null) return null;
+            var clips = imp.clipAnimations.Length > 0 ? imp.clipAnimations : imp.defaultClipAnimations;
+            if (clips.Length == 0) return null;
+            float laenge = Mathf.Max(0.01f, (clips[0].lastFrame - clips[0].firstFrame) / Mathf.Max(1f, ClipRate(pfad)));
+            clips[0].name = a.mixamo;
+            clips[0].loopTime = false;
+            clips[0].events = new[]
+            {
+                new AnimationEvent { functionName = "KonsumProp", time = Mathf.Clamp01(a.prop / a.laenge) },
+                new AnimationEvent { functionName = "KonsumWirkung", time = Mathf.Clamp01(a.wirkung / a.laenge) },
+                new AnimationEvent { functionName = "KonsumEnde", time = Mathf.Clamp01(a.ende / a.laenge) },
+            };
+            imp.clipAnimations = clips;
+            imp.SaveAndReimport();
+            Debug.Log("[Rio] Mixamo-Clip " + a.mixamo + " (" + laenge.ToString("0.0") + " s) fuer " + a.zustand + " eingesetzt.");
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(pfad))
+                if (o is AnimationClip c && c.name == a.mixamo) return c;
+            return null;
+        }
+
+        static float ClipRate(string pfad)
+        {
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(pfad))
+                if (o is AnimationClip c && !c.name.StartsWith("__")) return c.frameRate;
+            return 30f;
+        }
+
+        static AnimationClip Clip(RioKonsumNamen.Ablauf a, Dictionary<string, float> basis,
+                                  (float zeit, Dictionary<string, float> haltung)[] schluessel)
+        {
+            return Clip(a.clip, basis, a.laenge, schluessel, new[]
+            {
+                (a.prop, "KonsumProp"),
+                (a.wirkung, "KonsumWirkung"),
+                (a.ende, "KonsumEnde"),
+            });
         }
 
         /// <summary>

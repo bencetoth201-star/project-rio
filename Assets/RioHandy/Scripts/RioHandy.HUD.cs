@@ -45,8 +45,8 @@ namespace Rio.Handy
             _hudLeinwand = go.AddComponent<Canvas>();
             _hudLeinwand.renderMode = RenderMode.ScreenSpaceOverlay;
             _hudLeinwand.sortingOrder = 155;
-            // Wie das Kampf-HUD (Shrink), damit der Knopf zu dessen Anordnung passt
-            Skalieren(go.AddComponent<CanvasScaler>(), CanvasScaler.ScreenMatchMode.Shrink, new Vector2(1920f, 1080f));
+            // Wie das Kampf-HUD (Expand), damit der Knopf zu dessen Anordnung passt
+            Skalieren(go.AddComponent<CanvasScaler>(), CanvasScaler.ScreenMatchMode.Expand, new Vector2(1920f, 1080f));
             _hudSicher = Bau.Kind("SicherBereich", go.transform);
             RioHandyBau.Fuellen(_hudSicher);
 
@@ -111,7 +111,7 @@ namespace Rio.Handy
 
         void SicherBereiche()
         {
-            var s = Screen.safeArea;
+            var s = Rio.Ui.RioSafeArea.Pixel;
             var g = new Vector2Int(Screen.width, Screen.height);
             if (s == _sicherFlaeche && g == _schirmGroesse) return;
             _sicherFlaeche = s;

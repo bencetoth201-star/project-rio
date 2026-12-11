@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -44,7 +45,7 @@ namespace Rio.Kampf
         RectTransform _karte, _pfeil;
         RawImage _karteBild;
         Image _lebenRing, _ruestungRing;
-        Text _rangText;
+        TextMeshProUGUI _rangText;
         string _rangGemerkt;
         Camera _karteCam;
         RenderTexture _karteRt;
@@ -108,6 +109,7 @@ namespace Rio.Kampf
             var schildFarbe = Erdbraun;
             schildFarbe.a = 0.88f;
             var schild = Flaeche("Rang", _karte, null, schildFarbe);
+            Fasen(schild, 8f);
             schild.anchorMin = schild.anchorMax = new Vector2(0.5f, 0f);
             schild.pivot = new Vector2(0.5f, 0f);
             schild.sizeDelta = new Vector2(d, RangHoehe);
@@ -116,11 +118,10 @@ namespace Rio.Kampf
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);
             leiste.pivot = new Vector2(0f, 0.5f);
-            leiste.sizeDelta = new Vector2(5f, 0f);
-            leiste.anchoredPosition = Vector2.zero;
+            leiste.sizeDelta = new Vector2(5f, -16f);
+            leiste.anchoredPosition = new Vector2(4f, 0f);
             _rangText = Schrift("Text", schild, 20, FontStyle.Bold, TextAnchor.MiddleCenter, Sand);
             Strecken((RectTransform)_rangText.transform);
-            _rangText.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.6f);
             _karte.gameObject.SetActive(false);
         }
 

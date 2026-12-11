@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -56,7 +57,7 @@ namespace Rio.Kampf
         RectTransform _haltung;
         readonly RectTransform[] _haltungTeile = new RectTransform[4];
         readonly Teil[] _haltungVon = new Teil[4];
-        Text _haltungText;
+        TextMeshProUGUI _haltungText;
         int _haltungZiel = -1;
         float _haltungBlend = 1f;
 
@@ -65,10 +66,10 @@ namespace Rio.Kampf
 
         RectTransform _atem, _atemFuellung;
         Image _atemBild;
-        Text _zoomText;
+        TextMeshProUGUI _zoomText;
         float _zoomGezeigt = -1f;
 
-        Text _meldung;
+        TextMeshProUGUI _meldung;
         float _meldungAb = -99f;
         float _keinPlatzGemerkt = -99f, _kugelGemerkt = -99f;
         bool _ueberhitztGemerkt, _leerGemerkt;
@@ -84,6 +85,7 @@ namespace Rio.Kampf
 
             // Haltung oben links, rechts neben der Karte
             _haltung = Flaeche("Haltung", _sicher, null, tafel);
+            Fasen(_haltung);
             _haltung.anchorMin = _haltung.anchorMax = new Vector2(0f, 1f);
             _haltung.pivot = new Vector2(0f, 1f);
             _haltung.sizeDelta = new Vector2(124f, 146f);
@@ -92,7 +94,8 @@ namespace Rio.Kampf
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);
             leiste.pivot = new Vector2(0f, 0.5f);
-            leiste.sizeDelta = new Vector2(6f, 0f);
+            leiste.sizeDelta = new Vector2(6f, -26f);
+            leiste.anchoredPosition = new Vector2(5f, 0f);
             var buehne = Flaeche("Figur", _haltung, null, Color.clear);
             buehne.anchorMin = buehne.anchorMax = new Vector2(0.5f, 1f);
             buehne.sizeDelta = Vector2.zero;
@@ -110,6 +113,7 @@ namespace Rio.Kampf
             // Hitze oben rechts; eigene Tafel, damit sie auch ohne die
             // Munitions-Tafel steht (Lage in HitzeAnordnen)
             _hitze = Flaeche("Hitze", _sicher, null, tafel);
+            Fasen(_hitze, 8f);
             _hitze.anchorMin = _hitze.anchorMax = new Vector2(1f, 1f);
             _hitze.pivot = new Vector2(1f, 1f);
             _hitze.sizeDelta = new Vector2(330f, 30f);
@@ -130,6 +134,7 @@ namespace Rio.Kampf
 
             // Atem und Zoom im Fernrohr, unten Mitte
             _atem = Flaeche("Atem", _sicher, null, tafel);
+            Fasen(_atem, 8f);
             _atem.anchorMin = _atem.anchorMax = new Vector2(0.5f, 0f);
             _atem.pivot = new Vector2(0.5f, 0f);
             _atem.sizeDelta = new Vector2(360f, 40f);
@@ -154,9 +159,6 @@ namespace Rio.Kampf
             // Meldung
             _meldung = Schrift("Meldung", _sicher, 30, FontStyle.Bold, TextAnchor.MiddleCenter, Sand);
             Platz(_meldung, new Vector2(0.5f, 0.3f), Vector2.zero, new Vector2(900f, 40f), new Vector2(0.5f, 0.5f));
-            var schatten = _meldung.gameObject.AddComponent<Shadow>();
-            schatten.effectColor = new Color(0.07f, 0.13f, 0.1f, 0.9f);
-            schatten.effectDistance = new Vector2(2f, -2f);
             _meldung.enabled = false;
 
             // Touch-Knoepfe neben Feuer, Zielen, Nachladen

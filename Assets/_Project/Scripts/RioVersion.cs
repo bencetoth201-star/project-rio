@@ -1,3 +1,5 @@
+using Rio.Ui;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,12 +16,12 @@ namespace Rio
     public class RioVersion : MonoBehaviour
     {
         /// <summary>Hier erhoehen.</summary>
-        public const string Nummer = "0.04";
+        public const string Nummer = "0.05";
 
         RectTransform _sicher;
         Rect _gemerkt;
         Canvas _canvas;
-        Text _text;
+        TMP_Text _text;
         float _skalaGemerkt = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -39,31 +41,19 @@ namespace Rio
             var skal = gameObject.AddComponent<CanvasScaler>();
             skal.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             skal.referenceResolution = new Vector2(1920f, 1080f);
-            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Shrink;
+            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             _sicher = new GameObject("Sicher", typeof(RectTransform)).GetComponent<RectTransform>();
             _sicher.SetParent(transform, false);
 
-            var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(_sicher, false);
+            // TextMeshPro mit Theme-Schrift; der weiche Schatten (Underlay) haelt
+            // es auch vor hellen Waenden und Himmel lesbar
+            _text = RioUi.Text("Text", _sicher, 16, FontStyle.Bold, TextAnchor.LowerLeft, new Color(0.96f, 0.92f, 0.84f, 0.85f));
+            var rt = _text.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
             rt.anchoredPosition = new Vector2(10f, 6f);
             rt.sizeDelta = new Vector2(300f, 60f);
-            _text = go.GetComponent<Text>();
-            _text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _text.fontSize = 16;
-            _text.fontStyle = FontStyle.Bold;
-            _text.alignment = TextAnchor.LowerLeft;
-            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _text.verticalOverflow = VerticalWrapMode.Overflow;
-            _text.color = new Color(0.96f, 0.92f, 0.84f, 0.85f);
-            _text.raycastTarget = false;
             _text.text = "v" + Nummer;
-            // Schatten: auch vor hellen Waenden und Himmel lesbar
-            var schatten = go.AddComponent<Shadow>();
-            schatten.effectColor = new Color(0f, 0f, 0f, 0.8f);
-            schatten.effectDistance = new Vector2(1.5f, -1.5f);
             Anordnen();
         }
 
@@ -79,7 +69,7 @@ namespace Rio
 
         void Anordnen()
         {
-            var r = Screen.safeArea;
+            var r = Rio.Ui.RioSafeArea.Pixel;
             if (r == _gemerkt) return;
             _gemerkt = r;
             float b = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height);

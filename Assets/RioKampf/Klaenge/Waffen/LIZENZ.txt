@@ -1,0 +1,5 @@
+Waffen-Schuesse: "The Free Firearm Sound Library" (Prepared SFX Library)
+Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney
+Lizenz: CC0 (keine Rechte vorbehalten, keine Namensnennung noetig)
+https://opengameart.org/content/the-free-firearm-sound-library
+Geschnitten mit Tools/Rio/Waffen-Klaenge aus Bibliothek schneiden (Mono, 48 kHz, Schichten).

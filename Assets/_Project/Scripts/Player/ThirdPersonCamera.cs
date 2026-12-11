@@ -208,6 +208,23 @@ namespace Rio.Player
         public float collisionRadius = 0.3f;
         public float minDistance = 1.3f;
 
+        // ---- Nachziehen (Bence, Dezember, Bewegungsgefuehl). Nur
+        // dazugekommen: mit 0 bei beiden Werten folgt die Kamera starr wie vorher.
+        [Header("Nachziehen")]
+        [Tooltip("Sekunden, in denen die Kamera einer Stufe in der Hoehe nachzieht. "
+               + "Der CharacterController steigt eine Stufe in einem Bild hoch "
+               + "(Step Offset bis 0,35 m); starr folgend sprang das Bild auf "
+               + "Treppen bei jeder Stufe. 0: starr.")]
+        public float hoeheGlaettung = 0.08f;
+        [Tooltip("Weiter als so viele Meter bleibt die Hoehe nie zurueck "
+               + "(Fallen, Springen, Versetzen).")]
+        public float hoeheHoechstens = 0.35f;
+        [Tooltip("Sekunden, in denen die Kamera nach einem Hindernis wieder auf "
+               + "Abstand geht. Heran geht sie sofort (sonst steckt sie in der "
+               + "Wand), zurueck sanft: vorher sprang sie heraus, sobald eine "
+               + "Saeule aus dem Blick war. 0: sofort.")]
+        public float abstandRueckkehr = 0.25f;
+
         [Header("Mauszeiger")]
         public bool lockCursor = true;
 
@@ -219,6 +236,9 @@ namespace Rio.Player
         float _senken;
         Rio.Figur.RioFigurWaffe _waffe;
         readonly RaycastHit[] _hits = new RaycastHit[12];
+        float _fokusHoehe, _fokusTempo;     // nachgezogene Hoehe der Figur
+        bool _fokusDa;
+        float _kuerzung, _kuerzungTempo;    // so viel naeher als gewollt (Hindernis), m
 
         /// <summary>Wie weit die Kamera im Anschlag ist, 0 bis 1.</summary>
         public float ZielBlend { get { return _zielBlend; } }
@@ -252,7 +272,12 @@ namespace Rio.Player
 
         void LateUpdate()
         {
-            if (target == null || Uebernommen) return;
+            if (target == null || Uebernommen)
+            {
+                // Nach einer Uebernahme (Zwischensequenz) wieder vom Fleck weg
+                _fokusDa = false;
+                return;
+            }
 
             // Die Figur wird erst beim Einsetzen unter den Spieler
             // gehaengt, die Kamera steht schon vorher in der Szene. Darum
@@ -356,11 +381,56 @@ namespace Rio.Player
             // Der Versatz dreht nur um die Hochachse mit. Nimmt man die
             // volle Drehung, wandert die Schulter beim Blick nach oben
             // nach unten aus dem Bild.
-            Vector3 focus = target.position + Quaternion.Euler(0f, _yaw, 0f) * versatz;
+            Vector3 focus = NachgezogenePosition() + Quaternion.Euler(0f, _yaw, 0f) * versatz;
             Vector3 back = rotation * Vector3.back;
 
-            float allowed = ClampAgainstGeometry(focus, back, abstand);
+            float allowed = Zurueckweichen(ClampAgainstGeometry(focus, back, abstand), abstand);
             transform.SetPositionAndRotation(focus + back * allowed, rotation);
+        }
+
+        /// <summary>
+        /// Position der Figur, die Hoehe weich nachgezogen (Treppenstufen),
+        /// hoechstens hoeheHoechstens zurueck. Waagerecht starr: dort
+        /// glaettet schon das Tempo der Figur, und das Fadenkreuz soll
+        /// nicht hinter der Figur herschwimmen.
+        /// </summary>
+        Vector3 NachgezogenePosition()
+        {
+            Vector3 p = target.position;
+            if (hoeheGlaettung <= 0f || !_fokusDa)
+            {
+                _fokusHoehe = p.y;
+                _fokusTempo = 0f;
+                _fokusDa = true;
+                return p;
+            }
+            _fokusHoehe = Mathf.SmoothDamp(_fokusHoehe, p.y, ref _fokusTempo, hoeheGlaettung,
+                                           Mathf.Infinity, Time.deltaTime);
+            _fokusHoehe = Mathf.Clamp(_fokusHoehe, p.y - hoeheHoechstens, p.y + hoeheHoechstens);
+            p.y = _fokusHoehe;
+            return p;
+        }
+
+        /// <summary>
+        /// Abstand nach einem Hindernis: naeher sofort, weiter weg weich.
+        /// Geglaettet wird nur die Kuerzung durch das Hindernis, nicht der
+        /// Abstand selbst - das Heranrucken beim Zielen bleibt so schnell
+        /// wie vorher.
+        /// </summary>
+        float Zurueckweichen(float erlaubt, float gewollt)
+        {
+            float kuerzung = Mathf.Max(0f, gewollt - erlaubt);
+            if (abstandRueckkehr <= 0f || kuerzung >= _kuerzung)
+            {
+                _kuerzung = kuerzung;
+                _kuerzungTempo = 0f;
+            }
+            else
+            {
+                _kuerzung = Mathf.SmoothDamp(_kuerzung, kuerzung, ref _kuerzungTempo, abstandRueckkehr,
+                                             Mathf.Infinity, Time.deltaTime);
+            }
+            return Mathf.Max(gewollt - _kuerzung, Mathf.Min(minDistance, gewollt));
         }
 
         /// <summary>

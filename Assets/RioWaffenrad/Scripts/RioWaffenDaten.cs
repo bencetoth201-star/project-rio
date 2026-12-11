@@ -130,8 +130,10 @@ namespace Rio.Waffenrad
         public float taumeln = 0.2f;
 
         [Header("Ton und Bild")]
-        [Tooltip("Schuss oder Schwung.")]
+        [Tooltip("Schuss oder Schwung (einfacher Ton; mit Klang-Set nur Ersatz).")]
         public AudioClip ton;
+        [Tooltip("Schuss in Schichten (Knall, Koerper, Hall, Huelse) mit Varianten. Leer: 'ton'.")]
+        public RioWaffenKlang klang;
         [Range(0f, 1f)]
         public float lautstaerke = 0.8f;
         [Tooltip("Ton beim Treffer (Nahkampf).")]

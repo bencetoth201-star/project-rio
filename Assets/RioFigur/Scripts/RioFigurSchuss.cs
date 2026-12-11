@@ -584,7 +584,9 @@ namespace Rio.Figur
             Zeigen(ziel, spur && !fliegt);
             Vector3 mund;
             if (!Muendung(out mund, out _)) mund = transform.position + Vector3.up * 1.4f;
-            RioKlang.Spielen(ton, mund, lautstaerke);
+            // Geschichteter Schuss (Knall, Koerper, Hall) aus dem Klang-Set; sonst der einfache Ton
+            if (!RioWaffenAudio.Schuss(daten != null ? daten.klang : null, mund, lautstaerke))
+                RioKlang.Spielen(ton, mund, lautstaerke);
             HuelseAuswerfen();
             // Schwere Einzelschuesse (Scharfschuetze, Schrot) qualmen kurz
             if (daten != null && daten.schuetteln >= 0.3f)

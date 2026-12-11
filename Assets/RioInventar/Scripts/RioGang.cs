@@ -52,12 +52,12 @@ namespace Rio.Inventar
             if (inv == null) return false;
             if (inv.Voll)
             {
-                RioInventar.Melden("Kein Platz im Waffenrad");
+                RioInventar.Warnen("Kein Platz im Waffenrad");
                 return false;
             }
             if (!RioGeld.Bezahlen(p.preis, "Rückkauf " + p.daten.anzeigeName))
             {
-                RioInventar.Melden("Zu wenig Geld für den Rückkauf");
+                RioInventar.Warnen("Zu wenig Geld für den Rückkauf");
                 return false;
             }
             inv.Hinzufuegen(p.daten, p.daten.magazin, 0);

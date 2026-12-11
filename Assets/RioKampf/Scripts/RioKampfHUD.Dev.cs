@@ -41,6 +41,7 @@ namespace Rio.Kampf
             var tafel = Dunkelgruen;
             tafel.a = 0.9f;
             _devFeld = Flaeche("DevFeld", _sicher, null, tafel);
+            Fasen(_devFeld);
             _devFeld.anchorMin = _devFeld.anchorMax = new Vector2(0f, 1f);
             _devFeld.pivot = new Vector2(0f, 1f);
             _devFeld.anchoredPosition = new Vector2(36f, -KnoepfeY - 54f);

@@ -1,4 +1,6 @@
 using System;
+using Rio.Ui;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -111,7 +113,7 @@ namespace Rio.Waffenrad
             public RioWaffenKlasse klasse;
             public RectTransform halter, inhalt;
             public Image flaeche, kante, icon;
-            public Text name, zahl;
+            public TextMeshProUGUI name, zahl;
             public float hub;              // 0..1, wie weit gehoben
             public RioWaffenInventar.Eintrag gezeigt;
             public int gezeigtAnzahl = -1;
@@ -127,7 +129,7 @@ namespace Rio.Waffenrad
 
         RectTransform _mitte, _mitteIcon, _pfeilL, _pfeilR;
         Image _mitteIconBild;
-        Text _mitteName, _mitteMunition, _mitteKlasse, _pfeilLText, _pfeilRText;
+        TextMeshProUGUI _mitteName, _mitteMunition, _mitteKlasse, _pfeilLText, _pfeilRText;
 
         RectTransform _knopf;
         Image _knopfIcon;
@@ -139,7 +141,6 @@ namespace Rio.Waffenrad
 
         Sprite _sektor, _kante, _kreis, _ring;
         Vector2 _sektorPivot, _sektorGroesse;
-        Font _schrift;
 
         float _radius, _innen;              // in Oberflaechenmass
         Rect _sicherheit;
@@ -194,7 +195,6 @@ namespace Rio.Waffenrad
 
         void Awake()
         {
-            _schrift = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             SpritesRechnen();
             Bauen();
             UnschaerfeBauen();
@@ -240,7 +240,7 @@ namespace Rio.Waffenrad
             // Neu anordnen, wenn sich Bildschirm oder Massstab aendern. Der
             // Massstab gehoert dazu: der CanvasScaler setzt ihn erst nach
             // Awake, und mit dem vorlaeufigen 1 waere das Rad nur halb so gross.
-            if (Screen.safeArea != _sicherheit || Screen.width != _schirmGroesse.x
+            if (Rio.Ui.RioSafeArea.Pixel != _sicherheit || Screen.width != _schirmGroesse.x
                 || Screen.height != _schirmGroesse.y || Skala() != _skalaGemerkt)
                 Anordnen();
 
@@ -723,7 +723,7 @@ namespace Rio.Waffenrad
             var skal = go.AddComponent<CanvasScaler>();
             skal.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             skal.referenceResolution = new Vector2(Bezug * 16f / 9f, Bezug);
-            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Shrink;
+            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             _wurzel = (RectTransform)go.transform;
 
             // Abdunkeln ueber den ganzen Schirm, auch ausserhalb des sicheren Bereichs
@@ -816,7 +816,7 @@ namespace Rio.Waffenrad
         /// </summary>
         void Anordnen()
         {
-            _sicherheit = Screen.safeArea;
+            _sicherheit = Rio.Ui.RioSafeArea.Pixel;
             _schirmGroesse = new Vector2Int(Screen.width, Screen.height);
             _skalaGemerkt = Skala();
             float b = Mathf.Max(1f, Screen.width), h = Mathf.Max(1f, Screen.height);
@@ -875,13 +875,14 @@ namespace Rio.Waffenrad
             _knopf.anchoredPosition = new Vector2(-122f, -122f);
         }
 
-        static void Setzen(Text t, Vector2 wo, Vector2 groesse, int schrift)
+        static void Setzen(TMP_Text t, Vector2 wo, Vector2 groesse, int schrift)
         {
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = wo;
             rt.sizeDelta = groesse;
-            t.fontSize = Mathf.Max(8, schrift);
+            // Barlow Condensed ist schmaler als die alte Schrift: etwas groesser
+            t.fontSize = Mathf.Max(8, schrift) * 1.1f;
         }
 
         void UnschaerfeBauen()
@@ -942,18 +943,12 @@ namespace Rio.Waffenrad
             return bild;
         }
 
-        Text Schrift(string name, Transform eltern, string inhalt, FontStyle stil)
+        /// <summary>Text: TextMeshPro mit Theme-Schrift und weichem Schatten (vorher UI.Text, unscharf).</summary>
+        TextMeshProUGUI Schrift(string name, Transform eltern, string inhalt, FontStyle stil)
         {
-            var rt = Kind(name, eltern);
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = _schrift;
+            var t = RioUi.Text(name, eltern, 20, stil, TextAnchor.MiddleCenter, Sand);
+            t.gameObject.layer = 5;
             t.text = inhalt;
-            t.fontStyle = stil;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            t.color = Sand;
             return t;
         }
 
@@ -1024,17 +1019,20 @@ namespace Rio.Waffenrad
 
         static Texture2D Textur(int w, int h, Color32[] px)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            // Mit Mipmaps: verkleinert (kleine Handys, Animation) ohne Flimmern
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true);
             tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
+            tex.filterMode = FilterMode.Trilinear;
             tex.SetPixels32(px);
-            tex.Apply(false, true);
+            tex.Apply(true, true);
             return tex;
         }
 
         static Sprite Rund(bool nurRand)
         {
-            const int n = 128;
+            // 512 px: auch als grosse Mitte des Rads scharf (vorher 128, hochskaliert)
+            const int n = 512;
+            const float ring = 4f * n / 128f;
             var px = new Color32[n * n];
             float r = n * 0.5f - 1f;
             for (int y = 0; y < n; y++)
@@ -1042,7 +1040,7 @@ namespace Rio.Waffenrad
                 {
                     float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n * 0.5f, n * 0.5f));
                     float a = Mathf.Clamp01(r - d + 0.5f);
-                    if (nurRand) a *= Mathf.Clamp01(d - (r - 4f) + 0.5f);
+                    if (nurRand) a *= Mathf.Clamp01(d - (r - ring) + 0.5f);
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
                 }
             return Sprite.Create(Textur(n, n, px), new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);

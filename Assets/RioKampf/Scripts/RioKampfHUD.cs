@@ -1,4 +1,6 @@
 using Rio.Waffenrad;
+using Rio.Ui;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -62,7 +64,6 @@ namespace Rio.Kampf
         Vector2Int _schirmGemerkt;
         float _skalaGemerkt;
         bool _touchGemerkt, _munitionGemerkt;
-        Font _schrift;
         RioKampfMittel _mittel;
 
         RectTransform _kreuz;
@@ -78,7 +79,7 @@ namespace Rio.Kampf
 
         RectTransform _munition;
         Image _waffenBild;
-        Text _magText, _resText, _strichText, _nameText, _hinweis, _modusText;
+        TextMeshProUGUI _magText, _resText, _strichText, _nameText, _hinweis, _modusText;
         RectTransform _ladeFuellung;
         GameObject _ladeBalken;
 
@@ -88,12 +89,15 @@ namespace Rio.Kampf
         {
             public RectTransform rt;
             public Image flaeche;
-            public Text text;
+            public TextMeshProUGUI text;
             public bool gedrueckt;
         }
         Knopf _feuer, _zielen, _laden;
         bool _knoepfeAn;
         readonly double[] _touchStart = new double[10];
+        // Beruehrung begann, waehrend die Knoepfe aus waren (Fenster, Handy):
+        // zaehlt bis zum Loslassen nicht - kein Tippen geht durch ein Fenster
+        readonly bool[] _touchFremd = new bool[10];
 
         int _gezeigtMag = int.MinValue, _gezeigtRes = int.MinValue, _gezeigtGroesse = int.MinValue;
         RioWaffenDaten _gezeigtWaffe;
@@ -118,7 +122,6 @@ namespace Rio.Kampf
                 _zahlen = new string[1000];
                 for (int i = 0; i < _zahlen.Length; i++) _zahlen[i] = i.ToString();
             }
-            _schrift = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _mittel = RioKampfMittel.Da;
             Bauen();
         }
@@ -355,7 +358,11 @@ namespace Rio.Kampf
                     Zeigen(_kModus.rt, false);
                 }
             }
-            if (!an) return;
+            if (!an)
+            {
+                FremdeMerken(schirm);
+                return;
+            }
 
             bool schuss = st.Schusswaffe || (st.Waffe != null && st.Waffe.IstSchusswaffe);
             _zielen.rt.gameObject.SetActive(schuss);
@@ -392,6 +399,7 @@ namespace Rio.Kampf
                 if (neu)
                 {
                     _touchStart[i] = start;
+                    _touchFremd[i] = false;
                     Vector2 an0 = t.startPosition.ReadValue();
                     if (Trifft(_feuer, an0)) RioKampfEingabe.TouchFeuerTippen();
                     if (schuss && Trifft(_zielen, an0)) RioKampfEingabe.TouchZielen = !RioKampfEingabe.TouchZielen;
@@ -400,7 +408,7 @@ namespace Rio.Kampf
                     if (Trifft(_kSchulter, an0)) RioKampfEingabe.TouchSchulterDruecken();
                     if (modus && Trifft(_kModus, an0)) RioKampfEingabe.TouchModusDruecken();
                 }
-                if (!t.press.isPressed) continue;
+                if (!t.press.isPressed || _touchFremd[i]) continue;
                 Vector2 wo = t.position.ReadValue();
                 if (Trifft(_feuer, wo)) feuer = true;
                 if (schuss && Trifft(_laden, wo)) laden = true;
@@ -419,9 +427,27 @@ namespace Rio.Kampf
             Druck(_laden, laden);
         }
 
-        static bool Trifft(Knopf k, Vector2 schirm) =>
-            k.rt.gameObject.activeInHierarchy
-            && RectTransformUtility.RectangleContainsScreenPoint(k.rt, schirm, null);
+        /// <summary>
+        /// Knoepfe aus: jede neue Beruehrung als fremd merken. Sie loest
+        /// weder jetzt noch nach dem Einblenden etwas aus (auch nicht als
+        /// Halten auf HALTUNG), erst die naechste Beruehrung zaehlt.
+        /// </summary>
+        void FremdeMerken(Touchscreen schirm)
+        {
+            if (schirm == null) return;
+            var touches = schirm.touches;
+            int n = Mathf.Min(touches.Count, _touchStart.Length);
+            for (int i = 0; i < n; i++)
+            {
+                double start = touches[i].startTime.ReadValue();
+                if (start <= 0 || start == _touchStart[i]) continue;
+                _touchStart[i] = start;
+                _touchFremd[i] = true;
+            }
+        }
+
+        /// <summary>Getroffen? Kleine Knoepfe zaehlen mindestens so gross wie die Touch-Mindestgroesse (48 dp).</summary>
+        static bool Trifft(Knopf k, Vector2 schirm) => RioUi.Trifft(k.rt, schirm);
 
         static void Druck(Knopf k, bool an)
         {
@@ -440,16 +466,16 @@ namespace Rio.Kampf
             var schirm = new Vector2Int(Screen.width, Screen.height);
             // Auch neu anordnen, wenn ein Touchscreen dazukommt oder geht
             bool touch = Touchscreen.current != null;
-            if (Screen.safeArea == _sicherGemerkt && schirm == _schirmGemerkt
+            if (Rio.Ui.RioSafeArea.Pixel == _sicherGemerkt && schirm == _schirmGemerkt
                 && Mathf.Approximately(_canvas.scaleFactor, _skalaGemerkt) && touch == _touchGemerkt
                 && zeigeMunition == _munitionGemerkt) return;
             _touchGemerkt = touch;
             _munitionGemerkt = zeigeMunition;
-            _sicherGemerkt = Screen.safeArea;
+            _sicherGemerkt = Rio.Ui.RioSafeArea.Pixel;
             _schirmGemerkt = schirm;
             _skalaGemerkt = _canvas.scaleFactor;
 
-            var r = Screen.safeArea;
+            var r = Rio.Ui.RioSafeArea.Pixel;
             _sicher.anchorMin = new Vector2(r.xMin / Mathf.Max(1, schirm.x), r.yMin / Mathf.Max(1, schirm.y));
             _sicher.anchorMax = new Vector2(r.xMax / Mathf.Max(1, schirm.x), r.yMax / Mathf.Max(1, schirm.y));
 
@@ -476,7 +502,7 @@ namespace Rio.Kampf
             var skal = go.AddComponent<CanvasScaler>();
             skal.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             skal.referenceResolution = new Vector2(1920f, 1080f);
-            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Shrink;
+            skal.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             _wurzel = (RectTransform)go.transform;
 
             // Zielfernrohr zuunterst: es deckt die Welt ab, nicht das HUD
@@ -574,6 +600,7 @@ namespace Rio.Kampf
             var tafel = Dunkelgruen;
             tafel.a = 0.8f;
             _munition = Flaeche("Munition", _sicher, null, tafel);
+            Fasen(_munition);
             _munition.anchorMin = _munition.anchorMax = new Vector2(1f, 1f);
             _munition.pivot = new Vector2(1f, 1f);
             _munition.sizeDelta = new Vector2(330f, TafelHoch);
@@ -581,8 +608,9 @@ namespace Rio.Kampf
             leiste.anchorMin = new Vector2(0f, 0f);
             leiste.anchorMax = new Vector2(0f, 1f);
             leiste.pivot = new Vector2(0f, 0.5f);
-            leiste.sizeDelta = new Vector2(6f, 0f);
-            leiste.anchoredPosition = Vector2.zero;
+            // Streifen innerhalb der gefasten Ecken
+            leiste.sizeDelta = new Vector2(6f, -26f);
+            leiste.anchoredPosition = new Vector2(5f, 0f);
 
             var bild = Flaeche("Bild", _munition, null, Sand);
             // Oben Bild und Name der Waffe, darunter Magazin / Reserve
@@ -666,6 +694,14 @@ namespace Rio.Kampf
             return new Knopf { rt = rt, flaeche = rt.GetComponent<Image>(), text = t };
         }
 
+        /// <summary>Tafel im Look des UI-Themes: gefaste Ecken, Verlauf, Lichtkante (statt flachem Rechteck).</summary>
+        static void Fasen(RectTransform rt, float fase = 12f)
+        {
+            var img = rt.GetComponent<Image>();
+            img.sprite = RioUi.Fase;
+            RioUi.Faseln(img, fase);
+        }
+
         RectTransform Flaeche(string name, Transform eltern, Sprite bild, Color farbe)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -678,23 +714,11 @@ namespace Rio.Kampf
             return rt;
         }
 
-        Text Schrift(string name, Transform eltern, int groesse, FontStyle stil, TextAnchor ausrichtung, Color farbe)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(eltern, false);
-            var t = go.GetComponent<Text>();
-            t.font = _schrift;
-            t.fontSize = groesse;
-            t.fontStyle = stil;
-            t.alignment = ausrichtung;
-            t.color = farbe;
-            t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
-        }
+        /// <summary>Text: TextMeshPro mit Theme-Schrift und weichem Schatten (vorher UI.Text, unscharf).</summary>
+        TextMeshProUGUI Schrift(string name, Transform eltern, int groesse, FontStyle stil, TextAnchor ausrichtung, Color farbe) =>
+            RioUi.Text(name, eltern, groesse, stil, ausrichtung, farbe);
 
-        static void Platz(Text t, Vector2 anker, Vector2 wo, Vector2 groesse, Vector2 pivot)
+        static void Platz(TMP_Text t, Vector2 anker, Vector2 wo, Vector2 groesse, Vector2 pivot)
         {
             var rt = (RectTransform)t.transform;
             rt.anchorMin = rt.anchorMax = anker;

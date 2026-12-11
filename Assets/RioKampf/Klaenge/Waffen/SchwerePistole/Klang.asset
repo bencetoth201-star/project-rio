@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cdcb65c3e633ce44be8d869a6d84d17, type: 3}
+  m_Name: Klang
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Waffenrad.RioWaffenKlang
+  knall:
+  - {fileID: 8300000, guid: 3c416d2b9b75f6546a22de483b8388b6, type: 3}
+  - {fileID: 8300000, guid: d883ad8ae74cb1945a4389d870354e5c, type: 3}
+  - {fileID: 8300000, guid: 5818ec0635c521c4a89a343cd7f0198e, type: 3}
+  koerper:
+  - {fileID: 8300000, guid: aaad970160e61454f899c42ae1aa16be, type: 3}
+  - {fileID: 8300000, guid: 4a98a6a7a088c4140a08b353a6e72785, type: 3}
+  - {fileID: 8300000, guid: cc6033c9f50519747be2ade86932d078, type: 3}
+  hall:
+  - {fileID: 8300000, guid: 32c7f2d4542e81b419d6d2168511ef47, type: 3}
+  - {fileID: 8300000, guid: 1e3c2f056043de24dbbc2ce096b00776, type: 3}
+  - {fileID: 8300000, guid: 01728702ea948fa48b419470cd601b41, type: 3}
+  huelse: []
+  lautstaerke: 1
+  koerperLaut: 0.8
+  hallLaut: 0.8
+  huelseLaut: 0.25
+  tonhoehe: 0.9
+  streuung: 0.05
+  hallAb: 0.28
+  hallAbstand: 0.16
+  huelseAb: 0.35
+  knallWeite: 140
+  hallWeite: 320

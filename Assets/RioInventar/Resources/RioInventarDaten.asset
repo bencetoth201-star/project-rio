@@ -12,21 +12,80 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158f02fa886b8b2428e4bc89a83533fc, type: 3}
   m_Name: RioInventarDaten
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Inventar.RioInventarDaten
-  heals: 3
-  packungen: 5
-  bricks: 3
+  heal:
+    name: Heal
+    mehrzahl: Heals
+    icon: {fileID: 0}
+    gewicht: 0.2
+    wert: 150
+    info: 'Spritze in den Oberarm: +50 Leben. Bleibt beim Tod erhalten.'
+    tasche: 3
+    mitBag: 5
+    start: 2
+    wirkDauer: 0
+    prop: {fileID: 642355161456333545, guid: ba4726d1ecbc8f342b41107f4859f95a, type: 3}
+    ton: {fileID: 0}
+  pillen:
+    name: Pillen
+    mehrzahl: Pillen
+    icon: {fileID: 0}
+    gewicht: 0.1
+    wert: 80
+    info: Kleine Drogenpackung. Ruhige Hand beim Zielen.
+    tasche: 5
+    mitBag: 10
+    start: 2
+    wirkDauer: 20
+    prop: {fileID: 7432653385273971124, guid: e2f4a93d157b8264b8985fb2dd6e6ec9, type: 3}
+    ton: {fileID: 0}
+  brick:
+    name: Brick
+    mehrzahl: Bricks
+    icon: {fileID: 0}
+    gewicht: 1
+    wert: 2500
+    info: Ein Kilo Ware. Nur zum Verkaufen und Einlagern.
+    tasche: 3
+    mitBag: 10
+    start: 2
+    wirkDauer: 0
+    prop: {fileID: 0}
+    ton: {fileID: 0}
+  chick:
+    name: Chick
+    mehrzahl: Chicks
+    icon: {fileID: 0}
+    gewicht: 0.02
+    wert: 40
+    info: Selbstgedrehter. Ruhige Hand beim Zielen.
+    tasche: 4
+    mitBag: 10
+    start: 2
+    wirkDauer: 30
+    prop: {fileID: 2949720632624108300, guid: 75fe35e159727ac4cbb567c46eddc4ff, type: 3}
+    ton: {fileID: 0}
+  zigarre:
+    name: Zigarre
+    mehrzahl: Zigarren
+    icon: {fileID: 0}
+    gewicht: 0.05
+    wert: 120
+    info: Dicke Zigarre. Ruhige Hand beim Zielen, am laengsten.
+    tasche: 2
+    mitBag: 6
+    start: 1
+    wirkDauer: 45
+    prop: {fileID: 1479797359801259359, guid: f2348b818121e244bb09a248d2b7ec59, type: 3}
+    ton: {fileID: 0}
   waffenSlots: 4
-  bagHeals: 5
-  bagPackungen: 10
-  bagBricks: 10
-  bagWaffenSlots: 6
-  startHeals: 2
-  startPackungen: 2
-  startBricks: 2
+  bagWaffen: 2
+  gewichtPistole: 1.1
+  gewichtMittel: 3
+  gewichtSchwer: 7
+  gewichtNahkampf: 0.4
   startBargeld: 500
   healMenge: 50
-  rauschDauer: 20
-  ausdauerFaktor: 1.5
+  ruhigeHand: 0.55
   rueckkaufAnteil: 0.3
   wiederkommen: 4
   duffelbagPrefab: {fileID: 8917747593597529330, guid: bc46e44e5d2c8424e9f01f8ddf29e27c, type: 3}

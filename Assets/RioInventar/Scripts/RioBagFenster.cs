@@ -1,9 +1,11 @@
-using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Rio.Handy;
 using Rio.Kampf;
 using Rio.Player;
+using Rio.Ui;
 using Rio.Waffenrad;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -12,25 +14,27 @@ using static Rio.Inventar.RioInventarUi;
 namespace Rio.Inventar
 {
     /// <summary>
-    /// Das Bag-Fenster: Inhalt einer Duffelbag mit Nehmen und Reinlegen.
+    /// Das Bag-Fenster wie eine Truhe: oben das Raster der Duffelbag, unten
+    /// das eigene (Taschen und Waffenrad), je mit Gewichtsbalken. Keine Tabs.
     ///
-    /// Auf geht es ueber die Schnellleiste: neben einer liegenden Bag der
-    /// Knopf OEFFNEN (E), die getragene Bag ueber ihr Feld in der Leiste
-    /// oder I. Zu: X, SCHLIESSEN, Escape, Backspace (Android: Zurueck),
-    /// Gamepad B; von selbst, wenn man sich von der liegenden Bag entfernt,
-    /// stirbt oder das Handy aufmacht.
+    /// Bedienen:
+    /// - Tippen (beim Loslassen) verschiebt ein Stueck in das andere Raster -
+    ///   Waren eins, Waffen die ganze Waffe.
+    /// - Halten (langDruecken) oder Rechtsklick zeigt Details: Name, Info,
+    ///   Gewicht, Wert bzw. Munition; bei Stapeln ein Mengen-Regler mit -,
+    ///   + und ALLE, dann VERSCHIEBEN.
+    /// - Oben rechts das grosse X, daneben AUFHEBEN bzw. ABLEGEN.
+    /// - Zu: X, Escape/Backspace (Android: Zurueck), E, I, Gamepad B beim
+    ///   LOSLASSEN (sonst laeuft das gehaltene B in die Haltung weiter);
+    ///   von selbst, wenn man sich von der liegenden Bag entfernt, stirbt
+    ///   oder das Handy aufmacht.
     ///
-    /// Zeilen Heals, Drogen, Bricks: links was man selbst hat (getragen: nur
-    /// die Taschen), rechts die Bag; NEHMEN und REINLEGEN je eins. Waffen:
-    /// links das Waffenrad, rechts die Bag - Tippen verschiebt. Unten
-    /// AUFHEBEN (T) bzw. ABLEGEN (V). Alles bucht RioInventar paarweise
-    /// um (erst abziehen, dann dazu), so geht nichts verloren und nichts
-    /// doppelt.
-    ///
-    /// Waehrenddessen: kein Schiessen, kein Rad (RioKampfEingabe.Gesperrt),
-    /// nur Gehen, kein Umsehen, Zeiger frei - wie beim Handy. Eigene
-    /// Leinwand ueber der Schnellleiste (1920 x 1080, Safe Area), Knoepfe
-    /// mindestens 88 hoch, kein EventSystem.
+    /// Gebucht wird nur ueber RioInventar (erst abziehen, dann dazu) - das
+    /// Oeffnen selbst aendert nichts. Was sich bewegt, zeigen die
+    /// RioHinweise. Waehrenddessen gesperrt wie beim Handy: kein Schiessen,
+    /// kein Rad, nur Gehen, Zeiger frei. Finger, die beim Oeffnen schon
+    /// lagen, zaehlen nicht. Eigene Leinwand (Safe Area), Treffer ohne
+    /// EventSystem, Look aus dem RioUiThema.
     /// </summary>
     public class RioBagFenster : MonoBehaviour
     {
@@ -40,58 +44,71 @@ namespace Rio.Inventar
         /// <summary>In diesem Bild zugegangen (die Taste soll nicht gleich wieder oeffnen).</summary>
         public static bool GeradeZu => _da != null && _da._zuBild == Time.frameCount;
 
-        const float Breite = 1200f, Hoehe = 820f, Rand = 36f, KopfH = 88f, ZeileH = 100f, KnopfH = 88f;
-        const float KachelB = 122f, KachelH = 92f, KachelLuecke = 10f;
-        const int Spalten = 4, Kacheln = 8;
+        [Tooltip("So lange halten, bis die Details aufgehen (Sekunden).")]
+        [SerializeField] float langDruecken = 0.45f;
+        [Tooltip("Weiter bewegt (Referenz-Einheiten), zaehlt der Finger nicht mehr als Tippen.")]
+        [SerializeField] float wackelWeg = 30f;
 
+        const float Breite = 1520f, Hoehe = 880f, Rand = 34f, KopfH = 120f, TitelH = 56f;
+        const int Spalten = 8, Zeilen = 2, Plaetze = Spalten * Zeilen;
+        const float Luecke = 12f, KachelH = 132f;
+        static float KachelB => (Breite - 2f * Rand - (Spalten - 1) * Luecke) / Spalten;
+
+        static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
         static RioBagFenster _da;
 
-        class Knopf
+        /// <summary>Ein Platz im Raster: eine Ware (Stapel) oder eine Waffe.</summary>
+        class Slot
         {
             public RectTransform rt;
-            public Image bild;
-            public Text text;
-            public Color farbe;
-            public Action klick;
-        }
-
-        class Zeile
-        {
+            public Image grund, icon, glanz;
+            public TextMeshProUGUI zahl, name;
+            public bool inBag, belegt, waffe, geht;
             public RioGut gut;
-            public Text du, bag;
-            public Knopf nehmen, rein;
+            public int index;                          // Bag: Index in bag.waffen
+            public RioWaffenInventar.Eintrag eintrag;  // Spieler: Waffe im Rad
+            public RioWaffenDaten daten;
+            public int anzahl;
         }
 
-        class Kachel
-        {
-            public Knopf k;
-            public Image icon;
-            public Text name;
-        }
+        enum Ziel { Nichts, Slot, Knopf, Regler, Aussen }
 
+        // Aufbau
         Canvas _canvas;
-        RectTransform _wurzel, _sicher, _fenster, _dunkel;
-        Text _unter, _linksTitel, _rechtsTitel, _radTitel, _bagTitel, _hinweis, _leer;
-        Knopf _zu, _haupt, _schliessen;
-        readonly Zeile[] _zeilen = new Zeile[3];
-        readonly Kachel[] _radKacheln = new Kachel[Kacheln], _bagKacheln = new Kachel[Kacheln];
-        readonly List<Knopf> _knoepfe = new List<Knopf>();
+        RectTransform _wurzel, _fenster, _detail, _detailPanel, _regler, _griff;
+        CanvasGroup _gruppe;
+        TextMeshProUGUI _unter, _bagTitel, _duTitel, _bagKg, _duKg, _hinweis;
+        Image _bagFuell, _duFuell, _reglerFuell;
+        RioKnopf _zu, _haupt, _dZu, _minus, _plus, _alle, _los;
+        readonly Slot[] _bagSlots = new Slot[Plaetze], _duSlots = new Slot[Plaetze];
         readonly List<RioWaffenInventar.Eintrag> _rad = new List<RioWaffenInventar.Eintrag>();
-        readonly double[] _touchStart = new double[10];
+        Image _dIcon;
+        TextMeshProUGUI _dName, _dInfo, _dWerte, _dMenge;
+        RectTransform _mengeZeile;
 
+        // Zustand
         RioDuffelbag _bag;
         Transform _spielerGemerkt;
         RioLeben _leben;
         ThirdPersonCamera _kam;
-        bool _gesperrt, _kamLock, _warGefangen, _touchGemerkt;
+        bool _gesperrt, _kamLock, _warGefangen, _bWartet;
         int _stand = int.MinValue, _aufBild = -1, _zuBild = -1;
-        Knopf _gedrueckt;
-        float _gedruecktAb = -99f, _hinweisAb = -99f;
-        string _meldung = "";
-        const string HinweisTouch = "Waffe antippen: ins Rad bzw. in die Bag";
-        const string HinweisMaus = "Waffe anklicken: ins Rad bzw. in die Bag";
-        Rect _sicherGemerkt;
-        Vector2Int _schirmGemerkt;
+
+        // Zeiger: ein Finger oder die Maus
+        bool _zeiger, _zeigerMaus, _lang;
+        int _finger = -1;
+        Vector2 _start, _pos;
+        float _ab;
+        Ziel _ziel;
+        Slot _zielSlot;
+        RioKnopf _zielKnopf;
+
+        // Details
+        bool _detailAuf, _dInBag, _dWaffe;
+        RioGut _dGut;
+        int _dIndex, _menge = 1;
+        RioWaffenInventar.Eintrag _dEintrag;
+        RioWaffenDaten _dDaten;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen() => _da = null;
@@ -126,9 +143,6 @@ namespace Rio.Inventar
             Bauen();
         }
 
-        void OnEnable() => RioInventar.Meldung += Hinweis;
-        void OnDisable() => RioInventar.Meldung -= Hinweis;
-
         void OnDestroy()
         {
             if (_bag != null) Zu();
@@ -141,24 +155,18 @@ namespace Rio.Inventar
         {
             if (RioKonsum.Aktiv)
             {
-                RioInventar.Melden("Erst fertig konsumieren");
+                RioInventar.Warnen("Erst fertig konsumieren");
                 return;
             }
             if (RioHandy.IstOffen) return;
             _bag = bag;
             _stand = int.MinValue;
             _aufBild = Time.frameCount;
-            _meldung = "";
-            _hinweisAb = -99f;
-            // Finger, die schon liegen (der Tipp, der geoeffnet hat), zaehlen nicht
-            var schirm = Touchscreen.current;
-            if (schirm != null)
-            {
-                var touches = schirm.touches;
-                for (int i = 0; i < Mathf.Min(touches.Count, _touchStart.Length); i++)
-                    _touchStart[i] = touches[i].startTime.ReadValue();
-            }
-            _wurzel.gameObject.SetActive(true);
+            _zeiger = false;
+            _ziel = Ziel.Nichts;
+            _bWartet = false;
+            DetailZu();
+            RioUiAnim.Einblenden(_gruppe);
             SperreAn();
             Anzeigen();
         }
@@ -168,8 +176,9 @@ namespace Rio.Inventar
             if (_bag == null && !_gesperrt) return;
             _bag = null;
             _zuBild = Time.frameCount;
-            _gedrueckt = null;
-            if (_wurzel != null) _wurzel.gameObject.SetActive(false);
+            _zeiger = false;
+            DetailZu();
+            if (_gruppe != null) RioUiAnim.Ausblenden(_gruppe);
             SperreAus();
         }
 
@@ -228,7 +237,6 @@ namespace Rio.Inventar
                 if (_gesperrt) Zu();
                 return;
             }
-            Anordnen();
 
             // Noch gueltig?
             var w = RioKampfStatus.Spieler?.Wurzel;
@@ -252,10 +260,12 @@ namespace Rio.Inventar
             BlockCharacterController.NurGehen = true;
             ThirdPersonCamera.BlickGesperrt = true;
 
-            Eingabe(w);
+            Tasten();
+            if (_bag == null) return;
+            Zeigen();
             if (_bag == null) return;
             Anzeigen();
-            Druckbild();
+            if (_detailAuf) DetailZeigen();
         }
 
         void LateUpdate()
@@ -266,7 +276,7 @@ namespace Rio.Inventar
 
         static float Sq(float x) => x * x;
 
-        void Eingabe(Transform w)
+        void Tasten()
         {
             // Das Bild, in dem geoeffnet wurde, zaehlt nicht (E, Klick, Tipp)
             if (Time.frameCount == _aufBild) return;
@@ -275,52 +285,201 @@ namespace Rio.Inventar
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame
-                    || kb.eKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame)
+                if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)
+                {
+                    if (_detailAuf) DetailZu();
+                    else Zu();
+                    return;
+                }
+                if (kb.eKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame)
                 {
                     Zu();
                     return;
                 }
                 if (kb.tKey.wasPressedThisFrame && !getragen) Aufheben();
-                else if (kb.vKey.wasPressedThisFrame && getragen) Ablegen(w);
-            }
-            var pad = Gamepad.current;
-            if (pad != null && pad.buttonEast.wasPressedThisFrame)
-            {
-                Zu();
-                return;
+                else if (kb.vKey.wasPressedThisFrame && getragen) Ablegen();
             }
 
-            // Tippen: jeder neue Finger; Maus mit freiem Zeiger
-            var schirm = Touchscreen.current;
-            if (schirm != null)
+            // B erst beim Loslassen: sonst haelt man es beim Zugehen noch und
+            // die Haltung (Tippen = Hocken, Halten = Liegen) liest es weiter.
+            var pad = Gamepad.current;
+            if (pad != null)
             {
-                var touches = schirm.touches;
-                int n = Mathf.Min(touches.Count, _touchStart.Length);
-                for (int i = 0; i < n && _bag != null; i++)
+                if (pad.buttonEast.wasPressedThisFrame) _bWartet = true;
+                if (_bWartet && pad.buttonEast.wasReleasedThisFrame)
                 {
-                    double start = touches[i].startTime.ReadValue();
-                    if (start <= 0 || start == _touchStart[i]) continue;
-                    _touchStart[i] = start;
-                    Tippen(touches[i].startPosition.ReadValue());
+                    _bWartet = false;
+                    if (_detailAuf) DetailZu();
+                    else Zu();
                 }
             }
-            var maus = Mouse.current;
-            if (_bag != null && maus != null && Cursor.lockState != CursorLockMode.Locked && maus.leftButton.wasPressedThisFrame)
-                Tippen(maus.position.ReadValue());
         }
 
-        void Tippen(Vector2 pos)
+        // ------------------------------------------------ Zeiger (Finger, Maus)
+
+        /// <summary>
+        /// Ein Zeiger zur Zeit. Gezaehlt wird nur ein Finger, der NACH dem
+        /// Oeffnen aufgesetzt hat; ausgeloest wird beim Loslassen auf demselben
+        /// Ziel. Halten oeffnet die Details, Wegziehen bricht ab.
+        /// </summary>
+        void Zeigen()
         {
-            foreach (var k in _knoepfe)
+            if (Time.frameCount == _aufBild) return;
+            bool runter = false, hoch = false, rechts = false;
+            var schirm = Touchscreen.current;
+            var maus = Mouse.current;
+
+            if (!_zeiger)
             {
-                if (k.klick == null || !Trifft(k.rt, pos)) continue;
-                _gedrueckt = k;
-                _gedruecktAb = Time.unscaledTime;
-                _stand = int.MinValue;
-                k.klick();
+                if (schirm != null)
+                {
+                    foreach (var t in schirm.touches)
+                    {
+                        if (!t.press.wasPressedThisFrame) continue;
+                        _finger = t.touchId.ReadValue();
+                        _pos = t.position.ReadValue();
+                        _zeigerMaus = false;
+                        runter = true;
+                        break;
+                    }
+                }
+                if (!runter && maus != null && Cursor.lockState != CursorLockMode.Locked)
+                {
+                    rechts = maus.rightButton.wasPressedThisFrame;
+                    if (maus.leftButton.wasPressedThisFrame || rechts)
+                    {
+                        _pos = maus.position.ReadValue();
+                        _zeigerMaus = true;
+                        runter = true;
+                    }
+                }
+            }
+            else if (_zeigerMaus)
+            {
+                if (maus == null) hoch = true;
+                else
+                {
+                    _pos = maus.position.ReadValue();
+                    hoch = !maus.leftButton.isPressed && !maus.rightButton.isPressed;
+                }
+            }
+            else
+            {
+                hoch = true;
+                if (schirm != null)
+                    foreach (var t in schirm.touches)
+                    {
+                        if (t.touchId.ReadValue() != _finger) continue;
+                        _pos = t.position.ReadValue();
+                        hoch = !t.press.isPressed;
+                        break;
+                    }
+            }
+
+            if (runter)
+            {
+                _zeiger = true;
+                _start = _pos;
+                _ab = Time.unscaledTime;
+                _lang = false;
+                ZielSuchen(_pos);
+                if (_ziel == Ziel.Knopf) _zielKnopf.Tippen();
+                else if (_ziel == Ziel.Slot) RioUiAnim.Tippen(_zielSlot.rt, _zielSlot.glanz);
+                if (_ziel == Ziel.Regler) ReglerZiehen(_pos);
+                // Rechtsklick: Details sofort
+                if (rechts && _ziel == Ziel.Slot)
+                {
+                    DetailAuf(_zielSlot);
+                    _lang = true;
+                }
                 return;
             }
+            if (!_zeiger) return;
+
+            float skala = _canvas.scaleFactor;
+            bool weg = (_pos - _start).sqrMagnitude > Sq(wackelWeg * skala);
+            if (_ziel == Ziel.Regler) ReglerZiehen(_pos);
+            else if (weg && _ziel != Ziel.Aussen) _ziel = Ziel.Nichts;
+
+            // Halten: Details
+            if (!_lang && _ziel == Ziel.Slot && Time.unscaledTime - _ab >= langDruecken)
+            {
+                _lang = true;
+                DetailAuf(_zielSlot);
+            }
+
+            if (!hoch) return;
+            _zeiger = false;
+            var ziel = _ziel;
+            _ziel = Ziel.Nichts;
+            if (_lang) return;
+            switch (ziel)
+            {
+                case Ziel.Knopf:
+                    if (RioUi.Trifft(_zielKnopf.rt, _pos) && _zielKnopf.an) _zielKnopf.klick?.Invoke();
+                    break;
+                case Ziel.Slot:
+                    if (RioUi.Trifft(_zielSlot.rt, _pos, Luecke * 0.5f)) Verschieben(_zielSlot, 1);
+                    break;
+                case Ziel.Aussen:
+                    // Neben das Detail-Fenster getippt: zu
+                    if (_detailAuf && !RioUi.Trifft(_detailPanel, _pos)) DetailZu();
+                    break;
+            }
+        }
+
+        void ZielSuchen(Vector2 pos)
+        {
+            _ziel = Ziel.Nichts;
+            _zielSlot = null;
+            _zielKnopf = null;
+            if (_detailAuf)
+            {
+                if (RioUi.Trifft(_regler, pos, 24f) && _mengeZeile.gameObject.activeSelf)
+                {
+                    _ziel = Ziel.Regler;
+                    return;
+                }
+                foreach (var k in new[] { _dZu, _minus, _plus, _alle, _los })
+                    if (Knopf(k, pos)) return;
+                _ziel = Ziel.Aussen;
+                return;
+            }
+            foreach (var k in new[] { _zu, _haupt })
+                if (Knopf(k, pos)) return;
+            foreach (var reihe in new[] { _bagSlots, _duSlots })
+                foreach (var s in reihe)
+                {
+                    // Raster: kein Vergroessern (die Kacheln sind schon gross), Luecken teilen
+                    if (!s.belegt || !RioUi.Trifft(s.rt, pos, Luecke * 0.5f)) continue;
+                    _ziel = Ziel.Slot;
+                    _zielSlot = s;
+                    return;
+                }
+        }
+
+        bool Knopf(RioKnopf k, Vector2 pos)
+        {
+            if (k == null || !k.rt.gameObject.activeInHierarchy || !RioUi.Trifft(k.rt, pos)) return false;
+            _ziel = Ziel.Knopf;
+            _zielKnopf = k;
+            return true;
+        }
+
+        // ------------------------------------------------ Verschieben
+
+        /// <summary>Aus der Bag zum Spieler bzw. umgekehrt; Waren n Stueck, Waffen ganz.</summary>
+        void Verschieben(Slot s, int n)
+        {
+            if (s == null || !s.belegt || _bag == null) return;
+            if (s.waffe)
+            {
+                if (s.inBag) RioInventar.WaffeAusBag(_bag, s.index);
+                else RioInventar.WaffeInBag(_bag, s.eintrag);
+            }
+            else if (s.inBag) RioInventar.AusBag(_bag, s.gut, n);
+            else RioInventar.InBag(_bag, s.gut, n);
+            _stand = int.MinValue;
         }
 
         void Aufheben()
@@ -329,41 +488,160 @@ namespace Rio.Inventar
             _stand = int.MinValue;
         }
 
-        void Ablegen(Transform w)
+        void Ablegen()
         {
-            if (w == null) return;
-            var vor = RioSchnellleiste.Vorne(w);
-            RioInventar.BagAblegen(RioSchnellleiste.Boden(w.position + vor * 0.7f), Quaternion.LookRotation(vor, Vector3.up));
+            RioInventar.BagAblegen();
             _stand = int.MinValue;
         }
 
-        void Hinweis(string text)
+        // ------------------------------------------------ Details
+
+        void DetailAuf(Slot s)
         {
-            if (_bag == null) return;
-            _meldung = text ?? "";
-            _hinweisAb = Time.unscaledTime;
+            if (s == null || !s.belegt) return;
+            _detailAuf = true;
+            _dInBag = s.inBag;
+            _dWaffe = s.waffe;
+            _dGut = s.gut;
+            _dIndex = s.index;
+            _dEintrag = s.eintrag;
+            _dDaten = s.daten;
+            _menge = 1;
+            _detail.gameObject.SetActive(true);
+            RioUiAnim.Tippen(_detailPanel);
+            DetailZeigen();
         }
+
+        void DetailZu()
+        {
+            _detailAuf = false;
+            if (_detail != null) _detail.gameObject.SetActive(false);
+        }
+
+        /// <summary>Wie viel von dem Ding im Detail gerade hinueber passt.</summary>
+        int DetailMax()
+        {
+            if (_bag == null) return 0;
+            if (_dWaffe)
+            {
+                if (_dInBag) return _dIndex < _bag.waffen.Count && _bag.waffen[_dIndex]?.daten == _dDaten ? 1 : 0;
+                return _dEintrag != null && _rad.Contains(_dEintrag) && _bag.waffen.Count < RioInventar.BagWaffenPlatz ? 1 : 0;
+            }
+            return _dInBag ? RioInventar.PasstAusBag(_bag, _dGut) : RioInventar.PasstInBag(_bag, _dGut);
+        }
+
+        int DetailDa()
+        {
+            if (_dWaffe) return 1;
+            bool getragen = RioInventar.Getragen(_bag);
+            return _dInBag ? _bag.Anzahl(_dGut) : getragen ? RioInventar.Tasche(_dGut) : RioInventar.Anzahl(_dGut);
+        }
+
+        void DetailZeigen()
+        {
+            int da = DetailDa();
+            if (da <= 0)
+            {
+                DetailZu();
+                return;
+            }
+            int max = DetailMax();
+            _menge = Mathf.Clamp(_menge, 1, Mathf.Max(1, max));
+            string ziel = _dInBag ? "NEHMEN" : "IN DIE BAG";
+
+            if (_dWaffe)
+            {
+                var d = _dDaten;
+                _dIcon.sprite = d != null && d.icon != null ? d.icon : Icon(Form.Waffe);
+                _dName.text = d != null ? d.anzeigeName : "Waffe";
+                _dInfo.text = d != null ? KlasseName(d.klasse) : "";
+                string werte = Kg(RioInventar.Gewicht(d));
+                if (d != null && d.HatMunition)
+                {
+                    int mag, res;
+                    if (_dInBag)
+                    {
+                        var w = _dIndex < _bag.waffen.Count ? _bag.waffen[_dIndex] : null;
+                        mag = w == null ? 0 : w.magazin < 0 ? d.magazin : w.magazin;
+                        res = w?.reserve ?? 0;
+                    }
+                    else
+                    {
+                        mag = _dEintrag?.magazin ?? 0;
+                        res = _dEintrag?.reserve ?? 0;
+                    }
+                    werte = "Magazin " + mag + " / " + d.magazin + "   ·   Reserve " + res + "   ·   " + werte;
+                }
+                _dWerte.text = werte;
+                _mengeZeile.gameObject.SetActive(false);
+                _los.text.text = ziel;
+            }
+            else
+            {
+                var ware = RioInventar.Ware(_dGut);
+                _dIcon.sprite = SlotIcon(_dGut);
+                _dName.text = da == 1 ? ware.name : da + "× " + ware.mehrzahl;
+                _dInfo.text = ware.info;
+                _dWerte.text = Kg(ware.gewicht) + " je Stück   ·   Wert " + RioGeld.Text(ware.wert);
+                bool stapel = max > 1;
+                _mengeZeile.gameObject.SetActive(stapel);
+                if (stapel)
+                {
+                    float t = (_menge - 1f) / (max - 1f);
+                    _griff.anchorMin = _griff.anchorMax = new Vector2(t, 0.5f);
+                    _reglerFuell.rectTransform.anchorMax = new Vector2(Mathf.Max(0.001f, t), 1f);
+                    _dMenge.text = _menge + " / " + max;
+                    _minus.An(_menge > 1);
+                    _plus.An(_menge < max);
+                    _alle.An(_menge < max);
+                }
+                _los.text.text = ziel + "   " + _menge + "×";
+            }
+            _los.An(max > 0);
+        }
+
+        void ReglerZiehen(Vector2 pos)
+        {
+            int max = DetailMax();
+            if (max <= 1) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_regler, pos, null, out var lokal);
+            var r = _regler.rect;
+            float t = Mathf.Clamp01((lokal.x - r.xMin) / Mathf.Max(1f, r.width));
+            _menge = 1 + Mathf.RoundToInt(t * (max - 1));
+        }
+
+        void DetailLos()
+        {
+            int max = DetailMax();
+            if (max <= 0) return;
+            if (_dWaffe)
+            {
+                if (_dInBag) RioInventar.WaffeAusBag(_bag, _dIndex);
+                else RioInventar.WaffeInBag(_bag, _dEintrag);
+            }
+            else if (_dInBag) RioInventar.AusBag(_bag, _dGut, Mathf.Min(_menge, max));
+            else RioInventar.InBag(_bag, _dGut, Mathf.Min(_menge, max));
+            _stand = int.MinValue;
+            DetailZu();
+        }
+
+        static string KlasseName(RioWaffenKlasse k)
+        {
+            switch (k)
+            {
+                case RioWaffenKlasse.Nahkampf: return "Nahkampf";
+                case RioWaffenKlasse.Wurfwaffe: return "Wurfwaffe";
+                case RioWaffenKlasse.Pistole: return "Pistole";
+                case RioWaffenKlasse.SMG: return "Maschinenpistole";
+                case RioWaffenKlasse.Gewehr: return "Gewehr";
+                case RioWaffenKlasse.Schrotflinte: return "Schrotflinte";
+                default: return k.ToString();
+            }
+        }
+
+        static string Kg(float kg) => kg.ToString(kg < 0.095f ? "0.00" : kg < 10f ? "0.0" : "0", De) + " kg";
 
         // ------------------------------------------------ Anzeige
-
-        /// <summary>Kurz kleiner, wenn gedrueckt.</summary>
-        void Druckbild()
-        {
-            float alter = Time.unscaledTime - _gedruecktAb;
-            foreach (var k in _knoepfe)
-            {
-                float s = k == _gedrueckt && alter < 0.12f ? 0.94f : 1f;
-                if (k.rt.localScale.x != s) k.rt.localScale = new Vector3(s, s, 1f);
-            }
-
-            // Meldung eine Weile, sonst der Hinweis zum Bedienen (blasser)
-            bool meldung = Time.unscaledTime - _hinweisAb < 2.6f;
-            string soll = meldung ? _meldung : (_touchGemerkt ? HinweisTouch : HinweisMaus);
-            if (!ReferenceEquals(_hinweis.text, soll)) _hinweis.text = soll;
-            var c = _hinweis.color;
-            c.a = meldung ? 1f : 0.6f;
-            _hinweis.color = c;
-        }
 
         void Anzeigen()
         {
@@ -373,283 +651,327 @@ namespace Rio.Inventar
             if (inv != null) inv.Sammeln(_rad);
 
             // Nur neu schreiben, wenn sich etwas geaendert hat
-            int stand = getragen ? 1 : 0;
-            stand = stand * 31 + (RioInventar.HatBag ? 1 : 0);
-            for (int i = 0; i < 3; i++)
+            bool touch = Touchscreen.current != null;
+            int stand = (getragen ? 1 : 0) * 2 + (RioInventar.HatBag ? 1 : 0);
+            stand = stand * 2 + (touch ? 1 : 0);
+            foreach (var g in RioInventar.Gueter)
             {
-                var g = (RioGut)i;
                 stand = stand * 31 + RioInventar.Tasche(g);
                 stand = stand * 31 + RioInventar.Anzahl(g);
                 stand = stand * 31 + _bag.Anzahl(g);
             }
-            foreach (var e in _rad) stand = stand * 31 + (e.daten != null ? e.daten.GetHashCode() : 0);
+            foreach (var e in _rad) stand = stand * 31 + (e.daten != null ? e.daten.GetHashCode() : 0) + e.magazin;
             foreach (var bw in _bag.waffen) stand = stand * 31 + (bw?.daten != null ? bw.daten.GetHashCode() : 0) + 7;
-            bool touch = Touchscreen.current != null;
-            stand = stand * 31 + (touch ? 1 : 0);
             if (stand == _stand) return;
             _stand = stand;
 
-            _unter.text = getragen ? "Getragen – der Inhalt bleibt beim Ablegen in der Bag" : "Liegt hier am Boden";
-            _linksTitel.text = getragen ? "TASCHEN" : "DU";
+            _unter.text = getragen ? "Auf dem Rücken – der Inhalt bleibt beim Ablegen drin" : "Liegt hier am Boden";
+            _duTitel.text = getragen ? "DEINE TASCHEN & WAFFENRAD" : "DU";
+            _bagTitel.text = "IN DER BAG";
 
-            foreach (var z in _zeilen)
+            // Bag: Waren, dann Waffen
+            int i = 0;
+            foreach (var g in RioInventar.Gueter)
             {
-                var g = z.gut;
-                int du = getragen ? RioInventar.Tasche(g) : RioInventar.Anzahl(g);
-                int duMax = getragen ? RioInventar.NormalMax(g) : RioInventar.Max(g);
-                int drin = _bag.Anzahl(g), platz = RioInventar.BagPlatz(g);
-                z.du.text = du + " / " + duMax;
-                z.bag.text = drin + " / " + platz;
-                KnopfAn(z.nehmen, drin > 0 && du < duMax);
-                KnopfAn(z.rein, du > 0 && drin < platz);
+                int n = _bag.Anzahl(g);
+                if (n > 0 && i < Plaetze) Ware(_bagSlots[i++], g, n, RioInventar.PasstAusBag(_bag, g) > 0);
             }
+            bool radVoll = _rad.Count >= RioInventar.WaffenSlots;
+            for (int k = 0; k < _bag.waffen.Count && i < Plaetze; k++)
+            {
+                var d = _bag.waffen[k]?.daten;
+                bool schon = false;
+                foreach (var e in _rad) if (e.daten == d) schon = true;
+                Waffe(_bagSlots[i++], d, k, null, !radVoll && !schon);
+            }
+            while (i < Plaetze) Leer(_bagSlots[i++]);
 
-            // Waffen
-            int slots = RioInventar.WaffenSlots;
-            _radTitel.text = "WAFFENRAD   " + _rad.Count + " / " + slots + (_rad.Count > Kacheln ? "   (" + Kacheln + " gezeigt)" : "");
-            _bagTitel.text = "IN DER BAG   " + _bag.waffen.Count + " / " + RioInventar.BagWaffenPlatz;
-            for (int i = 0; i < _radKacheln.Length; i++)
+            // Spieler: Waren (getragen: nur die Taschen), dann Waffenrad
+            i = 0;
+            foreach (var g in RioInventar.Gueter)
             {
-                var k = _radKacheln[i];
-                bool da = i < _rad.Count;
-                Zeigen(k.k.rt, da);
-                if (!da) continue;
-                var e = _rad[i];
-                KachelSetzen(k, e.daten);
-                k.k.klick = () => RioInventar.WaffeInBag(_bag, e);
-                KnopfAn(k.k, _bag.waffen.Count < RioInventar.BagWaffenPlatz);
+                int n = getragen ? RioInventar.Tasche(g) : RioInventar.Anzahl(g);
+                if (n > 0 && i < Plaetze) Ware(_duSlots[i++], g, n, RioInventar.PasstInBag(_bag, g) > 0);
             }
-            for (int i = 0; i < _bagKacheln.Length; i++)
-            {
-                var k = _bagKacheln[i];
-                bool da = i < _bag.waffen.Count;
-                Zeigen(k.k.rt, da);
-                if (!da) continue;
-                int index = i;
-                KachelSetzen(k, _bag.waffen[i]?.daten);
-                k.k.klick = () => RioInventar.WaffeAusBag(_bag, index);
-                KnopfAn(k.k, true);
-            }
-            Zeigen(_leer, _bag.waffen.Count == 0);
+            bool bagVoll = _bag.waffen.Count >= RioInventar.BagWaffenPlatz;
+            foreach (var e in _rad)
+                if (i < Plaetze) Waffe(_duSlots[i++], e.daten, -1, e, !bagVoll);
+            while (i < Plaetze) Leer(_duSlots[i++]);
 
-            // Unten: Aufheben bzw. Ablegen
+            // Gewicht
+            float bagKg = RioInventar.GewichtBag(_bag), bagMax = Mathf.Max(0.1f, RioInventar.GewichtBagMax());
+            float duKg = RioInventar.GewichtSpieler(), duMax = Mathf.Max(0.1f, RioInventar.GewichtSpielerMax());
+            _bagKg.text = Kg(bagKg) + " / " + Kg(bagMax);
+            _duKg.text = Kg(duKg) + " / " + Kg(duMax);
+            RioUi.Fuellen(_bagFuell, bagKg / bagMax);
+            RioUi.Fuellen(_duFuell, duKg / duMax);
+
+            // Oben: Aufheben bzw. Ablegen
             if (getragen)
             {
-                _haupt.text.text = touch ? "ABLEGEN" : "ABLEGEN   [V]";
-                KnopfAn(_haupt, true);
+                _haupt.text.text = touch ? "ABLEGEN" : "ABLEGEN  [V]";
+                _haupt.An(true);
             }
             else
             {
-                _haupt.text.text = touch ? "AUFHEBEN" : "AUFHEBEN   [T]";
-                KnopfAn(_haupt, !RioInventar.HatBag);
+                _haupt.text.text = touch ? "AUFHEBEN" : "AUFHEBEN  [T]";
+                _haupt.An(!RioInventar.HatBag);
             }
-            _schliessen.text.text = touch ? "SCHLIESSEN" : "SCHLIESSEN   [Esc]";
-            _touchGemerkt = touch;
+            _hinweis.text = touch
+                ? "Tippen: verschieben   ·   Halten: Details & Menge"
+                : "Klick: verschieben   ·   Rechtsklick oder halten: Details & Menge   ·   [Esc] schließen";
         }
 
-        static void KnopfAn(Knopf k, bool an)
+        static Sprite SlotIcon(RioGut g)
         {
-            var c = k.farbe;
-            if (!an) c = Color.Lerp(c, Dunkelgruen, 0.6f);
-            k.bild.color = c;
-            if (k.text != null)
+            var w = RioInventar.Ware(g);
+            if (w.icon != null) return w.icon;
+            switch (g)
             {
-                var t = k.text.color;
-                t.a = an ? 1f : 0.45f;
-                k.text.color = t;
+                case RioGut.Heal: return Icon(Form.Heal);
+                case RioGut.Packung: return Icon(Form.Packung);
+                case RioGut.Chick: return Icon(Form.Chick);
+                case RioGut.Zigarre: return Icon(Form.Zigarre);
+                default: return Icon(Form.Brick);
             }
         }
 
-        static void KachelSetzen(Kachel k, RioWaffenDaten d)
+        void Ware(Slot s, RioGut g, int n, bool geht)
         {
-            string name = d != null ? d.anzeigeName : "?";
-            k.name.text = name;
-            k.name.fontSize = name.Length > 11 ? 13 : 15;
-            var icon = d != null && d.icon != null ? d.icon : Icon(Form.Waffe);
-            if (k.icon.sprite != icon) k.icon.sprite = icon;
+            s.belegt = true;
+            s.waffe = false;
+            s.gut = g;
+            s.anzahl = n;
+            s.eintrag = null;
+            s.daten = null;
+            s.geht = geht;
+            s.icon.sprite = SlotIcon(g);
+            s.name.text = n == 1 ? RioInventar.Einzahl(g) : RioInventar.Name(g);
+            s.zahl.text = n > 1 ? "×" + n : "";
+            Belegt(s);
         }
 
-        void Anordnen()
+        void Waffe(Slot s, RioWaffenDaten d, int index, RioWaffenInventar.Eintrag e, bool geht)
         {
-            var schirm = new Vector2Int(Screen.width, Screen.height);
-            if (Screen.safeArea == _sicherGemerkt && schirm == _schirmGemerkt) return;
-            _sicherGemerkt = Screen.safeArea;
-            _schirmGemerkt = schirm;
-            var r = Screen.safeArea;
-            _sicher.anchorMin = new Vector2(r.xMin / Mathf.Max(1, schirm.x), r.yMin / Mathf.Max(1, schirm.y));
-            _sicher.anchorMax = new Vector2(r.xMax / Mathf.Max(1, schirm.x), r.yMax / Mathf.Max(1, schirm.y));
+            s.belegt = true;
+            s.waffe = true;
+            s.index = index;
+            s.eintrag = e;
+            s.daten = d;
+            s.anzahl = 1;
+            s.geht = geht;
+            s.icon.sprite = d != null && d.icon != null ? d.icon : Icon(Form.Waffe);
+            s.name.text = d != null ? d.anzeigeName : "?";
+            s.zahl.text = "";
+            Belegt(s);
+        }
+
+        void Belegt(Slot s)
+        {
+            s.icon.enabled = true;
+            s.name.enabled = true;
+            s.zahl.enabled = true;
+            // Was gerade nicht hinueber passt, bleibt sichtbar, aber gedaempft
+            s.grund.color = RioUi.A(s.waffe ? RioUi.T.erde : RioUi.T.wald, s.geht ? 0.95f : 0.55f);
+            s.icon.color = RioUi.A(RioUi.T.sandHell, s.geht ? 1f : 0.45f);
+            s.name.alpha = s.geht ? 1f : 0.55f;
+        }
+
+        void Leer(Slot s)
+        {
+            s.belegt = false;
+            s.icon.enabled = false;
+            s.name.enabled = false;
+            s.zahl.enabled = false;
+            s.grund.color = new Color(0f, 0f, 0f, 0.22f);
         }
 
         // ------------------------------------------------ Aufbau
 
         void Bauen()
         {
-            _canvas = gameObject.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 210;   // ueber Schnellleiste (205) und Rad (200)
-            var skaler = gameObject.AddComponent<CanvasScaler>();
-            skaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            skaler.referenceResolution = new Vector2(1920f, 1080f);
-            skaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Shrink;
+            var t = RioUi.T;
+            var sicher = RioUi.Leinwand(gameObject, 210, out _canvas);   // ueber Schnellleiste (205) und Rad (200)
+            // Ganze Leinwand ein- und ausblenden
+            _wurzel = RioUi.Kind("Inhalt", transform);
+            RioUi.Strecken(_wurzel);
+            _wurzel.SetAsFirstSibling();
+            sicher.SetParent(_wurzel, false);
+            _gruppe = _wurzel.gameObject.AddComponent<CanvasGroup>();
+            _gruppe.interactable = _gruppe.blocksRaycasts = false;
+            RioUi.Abdunkeln(_wurzel).transform.SetAsFirstSibling();
 
-            _wurzel = Kind("Inhalt", transform);
-            Strecken(_wurzel);
-            _dunkel = Flaeche("Dunkel", _wurzel, null, new Color(0.02f, 0.04f, 0.03f, 0.55f));
-            Strecken(_dunkel);
-            _sicher = Kind("Sicher", _wurzel);
-            Strecken(_sicher);
+            _fenster = RioUi.Panel("Fenster", sicher, RioUi.A(t.dunkel, 0.97f), true, true, 22f).rectTransform;
+            RioUi.Platz(_fenster, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Breite, Hoehe));
 
-            var rund = Rund();
-            _fenster = Flaeche("Fenster", _sicher, rund, A(Dunkelgruen, 0.97f));
-            Platz(_fenster, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Breite, Hoehe), new Vector2(0.5f, 0.5f));
-
-            // Kopf: Waldgruen, Bag-Icon, Titel, Unterzeile, X
-            var kopf = Flaeche("Kopf", _fenster, rund, Waldgruen);
-            Platz(kopf, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(Breite, KopfH), new Vector2(0.5f, 1f));
-            var bagIcon = Flaeche("Icon", kopf, Icon(Form.Bag), Sand);
-            Platz(bagIcon, new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(62f, 62f), new Vector2(0f, 0.5f));
-            var titel = Schrift("Titel", kopf, 34, FontStyle.Bold, TextAnchor.UpperLeft, SandHell);
-            Platz((RectTransform)titel.transform, new Vector2(0f, 1f), new Vector2(106f, -10f), new Vector2(600f, 40f), new Vector2(0f, 1f));
+            // Kopf: Bag-Icon, Titel, Unterzeile; rechts Aufheben/Ablegen und das grosse X
+            var kopf = RioUi.Flaeche("Kopf", _fenster, RioUi.A(t.wald, 0.9f), 18f).rectTransform;
+            Oben(kopf, 8f, -8f, Breite - 16f, KopfH - 8f);
+            var bagIcon = RioUi.Bild("Icon", kopf, Icon(Form.Bag), t.sand);
+            bagIcon.preserveAspect = true;
+            Links(bagIcon.rectTransform, 26f, 0f, 76f, 76f);
+            var titel = RioUi.Text("Titel", kopf, 54f, RioSchrift.Titel, t.sandHell, TextAlignmentOptions.BottomLeft);
+            Oben(titel.rectTransform, 122f, -6f, 700f, 64f);
             titel.text = "DUFFELBAG";
-            _unter = Schrift("Unter", kopf, 19, FontStyle.Normal, TextAnchor.UpperLeft, A(Sand, 0.85f));
-            Platz((RectTransform)_unter.transform, new Vector2(0f, 1f), new Vector2(108f, -52f), new Vector2(800f, 26f), new Vector2(0f, 1f));
+            _unter = RioUi.Text("Unter", kopf, 26f, RioSchrift.Text, RioUi.A(t.sand, 0.9f), TextAlignmentOptions.TopLeft);
+            Oben(_unter.rectTransform, 124f, -68f, 820f, 36f);
 
-            _zu = KnopfBauen("Zu", kopf, Erdbraun, null, Icon(Form.Kreuz), 0f, 40f);
-            Platz(_zu.rt, new Vector2(1f, 1f), Vector2.zero, new Vector2(KopfH, KopfH), new Vector2(1f, 1f));
+            _zu = RioUi.Knopf("Zu", kopf, t.erde, null, Icon(Form.Kreuz), 30f, 52f);
+            _zu.rt.anchorMin = _zu.rt.anchorMax = _zu.rt.pivot = new Vector2(1f, 0.5f);
+            _zu.rt.anchoredPosition = new Vector2(-8f, 0f);
+            _zu.rt.sizeDelta = new Vector2(KopfH - 16f, KopfH - 16f);
             _zu.klick = Zu;
-
-            // Spaltenkoepfe
-            const float duX = 292f, duB = 170f, nehmenX = 480f, reinX = 728f, knopfB = 230f, bagX = 976f;
-            float y = -(KopfH + 12f);
-            _linksTitel = Schrift("Links", _fenster, 18, FontStyle.Bold, TextAnchor.MiddleCenter, A(Sand, 0.8f));
-            Platz((RectTransform)_linksTitel.transform, new Vector2(0f, 1f), new Vector2(duX, y), new Vector2(duB, 34f), new Vector2(0f, 1f));
-            _rechtsTitel = Schrift("Rechts", _fenster, 18, FontStyle.Bold, TextAnchor.MiddleCenter, A(Sand, 0.8f));
-            Platz((RectTransform)_rechtsTitel.transform, new Vector2(0f, 1f), new Vector2(bagX, y), new Vector2(duB, 34f), new Vector2(0f, 1f));
-            _rechtsTitel.text = "BAG";
-
-            // Zeilen
-            y -= 34f;
-            var formen = new[] { Form.Heal, Form.Packung, Form.Brick };
-            var namen = new[] { "HEALS", "DROGEN", "BRICKS" };
-            for (int i = 0; i < 3; i++)
-            {
-                float zy = y - i * ZeileH;
-                var g = (RioGut)i;
-                var z = new Zeile { gut = g };
-                var streifen = Flaeche("Zeile" + i, _fenster, rund, A(Color.black, i % 2 == 0 ? 0.12f : 0.05f));
-                Platz(streifen, new Vector2(0.5f, 1f), new Vector2(0f, zy), new Vector2(Breite - 2f * Rand + 16f, ZeileH - 6f), new Vector2(0.5f, 1f));
-                float mitte = zy - ZeileH * 0.5f + 3f;
-                var ic = Flaeche("Icon", _fenster, Icon(formen[i]), Sand);
-                Platz(ic, new Vector2(0f, 1f), new Vector2(Rand + 4f, mitte), new Vector2(60f, 60f), new Vector2(0f, 0.5f));
-                var nm = Schrift("Name", _fenster, 22, FontStyle.Bold, TextAnchor.MiddleLeft, Sand);
-                Platz((RectTransform)nm.transform, new Vector2(0f, 1f), new Vector2(112f, mitte), new Vector2(170f, 40f), new Vector2(0f, 0.5f));
-                nm.text = namen[i];
-                z.du = ZahlFeld("Du", duX, mitte, duB);
-                z.bag = ZahlFeld("Bag", bagX, mitte, duB);
-                z.nehmen = KnopfBauen("Nehmen", _fenster, Erdbraun, "NEHMEN", Icon(Form.Pfeil), 180f, 30f);
-                Platz(z.nehmen.rt, new Vector2(0f, 1f), new Vector2(nehmenX, mitte), new Vector2(knopfB, KnopfH), new Vector2(0f, 0.5f));
-                z.nehmen.klick = () => RioInventar.AusBag(_bag, g);
-                z.rein = KnopfBauen("Rein", _fenster, Erdbraun, "REINLEGEN", Icon(Form.Pfeil), 0f, 30f, true);
-                Platz(z.rein.rt, new Vector2(0f, 1f), new Vector2(reinX, mitte), new Vector2(knopfB, KnopfH), new Vector2(0f, 0.5f));
-                z.rein.klick = () => RioInventar.InBag(_bag, g);
-                _zeilen[i] = z;
-            }
-
-            // Waffen
-            y -= 3f * ZeileH + 14f;
-            float rechts = Breite * 0.5f + 44f;
-            _radTitel = Schrift("Rad", _fenster, 19, FontStyle.Bold, TextAnchor.MiddleLeft, A(Sand, 0.85f));
-            Platz((RectTransform)_radTitel.transform, new Vector2(0f, 1f), new Vector2(Rand, y), new Vector2(500f, 38f), new Vector2(0f, 1f));
-            _bagTitel = Schrift("BagWaffen", _fenster, 19, FontStyle.Bold, TextAnchor.MiddleLeft, A(Sand, 0.85f));
-            Platz((RectTransform)_bagTitel.transform, new Vector2(0f, 1f), new Vector2(rechts, y), new Vector2(500f, 38f), new Vector2(0f, 1f));
-            var trenner = Flaeche("Trenner", _fenster, null, A(Waldgruen, 0.8f));
-            Platz(trenner, new Vector2(0f, 1f), new Vector2(Breite * 0.5f, y - 44f), new Vector2(3f, 2f * KachelH + 10f), new Vector2(0.5f, 1f));
-            y -= 42f;
-            for (int i = 0; i < Kacheln; i++)
-            {
-                float kx = (i % Spalten) * (KachelB + KachelLuecke), ky = y - (i / Spalten) * (KachelH + 10f);
-                _radKacheln[i] = KachelBauen("Rad" + i, Rand + kx, ky);
-                _bagKacheln[i] = KachelBauen("Bag" + i, rechts + kx, ky);
-            }
-            _leer = Schrift("Leer", _fenster, 18, FontStyle.Italic, TextAnchor.MiddleLeft, A(Sand, 0.55f));
-            Platz((RectTransform)_leer.transform, new Vector2(0f, 1f), new Vector2(rechts + 6f, y - 30f), new Vector2(480f, 32f), new Vector2(0f, 1f));
-            _leer.text = "keine Waffen";
-
-            // Unten
-            y -= 2f * KachelH + 10f + 22f;
-            _haupt = KnopfBauen("Haupt", _fenster, Erdbraun, "AUFHEBEN", Icon(Form.Bag), 0f, 34f);
-            Platz(_haupt.rt, new Vector2(0f, 1f), new Vector2(Rand, y), new Vector2(360f, KnopfH), new Vector2(0f, 1f));
+            _haupt = RioUi.Knopf("Haupt", kopf, t.erde, "AUFHEBEN", Icon(Form.Bag), 32f, 50f);
+            _haupt.rt.anchorMin = _haupt.rt.anchorMax = _haupt.rt.pivot = new Vector2(1f, 0.5f);
+            _haupt.rt.anchoredPosition = new Vector2(-(KopfH + 8f), 0f);
+            _haupt.rt.sizeDelta = new Vector2(330f, KopfH - 16f);
             _haupt.klick = () =>
             {
-                if (RioInventar.Getragen(_bag)) Ablegen(RioKampfStatus.Spieler?.Wurzel);
+                if (RioInventar.Getragen(_bag)) Ablegen();
                 else Aufheben();
             };
-            _schliessen = KnopfBauen("Schliessen", _fenster, Waldgruen, "SCHLIESSEN", null, 0f, 0f);
-            Platz(_schliessen.rt, new Vector2(1f, 1f), new Vector2(-Rand, y), new Vector2(300f, KnopfH), new Vector2(1f, 1f));
-            _schliessen.klick = Zu;
-            _hinweis = Schrift("Hinweis", _fenster, 19, FontStyle.Bold, TextAnchor.MiddleCenter, Sand);
-            Platz((RectTransform)_hinweis.transform, new Vector2(0.5f, 1f), new Vector2(-14f, y - KnopfH * 0.5f), new Vector2(440f, 60f), new Vector2(0.5f, 0.5f));
-            _hinweis.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+            // Zwei Raster mit Titelzeile und Gewicht
+            float y = -(KopfH + 8f);
+            Abschnitt("Bag", ref y, _bagSlots, true, out _bagTitel, out _bagKg, out _bagFuell);
+            var trenner = RioUi.Bild("Trenner", _fenster, RioUi.Weiss, RioUi.A(t.sand, 0.18f));
+            Oben(trenner.rectTransform, Rand, y - 6f, Breite - 2f * Rand, 2f);
+            y -= 14f;
+            Abschnitt("Du", ref y, _duSlots, false, out _duTitel, out _duKg, out _duFuell);
+
+            _hinweis = RioUi.Text("Hinweis", _fenster, 24f, RioSchrift.Text, RioUi.A(t.sand, 0.75f));
+            Oben(_hinweis.rectTransform, Rand, y - 6f, Breite - 2f * Rand, 34f);
+
+            DetailBauen();
             _wurzel.gameObject.SetActive(false);
         }
 
-        Text ZahlFeld(string name, float x, float mitte, float breite)
+        void Abschnitt(string name, ref float y, Slot[] slots, bool inBag,
+                       out TextMeshProUGUI titel, out TextMeshProUGUI kg, out Image fuell)
         {
-            var feld = Flaeche(name, _fenster, Rund(), A(Color.black, 0.25f));
-            Platz(feld, new Vector2(0f, 1f), new Vector2(x, mitte), new Vector2(breite, 70f), new Vector2(0f, 0.5f));
-            var t = Schrift("Zahl", feld, 30, FontStyle.Bold, TextAnchor.MiddleCenter, SandHell);
-            Strecken((RectTransform)t.transform);
-            return t;
+            var t = RioUi.T;
+            titel = RioUi.Text(name + "Titel", _fenster, 30f, RioSchrift.Titel, t.sand, TextAlignmentOptions.MidlineLeft);
+            Oben(titel.rectTransform, Rand, y - 4f, 760f, TitelH - 8f);
+            var balken = RioUi.Balken(name + "Gewicht", _fenster, out fuell);
+            balken.rectTransform.anchorMin = balken.rectTransform.anchorMax = balken.rectTransform.pivot = new Vector2(1f, 1f);
+            balken.rectTransform.anchoredPosition = new Vector2(-Rand, y - 18f);
+            balken.rectTransform.sizeDelta = new Vector2(300f, 22f);
+            kg = RioUi.Text(name + "Kg", _fenster, 26f, RioSchrift.Zahl, t.sandHell, TextAlignmentOptions.MidlineRight);
+            kg.rectTransform.anchorMin = kg.rectTransform.anchorMax = kg.rectTransform.pivot = new Vector2(1f, 1f);
+            kg.rectTransform.anchoredPosition = new Vector2(-(Rand + 316f), y - 4f);
+            kg.rectTransform.sizeDelta = new Vector2(300f, TitelH - 8f);
+            y -= TitelH;
+
+            for (int i = 0; i < Plaetze; i++)
+            {
+                float x = Rand + (i % Spalten) * (KachelB + Luecke);
+                float sy = y - (i / Spalten) * (KachelH + Luecke);
+                slots[i] = SlotBauen(name + i, x, sy, inBag);
+            }
+            y -= Zeilen * KachelH + (Zeilen - 1) * Luecke + 10f;
         }
 
-        /// <summary>Knopf mit Text und optionalem Icon (links; pfeilRechts: Icon rechts, nicht gedreht).</summary>
-        Knopf KnopfBauen(string name, Transform eltern, Color farbe, string text, Sprite icon, float drehung, float iconGroesse, bool iconRechts = false)
+        Slot SlotBauen(string name, float x, float y, bool inBag)
         {
-            var k = new Knopf { farbe = A(farbe, 0.96f) };
-            k.rt = Flaeche(name, eltern, Rund(), k.farbe);
-            k.bild = k.rt.GetComponent<Image>();
-            bool nurIcon = string.IsNullOrEmpty(text);
-            if (icon != null)
-            {
-                var ic = Flaeche("Icon", k.rt, icon, SandHell);
-                ic.localRotation = Quaternion.Euler(0f, 0f, drehung);
-                if (nurIcon) Platz(ic, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconGroesse, iconGroesse), new Vector2(0.5f, 0.5f));
-                else if (iconRechts) Platz(ic, new Vector2(1f, 0.5f), new Vector2(-22f - iconGroesse * 0.5f, 0f), new Vector2(iconGroesse, iconGroesse), new Vector2(0.5f, 0.5f));
-                else Platz(ic, new Vector2(0f, 0.5f), new Vector2(22f + iconGroesse * 0.5f, 0f), new Vector2(iconGroesse, iconGroesse), new Vector2(0.5f, 0.5f));
-            }
-            if (!nurIcon)
-            {
-                k.text = Schrift("Text", k.rt, 22, FontStyle.Bold, TextAnchor.MiddleCenter, SandHell);
-                var trt = (RectTransform)k.text.transform;
-                Strecken(trt);
-                if (icon != null)
-                {
-                    if (iconRechts) trt.offsetMax = new Vector2(-(iconGroesse + 22f), 0f);
-                    else trt.offsetMin = new Vector2(iconGroesse + 22f, 0f);
-                }
-                k.text.text = text;
-            }
-            _knoepfe.Add(k);
-            return k;
+            var t = RioUi.T;
+            var s = new Slot { inBag = inBag };
+            s.grund = RioUi.Panel(name, _fenster, RioUi.A(t.wald, 0.95f), true, false, 12f);
+            s.rt = s.grund.rectTransform;
+            Oben(s.rt, x, y, KachelB, KachelH);
+            s.glanz = RioUi.Bild("Glanz", s.rt, RioUi.Glanz, RioUi.A(t.sandHell, 0f));
+            RioUi.Strecken(s.glanz.rectTransform, -8f);
+            s.icon = RioUi.Bild("Icon", s.rt, null, t.sandHell);
+            s.icon.preserveAspect = true;
+            RioUi.Platz(s.icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(KachelB - 30f, 70f));
+            s.name = RioUi.Text("Name", s.rt, 22f, RioSchrift.Text, t.sandHell);
+            s.name.overflowMode = TextOverflowModes.Ellipsis;
+            RioUi.Platz(s.name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(KachelB - 14f, 34f));
+            s.zahl = RioUi.Text("Zahl", s.rt, 30f, RioSchrift.Zahl, t.blatt, TextAlignmentOptions.TopRight);
+            RioUi.Platz(s.zahl.rectTransform, new Vector2(1f, 1f), new Vector2(-10f, -6f), new Vector2(80f, 36f));
+            Leer(s);
+            return s;
         }
 
-        Kachel KachelBauen(string name, float x, float y)
+        void DetailBauen()
         {
-            var k = new Kachel();
-            k.k = KnopfBauen(name, _fenster, Waldgruen, null, null, 0f, 0f);
-            Platz(k.k.rt, new Vector2(0f, 1f), new Vector2(x, y), new Vector2(KachelB, KachelH), new Vector2(0f, 1f));
-            var ic = Flaeche("Icon", k.k.rt, Icon(Form.Waffe), SandHell);
-            Platz(ic, new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(KachelB - 22f, 44f), new Vector2(0.5f, 1f));
-            k.icon = ic.GetComponent<Image>();
-            k.icon.preserveAspect = true;
-            k.name = Schrift("Name", k.k.rt, 14, FontStyle.Bold, TextAnchor.LowerCenter, SandHell);
-            Platz((RectTransform)k.name.transform, new Vector2(0.5f, 0f), new Vector2(0f, 5f), new Vector2(KachelB - 8f, 36f), new Vector2(0.5f, 0f));
-            k.name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            k.name.lineSpacing = 0.9f;
-            k.k.text = k.name;
-            k.k.rt.gameObject.SetActive(false);
-            return k;
+            var t = RioUi.T;
+            // Ueber dem ganzen Fenster: abdunkeln, mittig das Detail
+            _detail = RioUi.Kind("Detail", _fenster);
+            RioUi.Strecken(_detail);
+            var dunkel = RioUi.Bild("Dunkel", _detail, RioUi.Weiss, new Color(0f, 0f, 0f, 0.5f));
+            RioUi.Strecken(dunkel.rectTransform);
+            const float b = 940f, h = 600f;
+            _detailPanel = RioUi.Panel("Panel", _detail, RioUi.A(t.dunkel, 0.98f), true, true, 20f).rectTransform;
+            RioUi.Platz(_detailPanel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(b, h));
+
+            var iconGrund = RioUi.Flaeche("IconGrund", _detailPanel, RioUi.A(t.wald, 0.9f), 14f);
+            Oben(iconGrund.rectTransform, 40f, -40f, 280f, 230f);
+            _dIcon = RioUi.Bild("Icon", iconGrund.rectTransform, null, t.sandHell);
+            _dIcon.preserveAspect = true;
+            RioUi.Strecken(_dIcon.rectTransform, 24f);
+
+            _dName = RioUi.Text("Name", _detailPanel, 48f, RioSchrift.Titel, t.sandHell, TextAlignmentOptions.TopLeft);
+            Oben(_dName.rectTransform, 350f, -40f, b - 350f - 150f, 60f);
+            _dInfo = RioUi.Text("Info", _detailPanel, 27f, RioSchrift.Text, t.sand, TextAlignmentOptions.TopLeft);
+            Oben(_dInfo.rectTransform, 352f, -108f, b - 352f - 40f, 110f);
+            _dInfo.textWrappingMode = TextWrappingModes.Normal;
+            _dInfo.overflowMode = TextOverflowModes.Ellipsis;
+            _dWerte = RioUi.Text("Werte", _detailPanel, 26f, RioSchrift.Zahl, t.blatt, TextAlignmentOptions.TopLeft);
+            Oben(_dWerte.rectTransform, 352f, -228f, b - 352f - 40f, 40f);
+
+            _dZu = RioUi.Knopf("Zu", _detailPanel, t.erde, null, Icon(Form.Kreuz), 30f, 44f);
+            _dZu.rt.anchorMin = _dZu.rt.anchorMax = _dZu.rt.pivot = new Vector2(1f, 1f);
+            _dZu.rt.anchoredPosition = new Vector2(-20f, -20f);
+            _dZu.rt.sizeDelta = new Vector2(100f, 100f);
+            _dZu.klick = DetailZu;
+
+            // Menge: - [Regler] +  ALLE   3 / 5
+            _mengeZeile = RioUi.Kind("Menge", _detailPanel);
+            Oben(_mengeZeile, 40f, -300f, b - 80f, 104f);
+            _minus = RioUi.Knopf("Minus", _mengeZeile, t.wald, "–", null, 54f);
+            Links(_minus.rt, 0f, 0f, 104f, 104f);
+            _minus.klick = () => _menge = Mathf.Max(1, _menge - 1);
+            var spur = RioUi.Balken("Regler", _mengeZeile, out _reglerFuell);
+            _regler = spur.rectTransform;
+            Links(_regler, 140f, 0f, 380f, 24f);
+            _griff = RioUi.Bild("Griff", _regler, RioUi.Kreis, t.sandHell).rectTransform;
+            _griff.pivot = new Vector2(0.5f, 0.5f);
+            _griff.sizeDelta = new Vector2(62f, 62f);
+            _griff.anchoredPosition = Vector2.zero;
+            var griffRand = RioUi.Bild("Rand", _griff, RioUi.KreisRand, t.erde);
+            RioUi.Strecken(griffRand.rectTransform);
+            _plus = RioUi.Knopf("Plus", _mengeZeile, t.wald, "+", null, 50f);
+            Links(_plus.rt, 556f, 0f, 104f, 104f);
+            _plus.klick = () => _menge = Mathf.Min(DetailMax(), _menge + 1);
+            _alle = RioUi.Knopf("Alle", _mengeZeile, t.wald, "ALLE", null, 30f);
+            Links(_alle.rt, 680f, 0f, 180f, 104f);
+            _alle.klick = () => _menge = Mathf.Max(1, DetailMax());
+            _dMenge = RioUi.Text("Zahl", _mengeZeile, 30f, RioSchrift.Zahl, t.sandHell, TextAlignmentOptions.Center);
+            RioUi.Platz(_dMenge.rectTransform, new Vector2(0f, 0f), new Vector2(330f - 100f, -40f), new Vector2(200f, 36f));
+
+            _los = RioUi.Knopf("Los", _detailPanel, t.blatt * 0.75f + new Color(0f, 0f, 0f, 0.25f), "NEHMEN", null, 36f);
+            _los.rt.anchorMin = _los.rt.anchorMax = _los.rt.pivot = new Vector2(0.5f, 0f);
+            _los.rt.anchoredPosition = new Vector2(0f, 40f);
+            _los.rt.sizeDelta = new Vector2(b - 80f, 116f);
+            _los.klick = DetailLos;
+
+            _detail.gameObject.SetActive(false);
+        }
+
+        /// <summary>Oben links verankert: x nach rechts, y (negativ) nach unten.</summary>
+        static void Oben(RectTransform rt, float x, float y, float b, float h)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(b, h);
+        }
+
+        /// <summary>Links, senkrecht mittig verankert.</summary>
+        static void Links(RectTransform rt, float x, float y, float b, float h)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(b, h);
         }
     }
 }

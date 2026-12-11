@@ -6,64 +6,93 @@ using UnityEngine;
 
 namespace Rio.Inventar
 {
-    /// <summary>Was in den festen Slots der Schnellleiste liegt.</summary>
-    public enum RioGut { Heal, Packung, Brick }
+    /// <summary>
+    /// Was der Spieler bei sich haben kann. Packung = Pillen; Chick und
+    /// Zigarre sind die zwei anderen Drogen. Die Reihenfolge der Werte nicht
+    /// aendern (gespeicherte Zahlen haengen daran), neue nur hinten an.
+    /// </summary>
+    public enum RioGut { Heal, Packung, Brick, Chick, Zigarre }
 
     /// <summary>
-    /// Was der Spieler bei sich hat: Heals, kleine Drogenpackungen, Bricks
-    /// und Bargeld. Kein Gewicht, nur Limits (RioInventarDaten). Die Waffen
-    /// stehen weiter im RioWaffenInventar, dessen Grenze (Waffenrad-Slots)
-    /// hier gesetzt wird.
+    /// Was der Spieler bei sich hat: Heals, Drogen (Pillen, Chick, Zigarre),
+    /// Bricks und Bargeld. Die Spielregel sind feste Limits je Gut
+    /// (RioInventarDaten); das Gewicht wird nur angezeigt. Die Waffen
+    /// stehen im RioWaffenInventar, dessen Grenze (Waffenrad-Slots) hier
+    /// gesetzt wird.
     ///
     /// Taschen und Duffelbag sind getrennt: die Taschen fassen die normalen
-    /// Limits, eine Bag dazu ihren eigenen Platz (Bag-Limit minus normales
-    /// Limit, z. B. Bricks 10 - 3 = 7; Waffen 6 - 4 = 2). Ihr Inhalt steht in
-    /// der Bag selbst (RioDuffelbag) und bleibt dort - beim Tragen, Ablegen
-    /// und Wiederaufheben, ohne Umbuchen in die Taschen. Getragen zaehlt er
-    /// zu Anzahl und Max (Schnellleiste); Dazu fuellt erst die Taschen, dann
-    /// die Bag, Weg nimmt erst aus den Taschen. Waffen in der getragenen Bag
-    /// belegen deren Platz; was davon frei ist, gibt es als Waffenrad-Slots
-    /// dazu. Beim Ablegen wandern Waffen ueber den normalen Slots in die Bag.
+    /// Limits, eine Bag ihren eigenen Platz (Limit mit Bag minus Taschen,
+    /// z. B. Bricks 10 - 3 = 7). Ihr Inhalt steht in der Bag selbst
+    /// (RioDuffelbag) und bleibt dort - beim Tragen, Ablegen und
+    /// Wiederaufheben. Getragen zaehlt er zu Anzahl und Max; Dazu fuellt
+    /// erst die Taschen, dann die Bag, Weg nimmt erst aus den Taschen.
     ///
-    /// Tod: Packungen, Bricks und Bargeld weg, Heals bleiben (auch in der
+    /// Grundregel: Items bewegen sich nur durch eine bewusste Aktion des
+    /// Spielers. Oeffnen, Aufheben und Ablegen der Bag buchen nichts um;
+    /// Waffen im Waffenrad bleiben dort, bis der Spieler sie selbst in die
+    /// Bag legt. Die Bag fasst Waffen nur als Lager (BagWaffenPlatz), das
+    /// Waffenrad hat immer gleich viele Slots.
+    ///
+    /// Aufheben und Ablegen laufen mit Animation (RioKonsum, Ebene Konsum):
+    /// die Bag wechselt im Moment des Greifens auf den Ruecken bzw. auf den
+    /// Boden. Ohne Figur passiert es sofort.
+    ///
+    /// Tod: Drogen, Bricks und Bargeld weg, Heals bleiben (auch in der
     /// getragenen Bag). Basic-Waffen weg, Premium-Waffen an die Gang.
     ///
     /// Vorerst ohne Speichern; Startwerte aus RioInventarDaten.
     /// </summary>
     public static class RioInventar
     {
-        /// <summary>Heals gesamt: Taschen und getragene Bag.</summary>
+        /// <summary>Alle Gueter in der Reihenfolge fuer Anzeigen (Heal, Drogen, Brick).</summary>
+        public static readonly RioGut[] Gueter = { RioGut.Heal, RioGut.Packung, RioGut.Chick, RioGut.Zigarre, RioGut.Brick };
+
+        /// <summary>Gesamt: Taschen und getragene Bag.</summary>
         public static int Heals => Anzahl(RioGut.Heal);
-        /// <summary>Packungen gesamt: Taschen und getragene Bag.</summary>
         public static int Packungen => Anzahl(RioGut.Packung);
-        /// <summary>Bricks gesamt: Taschen und getragene Bag.</summary>
         public static int Bricks => Anzahl(RioGut.Brick);
         public static int Bargeld { get; private set; }
 
         /// <summary>Traegt eine Duffelbag.</summary>
         public static bool HatBag => _bag != null;
 
-        /// <summary>Die getragene Bag (ausgeblendet), sonst null.</summary>
+        /// <summary>Die getragene Bag (auf dem Ruecken), sonst null.</summary>
         public static RioDuffelbag GetrageneBag => _bag;
 
-        /// <summary>Kurzer Text fuer den Spieler (Schnellleiste zeigt ihn).</summary>
-        public static event Action<string> Meldung;
+        /// <summary>Kurzer Text fuer den Spieler (die Hinweise zeigen ihn): Text, true = Warnung (ging nicht).</summary>
+        public static event Action<string, bool> Meldung;
+
+        /// <summary>Ein Gut kam zum Spieler (Aufheben, aus Bag oder Lager): Gut, Menge.</summary>
+        public static event Action<RioGut, int> Bekommen;
+
+        /// <summary>Ein Gut ging in eine Bag oder ein Lager: Gut, Menge.</summary>
+        public static event Action<RioGut, int> Abgegeben;
+
+        /// <summary>Eine Waffe wanderte: Daten, true = in die Bag, false = ins Waffenrad.</summary>
+        public static event Action<RioWaffenDaten, bool> WaffeBewegt;
+
+        /// <summary>Bargeld dazu (positiv) oder weg (negativ).</summary>
+        public static event Action<int> BargeldGeaendert;
 
         static bool _gestartet;
-        static float _rauschBis = -1f;
-        static int _heals, _packungen, _bricks;   // nur die Taschen
-        static RioDuffelbag _bag;                 // die getragene Bag, solange ausgeblendet
+        static float _rauschBis = -1f, _rauschDauer = 1f;
+        static readonly int[] _tasche = new int[5];   // nur die Taschen, je Gut
+        static RioDuffelbag _bag;                      // die getragene Bag
         static readonly List<RioWaffenInventar.Eintrag> _liste = new List<RioWaffenInventar.Eintrag>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen()
         {
             _gestartet = false;
-            _heals = _packungen = _bricks = 0;
+            Array.Clear(_tasche, 0, _tasche.Length);
             Bargeld = 0;
             _bag = null;
             _rauschBis = -1f;
             Meldung = null;
+            Bekommen = null;
+            Abgegeben = null;
+            WaffeBewegt = null;
+            BargeldGeaendert = null;
         }
 
         static RioInventarDaten Daten => RioInventarDaten.Da;
@@ -73,12 +102,17 @@ namespace Rio.Inventar
         {
             if (_gestartet) return;
             _gestartet = true;
-            var d = Daten;
-            _heals = Mathf.Clamp(d.startHeals, 0, NormalMax(RioGut.Heal));
-            _packungen = Mathf.Clamp(d.startPackungen, 0, NormalMax(RioGut.Packung));
-            _bricks = Mathf.Clamp(d.startBricks, 0, NormalMax(RioGut.Brick));
-            Bargeld = Mathf.Max(0, d.startBargeld);
+            foreach (var g in Gueter) _tasche[(int)g] = Mathf.Clamp(Daten.Von(g).start, 0, NormalMax(g));
+            Bargeld = Mathf.Max(0, Daten.startBargeld);
         }
+
+        // ------------------------------------------------ Namen und Werte
+
+        public static RioInventarDaten.Ware Ware(RioGut g) => Daten.Von(g);
+        public static string Name(RioGut g) => Daten.Von(g).mehrzahl;
+        public static string Einzahl(RioGut g) => Daten.Von(g).name;
+        public static bool IstDroge(RioGut g) => g == RioGut.Packung || g == RioGut.Chick || g == RioGut.Zigarre;
+        public static bool Benutzbar(RioGut g) => g != RioGut.Brick;
 
         // ------------------------------------------------ Limits
 
@@ -86,43 +120,24 @@ namespace Rio.Inventar
         public static int Anzahl(RioGut g) => Tasche(g) + (_bag != null ? _bag.Anzahl(g) : 0);
 
         /// <summary>Nur die Taschen.</summary>
-        public static int Tasche(RioGut g) => g == RioGut.Heal ? _heals : g == RioGut.Packung ? _packungen : _bricks;
+        public static int Tasche(RioGut g) => _tasche[(int)g];
 
         /// <summary>Limit jetzt: Taschen plus Platz der getragenen Bag.</summary>
         public static int Max(RioGut g) => NormalMax(g) + (_bag != null ? BagPlatz(g) : 0);
 
         /// <summary>Was die Taschen fassen.</summary>
-        public static int NormalMax(RioGut g)
-        {
-            var d = Daten;
-            return g == RioGut.Heal ? d.heals : g == RioGut.Packung ? d.packungen : d.bricks;
-        }
+        public static int NormalMax(RioGut g) => Mathf.Max(0, Daten.Von(g).tasche);
 
-        /// <summary>Was eine Bag fasst (Bag-Limit minus normales Limit).</summary>
-        public static int BagPlatz(RioGut g)
-        {
-            var d = Daten;
-            int mit = g == RioGut.Heal ? d.bagHeals : g == RioGut.Packung ? d.bagPackungen : d.bagBricks;
-            return Mathf.Max(0, mit - NormalMax(g));
-        }
+        /// <summary>Was eine Bag fasst (Limit mit Bag minus Taschen).</summary>
+        public static int BagPlatz(RioGut g) => Mathf.Max(0, Daten.Von(g).mitBag - NormalMax(g));
 
         /// <summary>Waffen, die eine Bag fasst.</summary>
-        public static int BagWaffenPlatz => Mathf.Max(0, Daten.bagWaffenSlots - Daten.waffenSlots);
+        public static int BagWaffenPlatz => Mathf.Max(0, Daten.bagWaffen);
 
-        /// <summary>
-        /// Waffenrad-Slots (Waffen ohne Faust): normal, mit Bag dazu ihr
-        /// Platz, soweit keine Waffen darin liegen.
-        /// </summary>
-        public static int WaffenSlots => _bag == null ? Daten.waffenSlots
-            : Daten.waffenSlots + Mathf.Max(0, BagWaffenPlatz - _bag.waffen.Count);
+        /// <summary>Waffenrad-Slots (Waffen ohne Faust); mit und ohne Bag gleich.</summary>
+        public static int WaffenSlots => Daten.waffenSlots;
 
-        static void TascheSetzen(RioGut g, int n)
-        {
-            n = Mathf.Max(0, n);
-            if (g == RioGut.Heal) _heals = n;
-            else if (g == RioGut.Packung) _packungen = n;
-            else _bricks = n;
-        }
+        static void TascheSetzen(RioGut g, int n) => _tasche[(int)g] = Mathf.Max(0, n);
 
         /// <summary>Dazu, so viel passt (erst Taschen, dann getragene Bag). Gibt zurueck, wie viel genommen wurde.</summary>
         public static int Dazu(RioGut g, int n)
@@ -131,6 +146,15 @@ namespace Rio.Inventar
             int k = Mathf.Min(n, Mathf.Max(0, NormalMax(g) - Tasche(g)));
             TascheSetzen(g, Tasche(g) + k);
             if (_bag != null && k < n) k += _bag.Dazu(g, n - k, BagPlatz(g));
+            return k;
+        }
+
+        /// <summary>Etwas aufgehoben (Beute, Lager): dazu und als Hinweis zeigen.</summary>
+        public static int Aufnehmen(RioGut g, int n)
+        {
+            int k = Dazu(g, n);
+            if (k > 0) Bekommen?.Invoke(g, k);
+            else if (n > 0) Warnen(Name(g) + ": kein Platz mehr");
             return k;
         }
 
@@ -144,16 +168,97 @@ namespace Rio.Inventar
             return k;
         }
 
-        public static void BargeldDazu(int betrag) => Bargeld = Mathf.Max(0, Bargeld + betrag);
+        /// <summary>Etwas abgegeben (Lager): weg und als Hinweis zeigen.</summary>
+        public static int Abgeben(RioGut g, int n)
+        {
+            int k = Weg(g, n);
+            if (k > 0) Abgegeben?.Invoke(g, k);
+            return k;
+        }
+
+        public static void BargeldDazu(int betrag)
+        {
+            int vorher = Bargeld;
+            Bargeld = Mathf.Max(0, Bargeld + betrag);
+            if (Bargeld != vorher) BargeldGeaendert?.Invoke(Bargeld - vorher);
+        }
+
+        // ------------------------------------------------ Gewicht (nur Anzeige)
+
+        /// <summary>Gewicht einer Waffe nach Klasse (kg).</summary>
+        public static float Gewicht(RioWaffenDaten d)
+        {
+            if (d == null) return 0f;
+            switch (d.klasse)
+            {
+                case RioWaffenKlasse.Nahkampf:
+                case RioWaffenKlasse.Wurfwaffe: return Daten.gewichtNahkampf;
+                case RioWaffenKlasse.Pistole: return Daten.gewichtPistole;
+                case RioWaffenKlasse.SMG:
+                case RioWaffenKlasse.Gewehr:
+                case RioWaffenKlasse.Schrotflinte: return Daten.gewichtMittel;
+                default: return Daten.gewichtSchwer;
+            }
+        }
+
+        /// <summary>Was der Spieler selbst traegt: Taschen und Waffenrad (kg).</summary>
+        public static float GewichtSpieler()
+        {
+            float kg = 0f;
+            foreach (var g in Gueter) kg += Tasche(g) * Daten.Von(g).gewicht;
+            var inv = RioWaffenInventar.Spieler;
+            if (inv != null)
+            {
+                _liste.Clear();
+                inv.Sammeln(_liste);
+                foreach (var e in _liste) kg += Gewicht(e.daten);
+                _liste.Clear();
+            }
+            return kg;
+        }
+
+        /// <summary>So viel wie volle Taschen und ein volles Waffenrad mittelschwerer Waffen (kg).</summary>
+        public static float GewichtSpielerMax()
+        {
+            float kg = 0f;
+            foreach (var g in Gueter) kg += NormalMax(g) * Daten.Von(g).gewicht;
+            return kg + WaffenSlots * Daten.gewichtMittel;
+        }
+
+        /// <summary>Inhalt einer Bag (kg).</summary>
+        public static float GewichtBag(RioDuffelbag bag)
+        {
+            if (bag == null) return 0f;
+            float kg = 0f;
+            foreach (var g in Gueter) kg += bag.Anzahl(g) * Daten.Von(g).gewicht;
+            foreach (var w in bag.waffen) kg += Gewicht(w?.daten);
+            return kg;
+        }
+
+        /// <summary>Eine volle Bag (kg).</summary>
+        public static float GewichtBagMax()
+        {
+            float kg = 0f;
+            foreach (var g in Gueter) kg += BagPlatz(g) * Daten.Von(g).gewicht;
+            return kg + BagWaffenPlatz * Daten.gewichtMittel;
+        }
 
         // ------------------------------------------------ Benutzen
 
-        /// <summary>Ausdauer-Faktor: nach einer Packung kurz hoeher, sonst 1.</summary>
-        public static float AusdauerFaktor => Time.time < _rauschBis ? Daten.ausdauerFaktor : 1f;
+        /// <summary>Ruhige Hand: Faktor fuers Zielwackeln, waehrend eine Droge wirkt (sonst 1).</summary>
+        public static float RuhigeHand => Time.time < _rauschBis ? Daten.ruhigeHand : 1f;
 
-        /// <summary>Wie lange die Packung noch wirkt, 0 bis 1.</summary>
+        /// <summary>Wie lange die Droge noch wirkt, 0 bis 1.</summary>
         public static float RauschAnteil =>
-            Time.time < _rauschBis ? (_rauschBis - Time.time) / Mathf.Max(0.1f, Daten.rauschDauer) : 0f;
+            Time.time < _rauschBis ? (_rauschBis - Time.time) / Mathf.Max(0.1f, _rauschDauer) : 0f;
+
+        /// <summary>Heal oder Droge benutzen (Brick nicht).</summary>
+        public static bool Benutzen(RioGut g, RioLeben leben)
+        {
+            if (g == RioGut.Heal) return Heilen(leben);
+            if (IstDroge(g)) return Konsumieren(g);
+            return false;
+        }
 
         /// <summary>Ein Heal: Lebenspunkte dazu (nicht bei vollem Leben).</summary>
         public static bool Heilen(RioLeben leben)
@@ -161,17 +266,17 @@ namespace Rio.Inventar
             if (leben == null || !leben.Lebt) return false;
             if (Heals <= 0)
             {
-                Melden("Keine Heals");
+                Warnen("Keine Heals");
                 return false;
             }
             if (leben.Leben >= leben.lebenMax)
             {
-                Melden("Leben ist voll");
+                Warnen("Leben ist voll");
                 return false;
             }
             // Mit Figur erst die Animation; das Leben kommt, wenn die Nadel drin ist
             var k = RioKonsum.Spieler;
-            if (k != null) return k.Starten(RioGut.Heal, () => HealWirkt(leben));
+            if (k != null) return k.Benutzen(RioGut.Heal, () => HealWirkt(leben));
             HealWirkt(leben);
             return true;
         }
@@ -185,26 +290,31 @@ namespace Rio.Inventar
             Melden("+" + Mathf.RoundToInt(Daten.healMenge) + " Leben");
         }
 
-        /// <summary>Eine Packung konsumieren: kurz mehr Ausdauer.</summary>
-        public static bool Konsumieren()
+        /// <summary>Eine Droge konsumieren (Pillen, Chick, Zigarre): ruhige Hand.</summary>
+        public static bool Konsumieren(RioGut g = RioGut.Packung)
         {
-            if (Packungen <= 0)
+            if (!IstDroge(g)) return false;
+            if (Anzahl(g) <= 0)
             {
-                Melden("Keine Packungen");
+                Warnen("Keine " + Name(g));
                 return false;
             }
             var k = RioKonsum.Spieler;
-            if (k != null) return k.Starten(RioGut.Packung, PackungWirkt);
-            PackungWirkt();
+            if (k != null) return k.Benutzen(g, () => DrogeWirkt(g));
+            DrogeWirkt(g);
             return true;
         }
 
-        /// <summary>Die Wirkung einer Packung (Animation Event KonsumWirkung, beim Schlucken); erst hier ist sie verbraucht.</summary>
-        internal static void PackungWirkt()
+        /// <summary>Die Wirkung einer Droge (Animation Event KonsumWirkung); erst hier ist sie verbraucht.</summary>
+        internal static void DrogeWirkt(RioGut g)
         {
-            if (Weg(RioGut.Packung, 1) <= 0) return;
-            _rauschBis = Time.time + Daten.rauschDauer;
-            Melden("Mehr Ausdauer für " + Mathf.RoundToInt(Daten.rauschDauer) + " s");
+            if (Weg(g, 1) <= 0) return;
+            float dauer = Mathf.Max(1f, Daten.Von(g).wirkDauer);
+            // Laeuft schon eine, verlaengert sich die Zeit
+            float ab = Mathf.Max(Time.time, _rauschBis);
+            _rauschBis = ab + dauer;
+            _rauschDauer = _rauschBis - Time.time;
+            Melden("Ruhige Hand · " + Mathf.RoundToInt(_rauschBis - Time.time) + " s");
         }
 
         /// <summary>Eine Duffelbag in die Welt (Prefab aus den Daten, sonst Platzhalter).</summary>
@@ -221,68 +331,105 @@ namespace Rio.Inventar
 
         // ------------------------------------------------ Duffelbag tragen
 
-        /// <summary>Bag aufheben: ihr Inhalt bleibt in ihr, ihr Platz kommt dazu.</summary>
+        /// <summary>
+        /// Bag aufheben: kurz buecken, im Moment des Greifens auf den
+        /// Ruecken. Ihr Inhalt bleibt in ihr, ihr Platz kommt dazu.
+        /// </summary>
         public static bool BagAufheben(RioDuffelbag bag)
         {
-            if (bag == null || bag == _bag) return false;
+            if (bag == null || bag == _bag || bag.Getragen) return false;
             if (_bag != null)
             {
-                Melden("Du trägst schon eine Bag – erst ablegen");
+                Warnen("Du trägst schon eine Bag – erst ablegen");
                 return false;
             }
-            _bag = bag;
-            bag.Tragen(true);
-            GrenzeSetzen();
-            Melden("Duffelbag aufgenommen");
+            var k = RioKonsum.Spieler;
+            if (k != null) return k.Aktion(RioAktion.Aufheben, () => BagNehmen(bag));
+            BagNehmen(bag);
             return true;
         }
 
+        /// <summary>Die Bag jetzt auf den Ruecken (im Moment des Greifens).</summary>
+        static void BagNehmen(RioDuffelbag bag)
+        {
+            if (bag == null || _bag != null || bag.Getragen) return;
+            _bag = bag;
+            bag.Tragen(Ruecken(), true);
+            GrenzeSetzen();
+            Melden("Duffelbag aufgenommen");
+        }
+
         /// <summary>
-        /// Bag ablegen: sie liegt mit ihrem Inhalt hier. Waffen ueber den
-        /// normalen Waffenrad-Slots wandern in sie (die in der Hand zuletzt).
+        /// Bag ablegen: kurz buecken, im Moment des Greifens vor die Fuesse
+        /// auf den Boden. Der Inhalt bleibt in ihr; Waffen bleiben im Rad.
         /// </summary>
+        public static bool BagAblegen()
+        {
+            if (_bag == null) return false;
+            var k = RioKonsum.Spieler;
+            if (k != null) return k.Aktion(RioAktion.Ablegen, () => BagHinlegen());
+            BagHinlegen();
+            return true;
+        }
+
+        /// <summary>Bag sofort an diesen Ort legen (ohne Animation; Tod, Tests, Dev).</summary>
         public static RioDuffelbag BagAblegen(Vector3 ort, Quaternion drehung)
         {
             var bag = _bag;
             if (bag == null) return null;
-
-            var inv = RioWaffenInventar.Spieler;
-            if (inv != null)
-            {
-                _liste.Clear();
-                inv.Sammeln(_liste);
-                // Nur so viele, wie die Bag fasst (der Dev-Startsatz liegt ueber dem Limit)
-                int zuviel = Mathf.Min(_liste.Count - Daten.waffenSlots, BagWaffenPlatz - bag.waffen.Count);
-                // Erst die anderen (von hinten), die in der Hand nur, wenn es nicht anders geht
-                var hand = inv.Aktuell;
-                for (int i = _liste.Count - 1; i >= 0 && zuviel > 0; i--)
-                {
-                    var e = _liste[i];
-                    if (e == hand) continue;
-                    bag.waffen.Add(RioDuffelbag.Waffe.Aus(e));
-                    inv.Entfernen(e);
-                    zuviel--;
-                }
-                if (zuviel > 0 && hand != null && _liste.Contains(hand))
-                {
-                    bag.waffen.Add(RioDuffelbag.Waffe.Aus(hand));
-                    inv.Entfernen(hand);
-                }
-                _liste.Clear();
-            }
-
             _bag = null;
             GrenzeSetzen();
-            bag.Tragen(false);
-            bag.transform.SetPositionAndRotation(ort, drehung);
+            bag.Ablegen(ort, drehung);
             Melden("Duffelbag abgelegt");
             return bag;
+        }
+
+        /// <summary>Vor die Fuesse des Spielers, auf den Boden darunter.</summary>
+        static void BagHinlegen()
+        {
+            var w = RioKampfStatus.Spieler?.Wurzel;
+            if (w == null || _bag == null) return;
+            Vector3 vor = w.forward;
+            vor.y = 0f;
+            if (vor.sqrMagnitude < 0.01f) vor = Vector3.forward;
+            vor.Normalize();
+            var ort = RioDuffelbag.Boden(w.position + vor * 0.75f, w);
+            // Quer vor die Fuesse, die Griffe zum Spieler
+            BagAblegen(ort, Quaternion.LookRotation(vor, Vector3.up));
+        }
+
+        /// <summary>Der Knochen, an dem die Bag haengt (Brust bzw. Ruecken).</summary>
+        static Transform Ruecken()
+        {
+            var k = RioKonsum.Spieler;
+            var anim = k != null ? k.GetComponent<Animator>() : null;
+            if (anim == null || !anim.isHuman) return RioKampfStatus.Spieler?.Wurzel;
+            return anim.GetBoneTransform(HumanBodyBones.UpperChest)
+                ?? anim.GetBoneTransform(HumanBodyBones.Chest)
+                ?? anim.GetBoneTransform(HumanBodyBones.Spine);
         }
 
         // ------------------------------------------------ Bag-Fenster: Nehmen und Reinlegen
 
         /// <summary>Ob die Bag die getragene ist.</summary>
         public static bool Getragen(RioDuffelbag bag) => bag != null && bag == _bag;
+
+        /// <summary>Wie viel von g gerade aus der Bag zum Spieler passt.</summary>
+        public static int PasstAusBag(RioDuffelbag bag, RioGut g)
+        {
+            if (bag == null) return 0;
+            int frei = Getragen(bag) ? NormalMax(g) - Tasche(g) : Max(g) - Anzahl(g);
+            return Mathf.Clamp(Mathf.Min(bag.Anzahl(g), frei), 0, int.MaxValue);
+        }
+
+        /// <summary>Wie viel von g gerade vom Spieler in die Bag passt.</summary>
+        public static int PasstInBag(RioDuffelbag bag, RioGut g)
+        {
+            if (bag == null) return 0;
+            int platz = Mathf.Max(0, BagPlatz(g) - bag.Anzahl(g));
+            int da = Getragen(bag) ? Tasche(g) : Anzahl(g);
+            return Mathf.Min(platz, da);
+        }
 
         /// <summary>
         /// Aus der Bag zum Spieler. Getragen: in die Taschen. Liegend: in
@@ -307,7 +454,8 @@ namespace Rio.Inventar
                 k = Dazu(g, n);
                 if (k < n) bag.Dazu(g, n - k, int.MaxValue);
             }
-            if (k <= 0) Melden(Name(g) + ": kein Platz mehr");
+            if (k <= 0) Warnen(Name(g) + ": kein Platz mehr");
+            else Bekommen?.Invoke(g, k);
             return k;
         }
 
@@ -327,7 +475,8 @@ namespace Rio.Inventar
             }
             else k = Weg(g, Mathf.Min(n, platz));
             bag.Dazu(g, k, int.MaxValue);
-            if (k <= 0) Melden(platz <= 0 ? "Bag voll (" + Name(g) + ")" : "Keine " + Name(g) + " dabei");
+            if (k <= 0) Warnen(platz <= 0 ? "Bag voll (" + Name(g) + ")" : "Keine " + Name(g) + " dabei");
+            else Abgegeben?.Invoke(g, k);
             return k;
         }
 
@@ -338,14 +487,33 @@ namespace Rio.Inventar
             if (bag == null || inv == null || e == null || e == inv.Faust || e.daten == null) return false;
             if (bag.waffen.Count >= BagWaffenPlatz)
             {
-                Melden("Bag voll (Waffen)");
+                Warnen("Bag voll (Waffen)");
                 return false;
             }
             if (!inv.Entfernen(e)) return false;
             bag.waffen.Add(RioDuffelbag.Waffe.Aus(e));
             GrenzeSetzen();
-            Melden(e.daten.anzeigeName + " in der Bag");
+            WaffeBewegt?.Invoke(e.daten, true);
             return true;
+        }
+
+        /// <summary>
+        /// Die Waffe in der Hand in diese Bag: kurze Geste, im Moment des
+        /// Loslassens ist sie drin (Kontext-Knopf "In Tasche legen").
+        /// </summary>
+        public static bool HandInBag(RioDuffelbag bag)
+        {
+            var inv = RioWaffenInventar.Spieler;
+            var e = inv?.Aktuell;
+            if (bag == null || inv == null || e == null || e == inv.Faust) return false;
+            if (bag.waffen.Count >= BagWaffenPlatz)
+            {
+                Warnen("Bag voll (Waffen)");
+                return false;
+            }
+            var k = RioKonsum.Spieler;
+            if (k != null) return k.Aktion(RioAktion.Reinlegen, () => WaffeInBag(bag, e));
+            return WaffeInBag(bag, e);
         }
 
         /// <summary>Eine Waffe aus der Bag ins Waffenrad, wenn ein Slot frei ist und man sie nicht schon hat.</summary>
@@ -367,24 +535,20 @@ namespace Rio.Inventar
             _liste.Clear();
             if (schon)
             {
-                Melden(w.daten.anzeigeName + " ist schon im Waffenrad");
+                Warnen(w.daten.anzeigeName + " ist schon im Waffenrad");
                 return false;
             }
-            // Aus der getragenen Bag: ihr Platz wird dabei frei, die Grenze waechst mit
-            int grenze = Getragen(bag) ? WaffenSlots + 1 : WaffenSlots;
-            if (anzahl >= grenze)
+            if (anzahl >= WaffenSlots)
             {
-                Melden("Waffenrad voll");
+                Warnen("Waffenrad voll");
                 return false;
             }
             bag.waffen.RemoveAt(index);
-            GrenzeSetzen();
             inv.Hinzufuegen(w.daten, w.magazin < 0 ? w.daten.magazin : w.magazin, w.reserve, true);
-            Melden(w.daten.anzeigeName + " ins Waffenrad");
+            GrenzeSetzen();
+            WaffeBewegt?.Invoke(w.daten, false);
             return true;
         }
-
-        public static string Name(RioGut g) => g == RioGut.Heal ? "Heals" : g == RioGut.Packung ? "Drogen" : "Bricks";
 
         static void GrenzeSetzen()
         {
@@ -395,13 +559,13 @@ namespace Rio.Inventar
         // ------------------------------------------------ Tod
 
         /// <summary>
-        /// Gestorben: Packungen, Bricks und Bargeld weg, Heals bleiben - auch
+        /// Gestorben: Drogen, Bricks und Bargeld weg, Heals bleiben - auch
         /// in der getragenen Bag. Basic-Waffen weg, Premium-Waffen an die Gang.
         /// </summary>
         public static void Tod()
         {
-            _packungen = 0;
-            _bricks = 0;
+            foreach (var g in Gueter)
+                if (g != RioGut.Heal) TascheSetzen(g, 0);
             Bargeld = 0;
             _rauschBis = -1f;
             int gang = 0;
@@ -423,8 +587,8 @@ namespace Rio.Inventar
             }
             if (_bag != null)
             {
-                _bag.packungen = 0;
-                _bag.bricks = 0;
+                foreach (var g in Gueter)
+                    if (g != RioGut.Heal) _bag.Weg(g, _bag.Anzahl(g));
                 foreach (var w in _bag.waffen)
                     if (w != null && w.daten != null && w.daten.stufe == RioWaffenStufe.Premium)
                     {
@@ -439,6 +603,10 @@ namespace Rio.Inventar
                 : "Tot: Drogen, Bargeld und Waffen weg.");
         }
 
-        internal static void Melden(string text) => Meldung?.Invoke(text);
+        /// <summary>Hinweis: etwas hat geklappt oder wirkt gerade.</summary>
+        internal static void Melden(string text) => Meldung?.Invoke(text, false);
+
+        /// <summary>Warnung: etwas ging nicht (kein Platz, keine mehr, abgebrochen).</summary>
+        internal static void Warnen(string text) => Meldung?.Invoke(text, true);
     }
 }

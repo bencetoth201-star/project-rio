@@ -1,3 +1,5 @@
+using Rio.Ui;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -37,7 +39,7 @@ namespace Rio.Kampf
         {
             public RectTransform rt;
             public Image flaeche;
-            public Text text;
+            public TextMeshProUGUI text;
         }
         Feld _optKnopf;
         RectTransform _optFeld;
@@ -73,6 +75,7 @@ namespace Rio.Kampf
             var tafel = Dunkelgruen;
             tafel.a = 0.9f;
             _optFeld = Flaeche("OptionenFeld", _sicher, null, tafel);
+            Fasen(_optFeld);
             _optFeld.anchorMin = _optFeld.anchorMax = new Vector2(0f, 1f);
             _optFeld.pivot = new Vector2(0f, 1f);
             _optFeld.sizeDelta = new Vector2(470f, 236f);
@@ -238,7 +241,8 @@ namespace Rio.Kampf
             c.a = an ? 1f : 0.75f;
             f.flaeche.color = c;
             f.text.color = an ? SandHell : Sand;
-            f.text.fontStyle = an ? FontStyle.Bold : FontStyle.Normal;
+            f.text.font = RioUi.Schrift(an ? RioSchrift.Titel : RioSchrift.Text);
+            f.text.fontSharedMaterial = RioUi.SchattenMaterial(f.text.font);
         }
 
         /// <summary>

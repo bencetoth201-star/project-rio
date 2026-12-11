@@ -78,6 +78,10 @@ namespace Rio.Figur
         bool _setztGrenze;
 
         float _padSeit = -1f, _touchSeit = -1f;
+
+        // Waehrend der Sperre gedrueckt: erst nach dem Loslassen wieder gueltig
+
+        bool _padErstLos, _touchErstLos;
         bool _padGehalten, _touchGehalten;
         Keyboard _tastatur;
         KeyControl _zTaste;
@@ -180,17 +184,27 @@ namespace Rio.Figur
             var kb = Keyboard.current;
             var pad = Gamepad.current;
 
-            // Gesperrt (Handy offen): B und A gehoeren dem Handy
+            bool padB = pad != null && pad.buttonEast.isPressed;
+            bool touchB = RioKampfEingabe.TouchHaltung;
+
+            // Gesperrt (Handy, Bag-Fenster, Konsum-Animation): B und A gehoeren
+            // dem Fenster bzw. der Animation
             if (RioKampfEingabe.Gesperrt)
             {
-                // ohne Tippen auszuloesen; das Handy gibt erst frei, wenn B los ist
+                // ohne Tippen auszuloesen - und was jetzt gedrueckt ist, zaehlt
+                // erst nach dem Loslassen wieder (sonst legt sich die Figur hin,
+                // wenn B das Bag-Fenster schliesst und noch gehalten wird)
                 _padSeit = _touchSeit = -1f;
+                _padErstLos |= padB;
+                _touchErstLos |= touchB;
                 return;
             }
+            if (!padB) _padErstLos = false;
+            if (!touchB) _touchErstLos = false;
 
             // Tippen und Halten, beim Gamepad wie beim Touch-Knopf
-            TippHalten(pad != null && pad.buttonEast.isPressed, ref _padSeit, ref _padGehalten);
-            TippHalten(RioKampfEingabe.TouchHaltung, ref _touchSeit, ref _touchGehalten);
+            TippHalten(padB && !_padErstLos, ref _padSeit, ref _padGehalten);
+            TippHalten(touchB && !_touchErstLos, ref _touchSeit, ref _touchGehalten);
 
             if (kb != null && !RioWaffenrad.IstOffen)
             {

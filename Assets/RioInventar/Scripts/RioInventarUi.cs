@@ -1,3 +1,5 @@
+using Rio.Ui;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,17 +20,17 @@ namespace Rio.Inventar
         public static readonly Color Sand = Hex(0xD8C3A0);
         public static readonly Color SandHell = Hex(0xF4EAD6);
 
-        public enum Form { Heal, Packung, Brick, Bag, Waffe, Kreuz, Pfeil }
+        public enum Form { Heal, Packung, Brick, Bag, Waffe, Kreuz, Pfeil, Chick, Zigarre }
 
         static Font _schrift;
-        static Sprite _rund, _weiss;
-        static readonly Sprite[] _icons = new Sprite[7];
+        static Sprite _weiss;
+        static readonly Sprite[] _icons = new Sprite[System.Enum.GetValues(typeof(Form)).Length];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen()
         {
             _schrift = null;
-            _rund = _weiss = null;
+            _weiss = null;
             for (int i = 0; i < _icons.Length; i++) _icons[i] = null;
         }
 
@@ -59,25 +61,14 @@ namespace Rio.Inventar
             img.sprite = bild;
             img.color = farbe;
             img.raycastTarget = false;
-            if (bild != null && bild.border != Vector4.zero) img.type = Image.Type.Sliced;
+            if (bild == RioUi.Fase) RioUi.Faseln(img, 12f);
+            else if (bild != null && bild.border != Vector4.zero) img.type = Image.Type.Sliced;
             return rt;
         }
 
-        public static Text Schrift(string name, Transform eltern, int groesse, FontStyle stil, TextAnchor anker, Color farbe)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(eltern, false);
-            var t = go.GetComponent<Text>();
-            t.font = Schriftart;
-            t.fontSize = groesse;
-            t.fontStyle = stil;
-            t.alignment = anker;
-            t.color = farbe;
-            t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
-        }
+        /// <summary>Text (TextMeshPro, Theme-Schrift, weicher Schatten) im Stil des alten UI.Text.</summary>
+        public static TextMeshProUGUI Schrift(string name, Transform eltern, int groesse, FontStyle stil, TextAnchor anker, Color farbe) =>
+            RioUi.Text(name, eltern, groesse, stil, anker, farbe);
 
         public static void Platz(RectTransform rt, Vector2 anker, Vector2 wo, Vector2 groesse, Vector2 pivot)
         {
@@ -125,41 +116,22 @@ namespace Rio.Inventar
             return _weiss;
         }
 
-        /// <summary>Abgerundetes Viereck zum Strecken (9-Slice).</summary>
-        public static Sprite Rund()
-        {
-            if (_rund != null) return _rund;
-            const int px = 48, r = 12;
-            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
-            {
-                name = "RioInventarRund", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
-            };
-            var farben = new Color32[px * px];
-            for (int y = 0; y < px; y++)
-                for (int x = 0; x < px; x++)
-                {
-                    var q = new Vector2(Mathf.Abs(x + 0.5f - px * 0.5f), Mathf.Abs(y + 0.5f - px * 0.5f))
-                            - new Vector2(px * 0.5f - r, px * 0.5f - r);
-                    float d = new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude
-                              + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - r;
-                    farben[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
-                }
-            tex.SetPixels32(farben);
-            tex.Apply(false, true);
-            _rund = Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), 100f, 0,
-                                  SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
-            return _rund;
-        }
+        /// <summary>
+        /// Flaeche fuer Felder und Knoepfe: das gefaste Panel aus dem UI-Theme
+        /// (hoch aufgeloest, Lichtkante, Verlauf); vorher ein 48-px-Rund.
+        /// </summary>
+        public static Sprite Rund() => RioUi.Fase;
 
         /// <summary>Icon aus einer Form (Abstandsfeld, -1 bis 1), weiss mit weichem Rand.</summary>
         public static Sprite Icon(Form form)
         {
             int k = (int)form;
             if (_icons[k] != null) return _icons[k];
-            const int px = 96;
-            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false)
+            // 256 px mit Mipmaps: scharf gross wie klein (vorher 96 px, hochskaliert verpixelt)
+            const int px = 256;
+            var tex = new Texture2D(px, px, TextureFormat.RGBA32, true)
             {
-                name = "RioInventarIcon" + form, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+                name = "RioInventarIcon" + form, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear,
             };
             var farben = new Color32[px * px];
             for (int y = 0; y < px; y++)
@@ -170,7 +142,7 @@ namespace Rio.Inventar
                     farben[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - d) * 255f));
                 }
             tex.SetPixels32(farben);
-            tex.Apply(false, true);
+            tex.Apply(true, true);
             _icons[k] = Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), 100f);
             return _icons[k];
         }
@@ -205,6 +177,24 @@ namespace Rio.Inventar
                     float a = Box(Drehen(p, 0.785f), Vector2.zero, new Vector2(0.1f, 0.72f), 0.1f);
                     float b = Box(Drehen(p, -0.785f), Vector2.zero, new Vector2(0.1f, 0.72f), 0.1f);
                     return Mathf.Min(a, b);
+                case Form.Chick:
+                {
+                    // Schraeger Stummel mit Filter, darueber ein Rauchkringel
+                    var q = Drehen(p - new Vector2(-0.08f, -0.18f), -0.5f);
+                    float stab = Box(q, Vector2.zero, new Vector2(0.62f, 0.1f), 0.04f);
+                    float trenn = Box(q, new Vector2(0.24f, 0f), new Vector2(0.025f, 0.14f), 0f);
+                    float rauch = Mathf.Abs((p - new Vector2(-0.44f, 0.42f)).magnitude - 0.2f) - 0.045f;
+                    rauch = Mathf.Max(rauch, -(p.x + 0.44f));
+                    return Mathf.Min(Mathf.Max(stab, -trenn), rauch);
+                }
+                case Form.Zigarre:
+                {
+                    // Dicke schraege Zigarre mit Bauchbinde
+                    var q = Drehen(p, -0.42f);
+                    float zigarre = Kapsel(q, new Vector2(-0.6f, 0f), new Vector2(0.6f, 0f), 0.2f);
+                    float binde = Box(q, new Vector2(0.3f, 0f), new Vector2(0.03f, 0.3f), 0f);
+                    return Mathf.Max(zigarre, -binde);
+                }
                 case Form.Pfeil:
                     // Pfeil nach rechts
                     float schaft = Box(p, new Vector2(-0.2f, 0f), new Vector2(0.5f, 0.13f), 0.05f);

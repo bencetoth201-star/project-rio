@@ -53,6 +53,7 @@ MonoBehaviour:
   schwererSchaden: 0
   taumeln: 0.2
   ton: {fileID: 8300000, guid: acfce3432a43f9c40a15e5e6ac472c03, type: 3}
+  klang: {fileID: 11400000, guid: fdadb1b30a4cdc34fa49116303d4c419, type: 2}
   lautstaerke: 0.8
   trefferTon: {fileID: 0}
   muendungsfeuer: {fileID: 0}
