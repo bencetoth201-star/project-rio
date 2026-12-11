@@ -25,6 +25,13 @@ namespace Rio.WorldGen
         public static RioHouseWorld Bake(RioHousePlanner planner, GameObject worldRoot,
                                          float minX, float maxX, float minZ, float maxZ,
                                          Material[] wallMats, Material roofMat, Material asphaltMat,
+                                         out int lodObjects) =>
+            Bake(planner.Placements, worldRoot, minX, maxX, minZ, maxZ, wallMats, roofMat, asphaltMat, out lodObjects);
+
+        /// <summary>Wie oben, fuer eine fertige Liste (z. B. aus dem Stadtplan-Import).</summary>
+        public static RioHouseWorld Bake(IReadOnlyList<RioHouseWorld.Placement> placements, GameObject worldRoot,
+                                         float minX, float maxX, float minZ, float maxZ,
+                                         Material[] wallMats, Material roofMat, Material asphaltMat,
                                          out int lodObjects)
         {
             int chunksX = Mathf.CeilToInt((maxX - minX) / ChunkSize);
@@ -33,7 +40,7 @@ namespace Rio.WorldGen
 
             // --- Platzierungen nach Chunk sortieren ---
             var byChunk = new List<RioHouseWorld.Placement>[chunksX * chunksZ];
-            foreach (var p in planner.Placements)
+            foreach (var p in placements)
             {
                 int cx = Mathf.Clamp(Mathf.FloorToInt((p.position.x - minX) / ChunkSize), 0, chunksX - 1);
                 int cz = Mathf.Clamp(Mathf.FloorToInt((p.position.z - minZ) / ChunkSize), 0, chunksZ - 1);
@@ -41,7 +48,7 @@ namespace Rio.WorldGen
                 (byChunk[idx] ??= new List<RioHouseWorld.Placement>()).Add(p);
             }
 
-            var flat = new List<RioHouseWorld.Placement>(planner.Count);
+            var flat = new List<RioHouseWorld.Placement>(placements.Count);
             var starts = new int[chunksX * chunksZ];
             var counts = new int[chunksX * chunksZ];
 
