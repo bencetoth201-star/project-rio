@@ -8,13 +8,15 @@ using UnityEngine;
 namespace Rio.WorldGen
 {
     /// <summary>
-    /// Der Export der Plan-Seite "Rio Stadtplan neu" (Format rio-stadtplan/2):
-    /// Gelaende im 16-m-Raster, Haeuser, Wege und die neuen Hoehen der
-    /// Wahrzeichen. Liest nur, rechnet nichts.
+    /// Der Export der Plan-Seite "Rio Stadtplan neu" (Format rio-stadtplan/3):
+    /// Gelaende im 16-m-Raster, Haeuser, Wege, die Teile aus dem
+    /// Gassen-Baukasten und die neuen Hoehen der Wahrzeichen. Liest nur,
+    /// rechnet nichts. Format 2 (ohne Gassenteile) wird noch gelesen.
     /// </summary>
     public sealed class RioStadtplan
     {
-        public const string Format = "rio-stadtplan/2";
+        public const string Format = "rio-stadtplan/3";
+        const string FormatAlt = "rio-stadtplan/2";
 
         public struct Haus
         {
@@ -31,6 +33,30 @@ namespace Rio.WorldGen
             public float Breite;
             public bool NurFuss, Bruecke;
             public int Stufe;
+            public int Teil;          // Index in Gassenteile; -1 Stadtstrasse, -2 Gassenweg ohne Teil
+            public bool Anschluss;    // Verbindung Strassenmitte -> Uebergangsteil, nur fuers Wegenetz
+            public bool IstGasse => Teil != -1;
+        }
+
+        /// <summary>Ein Teil aus dem Gassen-Baukasten: Eingangsanker in Weltkoordinaten.</summary>
+        public struct Gassenteil
+        {
+            public string Teil;       // Kennung, z. B. V01, L06, Ü02
+            public float X, Z, Y;     // Eingangsanker (Weghoehe)
+            public float Yaw;         // Laufrichtung in das Teil hinein, 0 = +z
+            public float Skala;       // Streckung der Laenge (nur dehnbare Teile)
+            public int Seite;         // 1 links herum, -1 rechts herum
+            public bool Abwaerts;     // Treppe, Rampe oder Steigung geht vom Eingang nach unten
+            public int Favela;
+        }
+
+        /// <summary>Ein Teil des Baukastens, wie die Plan-Seite es kennt.</summary>
+        public sealed class Bauteil
+        {
+            public string Gruppe, Name, Datei;
+            public float Breite, Laenge, Wegbreite;
+            public bool Dehnbar;
+            public readonly List<Vector4> Ausgaenge = new List<Vector4>();   // vor, links, Hoehe, Drehung (Grad), links herum notiert
         }
 
         /// <summary>Gedrehtes Rechteck, wie die Plan-Seite es schreibt.</summary>
@@ -73,6 +99,8 @@ namespace Rio.WorldGen
         public string[] Viertel;
         public Haus[] Haeuser;
         public Weg[] Wege;
+        public Gassenteil[] Gassenteile = new Gassenteil[0];
+        public readonly Dictionary<string, Bauteil> Baukasten = new Dictionary<string, Bauteil>();
         public readonly List<Marke> Wahrzeichen = new List<Marke>();
 
         public static RioStadtplan Laden(string pfad)
@@ -82,7 +110,7 @@ namespace Rio.WorldGen
                 throw new Exception("Stadtplan: kein JSON-Objekt in " + pfad);
 
             string format = w.TryGetValue("format", out var f) ? f as string : null;
-            if (format != Format)
+            if (format != Format && format != FormatAlt)
                 throw new Exception($"Stadtplan: Format {format ?? "?"}, erwartet {Format}. Bitte auf der Plan-Seite neu exportieren.");
 
             var p = new RioStadtplan { Seed = I(w["seed"]) };
@@ -127,9 +155,42 @@ namespace Rio.WorldGen
                     Art = (string)r[0],
                     A = new Vector3(F(r[1]), F(r[3]), F(r[2])),
                     B = new Vector3(F(r[4]), F(r[6]), F(r[5])),
-                    Breite = F(r[7]), NurFuss = I(r[8]) != 0, Stufe = I(r[9]), Bruecke = I(r[10]) != 0
+                    Breite = F(r[7]), NurFuss = I(r[8]) != 0, Stufe = I(r[9]), Bruecke = I(r[10]) != 0,
+                    Teil = r.Count > 11 ? I(r[11]) : -1, Anschluss = r.Count > 12 && I(r[12]) != 0
                 };
             }
+
+            if (w.TryGetValue("gassenteile", out var gt) && gt is Dictionary<string, object> gd && gd["daten"] is List<object> gl)
+            {
+                p.Gassenteile = new Gassenteil[gl.Count];
+                for (int i = 0; i < gl.Count; i++)
+                {
+                    var r = (List<object>)gl[i];
+                    p.Gassenteile[i] = new Gassenteil
+                    {
+                        Teil = (string)r[0], X = F(r[1]), Z = F(r[2]), Y = F(r[3]), Yaw = F(r[4]),
+                        Skala = F(r[5]), Seite = I(r[6]) < 0 ? -1 : 1, Abwaerts = I(r[7]) != 0, Favela = I(r[8])
+                    };
+                }
+            }
+            if (w.TryGetValue("baukasten", out var bk) && bk is Dictionary<string, object> bd)
+                foreach (var kv in bd)
+                {
+                    var d = (Dictionary<string, object>)kv.Value;
+                    var kachel = (List<object>)d["kachel"];
+                    var t = new Bauteil
+                    {
+                        Gruppe = d["gruppe"] as string, Name = d["name"] as string, Datei = d["datei"] as string,
+                        Breite = F(kachel[0]), Laenge = F(kachel[1]), Wegbreite = F(d["wegbreite"]),
+                        Dehnbar = d.TryGetValue("dehnbar", out var dh) && dh is bool b && b
+                    };
+                    foreach (var o in (List<object>)d["ausgaenge"])
+                    {
+                        var a = (List<object>)o;
+                        t.Ausgaenge.Add(new Vector4(F(a[0]), F(a[1]), F(a[2]), F(a[3])));
+                    }
+                    p.Baukasten[kv.Key] = t;
+                }
 
             if (w.TryGetValue("wahrzeichenUnity", out var wz) && wz is List<object> liste)
                 foreach (var o in liste)

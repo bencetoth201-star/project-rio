@@ -18,6 +18,9 @@ namespace Rio.WorldGen
     /// Steigung. Laternen, Palmen, Masten und die Copacabana-Deko werden aus
     /// den Teilen herausgeloest und in festen Abstaenden aufgestellt.
     /// Kreuzungen fuellt ein Faecher aus den Enden der anstossenden Strassen.
+    /// Wege, die in einem Teil des Gassen-Baukastens liegen (Favela-Gassen,
+    /// Treppen, Ladeiras), baut <see cref="RioStadtplanGassen"/>; hier wird
+    /// unter ihnen nur das Gelaende gestempelt.
     /// </summary>
     public sealed class RioStadtplanStrassen
     {
@@ -440,12 +443,21 @@ namespace Rio.WorldGen
             return i;
         }
 
+        /// <summary>Wege in Teilen des Gassen-Baukastens: dort steht das Teil, hier wird nur das Gelaende darunter gestempelt.</summary>
+        readonly List<RioStadtplan.Weg> _gassenWege = new List<RioStadtplan.Weg>();
+        public int GassenWege => _gassenWege.Count;
+
         void NetzBauen()
         {
             var doppelt = new HashSet<(int, int, Art)>();
             foreach (var w in _plan.Wege)
             {
                 if (w.Bruecke) continue;   // liegt auf den Ueberfuehrungen der Autobahn
+                if (w.IstGasse)
+                {
+                    if (!w.Anschluss) _gassenWege.Add(w);   // Anschluesse liegen auf der Strasse
+                    continue;
+                }
                 var art = Hole(w.Art, w.Breite);
                 int a = KnotenBei(w.A), b = KnotenBei(w.B);
                 if (a == b) continue;
@@ -1239,6 +1251,16 @@ namespace Rio.WorldGen
                 bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es";
                 _g.Stempeln(new Vector2(pa.x, pa.z), new Vector2(pb.x, pb.z), pa.y, pb.y, fest, band, hw, a.Tiefer, beton,
                             grad[e.A] == 1, grad[e.B] == 1);
+            }
+
+            // Gassen-Baukasten: Gelaende knapp unter die Weghoehe des Teils, auf ganzer Kachelbreite
+            foreach (var w in _gassenWege)
+            {
+                var a = Hole(w.Art, w.Breite);
+                float hw = w.Breite * 0.5f;
+                if (w.Teil >= 0 && w.Teil < _plan.Gassenteile.Length &&
+                    _plan.Baukasten.TryGetValue(_plan.Gassenteile[w.Teil].Teil, out var bt)) hw = bt.Breite * 0.5f;
+                _g.Stempeln(XZ(w.A), XZ(w.B), w.A.y, w.B.y, hw + (a.Fuss ? 0.6f : 1.0f), hw + (a.Fuss ? 3f : 5.7f), hw, a.Tiefer, a.Fuss);
             }
 
             // An Knicken ragt die Gehrung ueber die Abschnitte hinaus: die Spitze extra stempeln

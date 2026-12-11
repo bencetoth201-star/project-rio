@@ -10,10 +10,11 @@ namespace Rio.WorldGen
 {
     /// <summary>
     /// Baut die neue Stadt aus dem Stadtplan (Plan-Seite "Rio Stadtplan neu",
-    /// Export rio-stadtplan/2) in die Szene: loescht die alte Stadt, passt das
-    /// Gelaende an, legt alle Strassen und Wege an und setzt die Haeuser mit
-    /// Betonsockel. Die Autobahn (Bruecke_Rio_Niteroi) bleibt unangetastet;
-    /// das Gelaende richtet sich nach ihr.
+    /// Export rio-stadtplan/3) in die Szene: loescht die alte Stadt, passt das
+    /// Gelaende an, legt alle Strassen an, setzt die Teile des Gassen-Baukastens
+    /// (Favela-Gassen, Treppen, Ladeiras) und die Haeuser mit Betonsockel.
+    /// Die Autobahn (Bruecke_Rio_Niteroi) bleibt unangetastet; das Gelaende
+    /// richtet sich nach ihr.
     /// </summary>
     public static class RioStadtplanImport
     {
@@ -95,19 +96,24 @@ namespace Rio.WorldGen
 
             EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);
             st.Bauen();
+            var gassen = new RioStadtplanGassen(plan);
+            gassen.Bauen();
 
             // 4. In die Szene
-            EditorUtility.DisplayProgressBar("Rio", "Gelaende und Strassen in die Szene...", 0.5f);
+            EditorUtility.DisplayProgressBar("Rio", "Gelaende, Strassen und Gassen in die Szene...", 0.5f);
             var ablageG = new RioAblage(Ordner + "/Gelaende.asset");
             var ablageS = new RioAblage(Ordner + "/Strassen.asset");
+            var ablageGa = new RioAblage(Ordner + "/Gassen.asset");
             var ablageH = new RioAblage(Ordner + "/Sockel.asset");
             st.Ablage(ablageS);
+            gassen.Ablage(ablageGa);
             var stoffe = new RioStadtplanGelaende.Stoffe
             {
                 Gras = Mat("M_Grass"), Sand = Mat("M_Sand"), Fels = Mat("M_Rock"), Boden = Mat("M_SeaFloor"),
                 Beton = st.M("concrete_dk"), Strasse = Mat("M_Asphalt")
             };
             int tris = g.InSzene(Kind(welt.transform, "Gelaende"), ablageG, stoffe, st.BelagFuer);
+            gassen.InSzene(Kind(welt.transform, "Gassen"));
             int deko = st.DekoInSzene(Kind(welt.transform, "StrassenDeko"));
             var see = g.Lagoa(Mat("M_Lake"));
             if (see != null)
@@ -147,6 +153,7 @@ namespace Rio.WorldGen
                    $"Gelaende {g.NX}x{g.NZ} Punkte ({tris} Dreiecke nah), Autobahn-Punkte {g.AutobahnPunkte}, " +
                    $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
                    $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
+                   $"Gassenteile {gassen.Gesetzt} in {gassen.Zellen} Zellen zu {RioStadtplanGassen.Zelle:F0} m, sichtbar bis {RioStadtplanGassen.Sichtweite:F0} m ({gassen.Dreiecke} Dreiecke, {gassen.Gespiegelt} gespiegelt, {gassen.Ungenau} ungenau, {gassen.Fehlend} ohne Modell), {st.GassenWege} Gassenwege gestempelt; " +
                    $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
         }
 
