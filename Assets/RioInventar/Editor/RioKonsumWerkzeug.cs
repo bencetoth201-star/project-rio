@@ -160,21 +160,25 @@ namespace Rio.Inventar
             ["Head Nod Down-Up"] = 0.32f,
         };
 
-        // Buecken: Rumpf weit vor, rechter Arm greift nach unten vorn
+        // Buecken: Rumpf weit vor, die linke Hand greift die Bag vorn unten
+        // (in ihr haengt sie dann). Front-Back NEGATIV ist bei dieser Figur
+        // nach vorn, fuer Rumpf wie Arme (wie in den Rauch-Posen) - mit
+        // positiven Werten lehnte sie sich nach hinten. Gebeugt zeigt
+        // "nach unten" in der Welt fuer die Schulter nach vorn: der Arm
+        // greift darum weit vor.
         static readonly Dictionary<string, float> Buecken = new Dictionary<string, float>
         {
-            { "Spine Front-Back", 1f }, { "Chest Front-Back", 0.6f }, { "UpperChest Front-Back", 0.4f },
-            { "Neck Nod Down-Up", -0.25f }, { "Head Nod Down-Up", -0.3f },
-            { "Right Shoulder Down-Up", -0.15f }, { "Right Arm Down-Up", -0.45f }, { "Right Arm Front-Back", 0.6f },
-            { "Right Forearm Stretch", 0.9f }, { "Right Hand Down-Up", 0.1f },
-            { "Left Arm Down-Up", -0.5f }, { "Left Arm Front-Back", 0.35f }, { "Left Forearm Stretch", 0.7f },
+            { "Spine Front-Back", -1f }, { "Chest Front-Back", -1f }, { "UpperChest Front-Back", -0.9f },
+            { "Left Shoulder Down-Up", -0.2f }, { "Left Arm Down-Up", -0.4f }, { "Left Arm Front-Back", -0.7f },
+            { "Left Forearm Stretch", 1f }, { "Left Hand Down-Up", 0f },
+            { "Right Arm Down-Up", -0.5f }, { "Right Arm Front-Back", -0.45f }, { "Right Forearm Stretch", 0.6f },
         };
 
         // Halb gebueckt: Waffe vorn unten in die Bag legen
         static readonly Dictionary<string, float> Reinlegen = new Dictionary<string, float>
         {
-            { "Spine Front-Back", 0.55f }, { "Chest Front-Back", 0.3f }, { "Neck Nod Down-Up", -0.2f },
-            { "Head Nod Down-Up", -0.3f }, { "Right Arm Down-Up", -0.35f }, { "Right Arm Front-Back", 0.75f },
+            { "Spine Front-Back", -0.55f }, { "Chest Front-Back", -0.3f },
+            { "Right Arm Down-Up", -0.35f }, { "Right Arm Front-Back", -0.75f },
             { "Right Forearm Stretch", 0.75f }, { "Right Hand Down-Up", 0.2f },
         };
 

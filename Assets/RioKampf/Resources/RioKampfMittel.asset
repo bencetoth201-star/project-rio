@@ -35,5 +35,29 @@ MonoBehaviour:
   atemEin: {fileID: 8300000, guid: 28a9455f7c11b4b468e54c1c581e3a93, type: 3}
   atemAus: {fileID: 8300000, guid: b2694bf972e8d6841977e861f580dace, type: 3}
   zoomKlick: {fileID: 8300000, guid: 5daa0f267eb3d704aa10061eea76a711, type: 3}
+  herzschlag: {fileID: 0}
+  keuchen: {fileID: 0}
+  schmerz:
+  - {fileID: 8300000, guid: e7cb203f0a5f68348b45cbcb47a195e2, type: 3}
+  - {fileID: 8300000, guid: 45f207a4bb901a346b3f87ac60fa212b, type: 3}
+  - {fileID: 8300000, guid: be5b35beec732a84e83dba5d14a29b44, type: 3}
+  - {fileID: 8300000, guid: 74f43f98944c8124180ea8663bc46999, type: 3}
+  - {fileID: 8300000, guid: 93a0b4606b138af45ba384202a0b8b78, type: 3}
+  - {fileID: 8300000, guid: 981b02ea9ea229d479e01d9c32c29089, type: 3}
+  - {fileID: 8300000, guid: a5916f36bce645546b3375bb6f0a0977, type: 3}
+  - {fileID: 8300000, guid: 9ba445d10de706148b21cb4a4887df5f, type: 3}
+  - {fileID: 8300000, guid: 224e54bb58eebd248839a8ca1b2db70b, type: 3}
+  - {fileID: 8300000, guid: 60792596f62e6c24180df1edde281029, type: 3}
+  - {fileID: 8300000, guid: a1a19f647f17e1246aafbbaac7f0f3a7, type: 3}
+  - {fileID: 8300000, guid: 8ef30b361d070414ab4f68f68a91ce91, type: 3}
+  - {fileID: 8300000, guid: 030490e48f16deb4fb21c2c2220c9440, type: 3}
+  tod:
+  - {fileID: 8300000, guid: 4bf717f336bf71547bc14ec9e438e477, type: 3}
+  - {fileID: 8300000, guid: 58e71acb691b2e04eb1ccb225e1a90e5, type: 3}
+  - {fileID: 8300000, guid: 1f5d33a4e9f4a83489f82335c8e1af50, type: 3}
+  - {fileID: 8300000, guid: dd776bf115eca0b48be7177b989f4b36, type: 3}
+  - {fileID: 8300000, guid: febd06bffaf7a574f93c2fabe9ce98ca, type: 3}
+  - {fileID: 8300000, guid: b51a2d280d35a1d419ae8534d2cb6c5a, type: 3}
+  - {fileID: 8300000, guid: 46907102a6e04b94e9c3077cb2e41f62, type: 3}
   dummyModell: {fileID: 919132149155446097, guid: 3fb940e29c1fd3a4e9911117087fb1d5, type: 3}
   dummyAnimator: {fileID: 9100000, guid: f8861948f216871458afd53044b36ad3, type: 2}

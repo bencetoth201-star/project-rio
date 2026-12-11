@@ -210,17 +210,8 @@ namespace Rio.Kampf
             _markerKopf = (frisch ? false : _markerKopf) || t.zone == RioZone.Kopf;
             _markerTod = (frisch ? false : _markerTod) || toedlich;
             _markerAb = Time.unscaledTime;
-
-            if (_mittel != null)
-            {
-                var ton = _markerTod && _mittel.kill != null ? _mittel.kill
-                        : _markerKopf ? _mittel.kopftreffer : _mittel.treffer;
-                if (t.art == RioTrefferArt.Schuss && ton != null)
-                {
-                    var k = Camera.main;
-                    RioKlang.Spielen(ton, k != null ? k.transform.position : t.punkt, 0.45f);
-                }
-            }
+            // Kein Piep-Ton mehr (klang nach Alien): getroffene Gegner
+            // schreien selbst (RioSchreie)
         }
 
         void Marker()
@@ -521,16 +512,7 @@ namespace Rio.Kampf
             rechts.anchorMax = new Vector2(1f, 1f);
             rechts.offsetMin = new Vector2(540f, 0f);
             rechts.offsetMax = Vector2.zero;
-            var linie = Sand;
-            linie.a = 0.75f;
-            var waag = Flaeche("Waagrecht", kreis, null, linie);
-            waag.sizeDelta = new Vector2(0f, 2f);
-            waag.anchorMin = new Vector2(0.06f, 0.5f);
-            waag.anchorMax = new Vector2(0.94f, 0.5f);
-            var senk = Flaeche("Senkrecht", kreis, null, linie);
-            senk.sizeDelta = new Vector2(2f, 0f);
-            senk.anchorMin = new Vector2(0.5f, 0.06f);
-            senk.anchorMax = new Vector2(0.5f, 0.94f);
+            Absehen(kreis);
             _fernrohr.gameObject.SetActive(false);
 
             // Roter Schadens-Rand: ueber dem Fernrohr, unter dem HUD
@@ -700,6 +682,46 @@ namespace Rio.Kampf
             var img = rt.GetComponent<Image>();
             img.sprite = RioUi.Fase;
             RioUi.Faseln(img, fase);
+        }
+
+        /// <summary>
+        /// Absehen im Fernrohr (Duplex): dicke schwarze Balken vom Rand her,
+        /// duenne Linien in der Mitte, roter Punkt im Ziel. Alles mit hellem
+        /// Saum - so bleibt es vor Himmel, weissen Waenden und im Schatten
+        /// sichtbar (die alten haarfeinen Sand-Linien verschwanden vor Hellem).
+        /// </summary>
+        void Absehen(RectTransform kreis)
+        {
+            var schwarz = new Color(0.02f, 0.02f, 0.02f, 0.95f);
+            var saum = new Color(1f, 0.96f, 0.86f, 0.4f);
+            // Duenne Linien in der Mitte (0.3 bis 0.7 des Kreises)
+            Strich(kreis, "Waagrecht", true, 0.3f, 0.7f, 2f, schwarz, saum);
+            Strich(kreis, "Senkrecht", false, 0.3f, 0.7f, 2f, schwarz, saum);
+            // Dicke Balken vom Rand bis kurz vor die Mitte
+            Strich(kreis, "BalkenL", true, 0.03f, 0.3f, 9f, schwarz, saum);
+            Strich(kreis, "BalkenR", true, 0.7f, 0.97f, 9f, schwarz, saum);
+            Strich(kreis, "BalkenO", false, 0.7f, 0.97f, 9f, schwarz, saum);
+            Strich(kreis, "BalkenU", false, 0.03f, 0.3f, 9f, schwarz, saum);
+            // Zielpunkt
+            var punktSaum = Flaeche("PunktSaum", kreis, null, saum);
+            punktSaum.anchorMin = punktSaum.anchorMax = new Vector2(0.5f, 0.5f);
+            punktSaum.sizeDelta = new Vector2(9f, 9f);
+            var punkt = Flaeche("Punkt", kreis, null, new Color(0.9f, 0.12f, 0.08f, 1f));
+            punkt.anchorMin = punkt.anchorMax = new Vector2(0.5f, 0.5f);
+            punkt.sizeDelta = new Vector2(5f, 5f);
+        }
+
+        void Strich(RectTransform eltern, string name, bool waagrecht, float von, float bis, float dicke, Color farbe, Color saum)
+        {
+            var s = Flaeche(name + "Saum", eltern, null, saum);
+            var l = Flaeche(name, eltern, null, farbe);
+            foreach (var rt in new[] { s, l })
+            {
+                rt.anchorMin = waagrecht ? new Vector2(von, 0.5f) : new Vector2(0.5f, von);
+                rt.anchorMax = waagrecht ? new Vector2(bis, 0.5f) : new Vector2(0.5f, bis);
+            }
+            l.sizeDelta = waagrecht ? new Vector2(0f, dicke) : new Vector2(dicke, 0f);
+            s.sizeDelta = waagrecht ? new Vector2(3f, dicke + 3f) : new Vector2(dicke + 3f, 3f);
         }
 
         RectTransform Flaeche(string name, Transform eltern, Sprite bild, Color farbe)

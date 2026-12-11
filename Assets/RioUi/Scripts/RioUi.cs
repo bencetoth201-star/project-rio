@@ -41,8 +41,9 @@ namespace Rio.Ui
     /// <summary>
     /// Bausteine fuer alle Spiel-Menues, die im Code gebaut werden: Leinwand
     /// mit Safe Area, Texte (TextMeshPro mit SDF-Schrift und weichem
-    /// Schatten), Panels mit abgeschraegten Ecken, leichtem Verlauf, Kante
-    /// und Kornstruktur, Knoepfe mit Mindest-Trefferflaeche.
+    /// Schatten), Panels mit abgeschraegten Ecken, leichtem Verlauf und
+    /// Kante (bewusst ohne Rausch-Struktur: sah aus wie Fernseh-Schnee),
+    /// Knoepfe mit Mindest-Trefferflaeche.
     ///
     /// Alle Bilder entstehen einmal zur Laufzeit in hoher Aufloesung mit
     /// Mipmaps und weicher Kante (Abstandsfeld) und werden geteilt - nichts
@@ -57,13 +58,13 @@ namespace Rio.Ui
     {
         public static RioUiThema T => RioUiThema.Da;
 
-        static Sprite _fase, _faseRand, _korn, _weiss, _kreis, _kreisRand, _verlauf, _glanz;
+        static Sprite _fase, _faseRand, _weiss, _kreis, _kreisRand, _verlauf, _glanz;
         static readonly Dictionary<TMP_FontAsset, Material> _schatten = new Dictionary<TMP_FontAsset, Material>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen()
         {
-            _fase = _faseRand = _korn = _weiss = _kreis = _kreisRand = _verlauf = _glanz = null;
+            _fase = _faseRand = _weiss = _kreis = _kreisRand = _verlauf = _glanz = null;
             _schatten.Clear();
         }
 
@@ -214,19 +215,13 @@ namespace Rio.Ui
 
         /// <summary>
         /// Panel: abgeschraegte Ecken mit Verlauf und Lichtkante (oben hell,
-        /// unten dunkel), optional feine Kante und Kornstruktur. farbe faerbt
-        /// die Flaeche (Alpha: wie durchsichtig).
+        /// unten dunkel), optional feine Kante. farbe faerbt die Flaeche
+        /// (Alpha: wie durchsichtig).
         /// </summary>
-        public static Image Panel(string name, Transform eltern, Color farbe, bool kante = true, bool korn = true, float fase = -1f)
+        public static Image Panel(string name, Transform eltern, Color farbe, bool kante = true, float fase = -1f)
         {
             var b = Bild(name, eltern, Fase, farbe);
             Faseln(b, fase);
-            if (korn && T.korn > 0f)
-            {
-                var k = Bild("Korn", b.transform, Korn, new Color(1f, 1f, 1f, T.korn));
-                k.type = Image.Type.Tiled;
-                Strecken(k.rectTransform, Mathf.Max(3f, (fase < 0f ? T.fase : fase) * 0.45f));
-            }
             if (kante)
             {
                 var r = Bild("Kante", b.transform, FaseRand, new Color(T.sand.r, T.sand.g, T.sand.b, 0.22f));
@@ -246,7 +241,7 @@ namespace Rio.Ui
                                      float textGroesse = 30f, float iconGroesse = 46f)
         {
             var k = new RioKnopf { farbe = farbe };
-            k.bild = Panel(name, eltern, farbe, true, false, 12f);
+            k.bild = Panel(name, eltern, farbe, true, 12f);
             k.rt = k.bild.rectTransform;
             k.glanz = Bild("Glanz", k.rt, Glanz, A(T.sandHell, 0f));
             Strecken(k.glanz.rectTransform, -10f);
@@ -276,7 +271,7 @@ namespace Rio.Ui
             return k;
         }
 
-        /// <summary>Waagrechter Balken (Gewicht, Fortschritt): Spur und Fuellung.</summary>
+        /// <summary>Waagrechter Balken (Fortschritt, Mengenregler): Spur und Fuellung.</summary>
         public static Image Balken(string name, Transform eltern, out Image fuellung)
         {
             var spur = Flaeche(name, eltern, new Color(0f, 0f, 0f, 0.4f), 5f);
@@ -419,33 +414,6 @@ namespace Rio.Ui
                 tex.SetPixels32(px);
                 tex.Apply(true, true);
                 return _glanz = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
-            }
-        }
-
-        /// <summary>Feines Korn (Stoff-/Papierstruktur), gekachelt.</summary>
-        public static Sprite Korn
-        {
-            get
-            {
-                if (_korn != null) return _korn;
-                const int n = 128;
-                var tex = Neu("RioUiKorn", n, n, false);
-                tex.wrapMode = TextureWrapMode.Repeat;
-                var z = new System.Random(7);
-                var px = new Color32[n * n];
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                    {
-                        // Rauschen plus leichte Webstruktur (diagonal)
-                        float r = (float)z.NextDouble();
-                        float web = 0.5f + 0.5f * Mathf.Sin((x + y) * 0.9f) * Mathf.Sin((x - y) * 0.9f);
-                        float a = Mathf.Clamp01(0.55f * r + 0.45f * web);
-                        byte w = (byte)(r > 0.5f ? 255 : 0);
-                        px[y * n + x] = new Color32(w, w, w, (byte)(a * 255f));
-                    }
-                tex.SetPixels32(px);
-                tex.Apply(false, true);
-                return _korn = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
             }
         }
 

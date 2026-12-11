@@ -7,17 +7,20 @@ using UnityEngine.SceneManagement;
 namespace Rio.Inventar
 {
     /// <summary>
-    /// Duffelbag: liegt in der Welt oder haengt getragen am Ruecken. Ihr
+    /// Duffelbag: liegt in der Welt oder wird getragen. Ihr
     /// Inhalt (Heals, Drogen, Bricks, Waffen) steht hier und bleibt hier -
     /// beim Tragen, Ablegen und Wiederaufheben (RioInventar bucht nichts
     /// um). Was sie fasst, sagt RioInventar.BagPlatz / BagWaffenPlatz.
     ///
     /// Liegend: Rigidbody mit Physik (faellt sauber auf den Boden, bleibt
-    /// liegen), Collider an. Getragen: kinematisch, Collider aus, als Kind
-    /// am Brust- bzw. Rueckenknochen der Figur mit einstellbarem Versatz
-    /// (trageOrt, trageDrehung, trageSkala) - so stoesst sie weder die
-    /// Figur noch die Kamera, und Schuesse gehen durch. Beim Wechsel
-    /// gleitet sie kurz vom Boden auf den Ruecken bzw. zurueck.
+    /// liegen), Collider an. Getragen: kinematisch, Collider aus - so
+    /// stoesst sie weder die Figur noch die Kamera, und Schuesse gehen durch.
+    ///
+    /// Ohne gezogene Waffe haengt sie an den Griffen in der linken Hand und
+    /// pendelt beim Gehen (inDerHand). Mit gezogener Waffe braucht die Figur
+    /// beide Haende: dann haengt sie am Brust- bzw. Rueckenknochen
+    /// (trageOrt, trageDrehung, trageSkala). Jeder Wechsel - Boden, Hand,
+    /// Ruecken - gleitet kurz, statt zu springen.
     ///
     /// In der Naehe (reichweite) zeigt die Schnellleiste OEFFNEN (E) und
     /// AUFHEBEN (T); das Bag-Fenster (RioBagFenster) zeigt den Inhalt.
@@ -53,14 +56,26 @@ namespace Rio.Inventar
         [Tooltip("So nah muss der Spieler sein, um sie zu oeffnen oder aufzuheben (m).")]
         public float reichweite = 2.2f;
 
-        [Header("Getragen (am Brust-/Rueckenknochen)")]
+        [Header("Getragen in der Hand (ohne gezogene Waffe)")]
+        [Tooltip("Ohne gezogene Waffe in der linken Hand; aus: immer auf dem Ruecken.")]
+        public bool inDerHand = true;
+        [Tooltip("Groesse in der Hand (1 = wie am Boden).")]
+        public float handSkala = 0.85f;
+        [Tooltip("So weit haengt sie seitlich vom Bein weg (Meter), damit sie nicht im Oberschenkel steckt.")]
+        public float handAbstand = 0.09f;
+        [Tooltip("Pendeln beim Gehen: 0 haengt starr senkrecht, 1 schwingt frei.")]
+        [Range(0f, 1f)] public float pendeln = 0.8f;
+        [Tooltip("Wie schnell das Pendeln abklingt (Anteil je 1/60 s, den der Schwung behaelt).")]
+        [Range(0.5f, 0.99f)] public float pendelHalten = 0.9f;
+
+        [Header("Getragen mit gezogener Waffe (am Brust-/Rueckenknochen)")]
         [Tooltip("Lage im Knochen (Meter). Der Ursprung der Bag ist ihre Unterseite.")]
         public Vector3 trageOrt = new Vector3(0f, 0.17f, -0.13f);
         [Tooltip("Drehung im Knochen (Grad). -90 um X: die Unterseite liegt am Ruecken an.")]
         public Vector3 trageDrehung = new Vector3(-90f, 0f, 0f);
         [Tooltip("Groesse am Ruecken (1 = wie am Boden).")]
         public float trageSkala = 0.78f;
-        [Tooltip("So lange gleitet sie vom Boden auf den Ruecken bzw. zurueck (Sekunden).")]
+        [Tooltip("So lange gleitet sie zwischen Boden, Hand und Ruecken (Sekunden).")]
         public float gleiten = 0.22f;
 
         [Header("Physik am Boden")]
@@ -69,16 +84,25 @@ namespace Rio.Inventar
         /// <summary>Alle Bags, die gerade in der Welt liegen (nicht getragen).</summary>
         public static readonly List<RioDuffelbag> Liegend = new List<RioDuffelbag>();
 
-        /// <summary>Haengt am Ruecken der Figur.</summary>
+        /// <summary>Wird von der Figur getragen (Hand oder Ruecken).</summary>
         public bool Getragen { get; private set; }
+
+        /// <summary>Haengt gerade in der Hand (sonst am Ruecken).</summary>
+        public bool InHand { get; private set; }
 
         Rigidbody _rb;
         Collider[] _collider;
-        // Gleiten: von dieser Lage (im aktuellen Eltern-Raum) zur Ziel-Lage
-        Vector3 _vonOrt, _vonSkala, _zielWelt;
+        // Gleiten: von dieser Lage (Welt) zur Ziel-Lage, die jedes Bild neu gerechnet wird
+        Vector3 _vonOrt, _zielWelt;
         Quaternion _vonDreh, _zielWeltDreh = Quaternion.identity;
+        float _vonSkala = 1f;
         float _gleitAb = -1f;
         bool _gleitet;
+        // Getragen
+        Transform _ruecken, _hand, _finger, _figur;
+        Vector3 _griff, _mitte;      // lokal (ohne Skala): Oberkante der Griffe, Mitte
+        Vector3 _pendel, _pendelVor; // Welt: Mitte der Bag, voriges Bild
+        bool _pendelDa;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Zuruecksetzen() => Liegend.Clear();
@@ -95,6 +119,36 @@ namespace Rio.Inventar
             _rb.angularDamping = 1.5f;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            GriffMessen();
+        }
+
+        /// <summary>Griff (Oberkante Mitte) und Mitte der Bag aus ihren Renderern, lokal.</summary>
+        void GriffMessen()
+        {
+            var rs = GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0)
+            {
+                _griff = new Vector3(0f, 0.4f, 0f);
+                _mitte = new Vector3(0f, 0.2f, 0f);
+                return;
+            }
+            var w2l = transform.worldToLocalMatrix;
+            Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+            foreach (var r in rs)
+            {
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var ecke = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y,
+                                           (i & 4) == 0 ? b.min.z : b.max.z);
+                    var l = w2l.MultiplyPoint3x4(ecke);
+                    min = Vector3.Min(min, l);
+                    max = Vector3.Max(max, l);
+                }
+            }
+            var c = (min + max) * 0.5f;
+            _griff = new Vector3(c.x, max.y, c.z);
+            _mitte = c;
         }
 
         void OnEnable()
@@ -166,22 +220,29 @@ namespace Rio.Inventar
         // ------------------------------------------------ Tragen und Ablegen
 
         /// <summary>
-        /// Auf den Ruecken: Physik aus, Collider aus, als Kind an den
-        /// Knochen; gleitet von der jetzigen Lage hin (animiert) oder sitzt sofort.
+        /// Tragen: Physik aus, Collider aus; ohne gezogene Waffe in die Hand,
+        /// sonst an den Ruecken. Gleitet von der jetzigen Lage hin (animiert)
+        /// oder sitzt sofort.
         /// </summary>
-        internal void Tragen(Transform knochen, bool animiert)
+        internal void Tragen(Transform ruecken, Transform hand, Transform finger, Transform figur, bool animiert)
         {
             Getragen = true;
             Liegend.Remove(this);
             PhysikAn(false);
-            if (knochen == null)
+            _ruecken = ruecken;
+            _hand = hand;
+            _finger = finger;
+            _figur = figur;
+            if (ruecken == null && hand == null)
             {
                 gameObject.SetActive(false);
                 return;
             }
-            transform.SetParent(knochen, true);
+            InHand = HandWaehlen();
+            transform.SetParent(InHand ? _figur : _ruecken, true);
+            _pendelDa = false;
             if (animiert && gleiten > 0f) GleitenAb();
-            else ZielSetzen();
+            else Setzen();
         }
 
         /// <summary>
@@ -192,6 +253,8 @@ namespace Rio.Inventar
         {
             bool warSichtbar = gameObject.activeSelf;
             Getragen = false;
+            InHand = false;
+            _ruecken = _hand = _finger = _figur = null;
             transform.SetParent(null, true);
             var szene = SceneManager.GetActiveScene();
             if (szene.IsValid() && gameObject.scene != szene) SceneManager.MoveGameObjectToScene(gameObject, szene);
@@ -202,56 +265,131 @@ namespace Rio.Inventar
             if (warSichtbar && gleiten > 0f) GleitenAb();
             else
             {
-                ZielSetzen();
+                Setzen();
                 PhysikAn(true);
             }
         }
 
+        /// <summary>In die Hand nur ohne gezogene Waffe (die braucht beide Haende).</summary>
+        bool HandWaehlen() => inDerHand && _hand != null && _figur != null && RioInventar.LinkeHandFrei();
+
         void GleitenAb()
         {
-            _vonOrt = transform.localPosition;
-            _vonDreh = transform.localRotation;
-            _vonSkala = transform.localScale;
+            _vonOrt = transform.position;
+            _vonDreh = transform.rotation;
+            _vonSkala = transform.lossyScale.x;
             _gleitAb = Time.time;
             _gleitet = true;
         }
 
-        void ZielSetzen()
+        void LateUpdate()
         {
             if (Getragen)
             {
-                transform.SetLocalPositionAndRotation(trageOrt, Quaternion.Euler(trageDrehung));
-                transform.localScale = Vector3.one * trageSkala;
+                // Waffe gezogen oder weggesteckt: Hand bzw. Ruecken wechseln
+                bool hand = HandWaehlen();
+                if (hand != InHand && (hand ? _figur : _ruecken) != null)
+                {
+                    InHand = hand;
+                    transform.SetParent(hand ? _figur : _ruecken, true);
+                    _pendelDa = false;
+                    if (gleiten > 0f) GleitenAb();
+                }
+            }
+            else if (!_gleitet) return;
+
+            if (!_gleitet)
+            {
+                Setzen();
+                return;
+            }
+            float t = Mathf.Clamp01((Time.time - _gleitAb) / Mathf.Max(0.01f, gleiten));
+            float s = Mathf.SmoothStep(0f, 1f, t);
+            Ziel(out var ort, out var dreh, out var skala);
+            Anwenden(Vector3.Lerp(_vonOrt, ort, s), Quaternion.Slerp(_vonDreh, dreh, s), Mathf.Lerp(_vonSkala, skala, s));
+            if (t < 1f) return;
+            _gleitet = false;
+            if (!Getragen) PhysikAn(true);
+        }
+
+        void Setzen()
+        {
+            Ziel(out var ort, out var dreh, out var skala);
+            Anwenden(ort, dreh, skala);
+        }
+
+        void Anwenden(Vector3 ort, Quaternion dreh, float skala)
+        {
+            transform.SetPositionAndRotation(ort, dreh);
+            var p = transform.parent;
+            float ps = p != null ? Mathf.Max(1e-4f, p.lossyScale.x) : 1f;
+            transform.localScale = Vector3.one * (skala / ps);
+        }
+
+        /// <summary>Wo sie jetzt hingehoert (Welt): Boden, Hand oder Ruecken.</summary>
+        void Ziel(out Vector3 ort, out Quaternion dreh, out float skala)
+        {
+            if (!Getragen)
+            {
+                ort = _zielWelt;
+                dreh = _zielWeltDreh;
+                skala = 1f;
+            }
+            else if (InHand && _hand != null && _figur != null)
+            {
+                InDerHand(out ort, out dreh, out skala);
+            }
+            else if (_ruecken != null)
+            {
+                ort = _ruecken.TransformPoint(trageOrt);
+                dreh = _ruecken.rotation * Quaternion.Euler(trageDrehung);
+                skala = trageSkala * _ruecken.lossyScale.x;
             }
             else
             {
-                transform.SetPositionAndRotation(_zielWelt, _zielWeltDreh);
-                transform.localScale = Vector3.one;
+                ort = transform.position;
+                dreh = transform.rotation;
+                skala = transform.lossyScale.x;
             }
         }
 
-        void LateUpdate()
+        /// <summary>
+        /// An den Griffen in der Hand: die Mitte der Bag haengt als Pendel
+        /// unter der Hand (Verlet), die Laengsachse zeigt in Gehrichtung.
+        /// </summary>
+        void InDerHand(out Vector3 ort, out Quaternion dreh, out float skala)
         {
-            if (!_gleitet) return;
-            float t = Mathf.Clamp01((Time.time - _gleitAb) / Mathf.Max(0.01f, gleiten));
-            float s = Mathf.SmoothStep(0f, 1f, t);
-            if (Getragen)
+            skala = handSkala;
+            Vector3 griff = _hand.position;
+            if (_finger != null) griff = Vector3.Lerp(griff, _finger.position, 0.6f);
+            griff -= _figur.right * handAbstand;
+            float laenge = Mathf.Max(0.05f, (_griff.y - _mitte.y) * skala);
+            Vector3 senkrecht = griff + Vector3.down * laenge;
+            float dt = Time.deltaTime;
+            if (!_pendelDa || dt <= 0f)
             {
-                transform.localPosition = Vector3.Lerp(_vonOrt, trageOrt, s);
-                transform.localRotation = Quaternion.Slerp(_vonDreh, Quaternion.Euler(trageDrehung), s);
-                transform.localScale = Vector3.Lerp(_vonSkala, Vector3.one * trageSkala, s);
+                if (!_pendelDa) _pendel = _pendelVor = senkrecht;
+                _pendelDa = true;
             }
             else
             {
-                // Ohne Eltern sind die lokalen Werte die Weltwerte
-                transform.position = Vector3.Lerp(_vonOrt, _zielWelt, s);
-                transform.rotation = Quaternion.Slerp(_vonDreh, _zielWeltDreh, s);
-                transform.localScale = Vector3.Lerp(_vonSkala, Vector3.one, s);
+                // Schwung behalten (bildratenfest), Schwerkraft, Laenge halten
+                Vector3 neu = _pendel + (_pendel - _pendelVor) * Mathf.Pow(pendelHalten, dt * 60f)
+                            + Physics.gravity * (dt * dt);
+                Vector3 d = neu - griff;
+                if (d.sqrMagnitude < 1e-6f) d = Vector3.down;
+                // Hoechstens 35 Grad aus dem Lot
+                d = Vector3.RotateTowards(Vector3.down, d.normalized, 35f * Mathf.Deg2Rad, 0f);
+                _pendelVor = _pendel;
+                _pendel = griff + d * laenge;
             }
-            if (t < 1f) return;
-            _gleitet = false;
-            ZielSetzen();
-            if (!Getragen) PhysikAn(true);
+            Vector3 mitte = Vector3.Lerp(senkrecht, _pendel, pendeln);
+            Vector3 oben = (griff - mitte).normalized;
+            Vector3 vorn = Vector3.ProjectOnPlane(_figur.forward, oben);
+            if (vorn.sqrMagnitude < 1e-6f) vorn = _figur.forward;
+            // Lokales X (die Laenge der Bag) in Gehrichtung, lokales Y nach oben
+            dreh = Quaternion.LookRotation(Vector3.Cross(vorn.normalized, oben), oben);
+            ort = griff - dreh * (_griff * skala);
         }
 
         /// <summary>Physik und Collider an (liegend) oder aus (getragen).</summary>

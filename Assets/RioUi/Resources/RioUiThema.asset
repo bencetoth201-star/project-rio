@@ -28,7 +28,6 @@ MonoBehaviour:
   touchMin: 120
   abstand: 14
   innen: 22
-  korn: 0.07
   einblenden: 0.15
   ausblenden: 0.2
   tippSkala: 0.93

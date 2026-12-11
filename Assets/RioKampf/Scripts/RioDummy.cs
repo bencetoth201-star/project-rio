@@ -294,6 +294,8 @@ namespace Rio.Kampf
             _leben = GetComponent<RioLeben>();
             _leben.Getroffen += Getroffen;
             _leben.Gestorben += Gestorben;
+            // Schreit bei Treffern und beim Tod
+            if (GetComponent<RioSchreie>() == null) gameObject.AddComponent<RioSchreie>();
             _leben.Wiederbelebt += Aufstehen;
         }
 

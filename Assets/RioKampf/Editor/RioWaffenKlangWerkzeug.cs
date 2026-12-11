@@ -22,7 +22,9 @@ namespace Rio.Kampf
     /// Tools → Rio → Waffen-Klaenge aus Bibliothek schneiden...: Ordner der
     /// entpackten Bibliothek waehlen. Je Waffe werden Einzelschuesse gefunden
     /// (Einsatz ueber der Schwelle, danach genug Ruhe fuer den Hall), auf
-    /// Mono 48 kHz gebracht, gleich laut gemacht und in Schichten geteilt:
+    /// Mono 48 kHz gebracht, je Waffe eigen gefaerbt (Filter, Saettigung,
+    /// Abklingen - die Aufnahmen klangen sonst zu aehnlich), gleich laut
+    /// gemacht und in Schichten geteilt:
     /// Knall (0 bis Ueberblendung), Hall (ab hallAb, blendet gleich-energetisch
     /// ein), Koerper (Tiefpass der ersten 0,35 s). Ergebnis:
     /// Assets/RioKampf/Klaenge/Waffen/&lt;Waffe&gt;/Knall_n.wav usw.
@@ -47,27 +49,45 @@ namespace Rio.Kampf
             public string waffe;
             public string[] quellen;
             public float tonhoehe = 1f, koerper = 0.5f, hall = 0.8f, laut = 1f, schwanz = 1.8f, hallAbstand = 0.16f;
+            // Charakter (0 = aus): Hoch-/Tiefpass in Hz, Tiefen/Hoehen/Mitte in dB
+            // (Kuhschwanz 130 Hz bzw. 4,5 kHz, Glocke bei mitteHz), Saettigung,
+            // Abklingen des Knalls (s), eigener Filter fuer den Hall
+            public float hochpass, tiefpass, tiefen, hoehen, mitte, mitteHz = 1500f, treiben, abfall,
+                         hallTiefpass, hallHochpass;
         }
 
         static readonly Plan[] Plaene =
         {
+            // Hell und knapp: "Plopp" mit kurzem Raum
             new Plan { waffe = "Pistole", quellen = new[] { "Walther PPQ/X_39P.wav", "Walther PPQ/X_31P.wav" },
-                       koerper = 0.35f, hall = 0.7f, schwanz = 1.4f },
-            // .45er: tiefer und mit mehr Druck
+                       tonhoehe = 1.12f, koerper = 0.3f, hall = 0.5f, schwanz = 1.1f, laut = 0.85f,
+                       hochpass = 220f, hoehen = 3f, mitte = 3f, mitteHz = 2500f, abfall = 0.06f, hallHochpass = 400f },
+            // .45er: tiefer Wumms mit Druck, weich in den Hoehen
             new Plan { waffe = "SchwerePistole", quellen = new[] { "1911/A_42P.wav", "1911/A_34P.wav" },
-                       tonhoehe = 0.9f, koerper = 0.8f, hall = 0.8f, schwanz = 1.6f },
+                       tonhoehe = 0.82f, koerper = 0.9f, hall = 0.85f, schwanz = 1.6f, laut = 1.05f,
+                       tiefen = 8f, tiefpass = 6500f, treiben = 2f, abfall = 0.12f },
+            // Duenn und blechern, sehr kurz - rattert in der Salve
             new Plan { waffe = "Maschinenpistole", quellen = new[] { "Carl Gustav M45/G_31P.wav", "Carl Gustav M45/G_20P.wav",
                                                                      "PPSh/P_30P.wav", "PPSh/P_16P.wav" },
-                       koerper = 0.35f, hall = 0.55f, schwanz = 1.2f, hallAbstand = 0.14f },
+                       tonhoehe = 1.2f, koerper = 0.2f, hall = 0.4f, schwanz = 0.9f, hallAbstand = 0.12f, laut = 0.8f,
+                       hochpass = 350f, mitte = 6f, mitteHz = 2000f, tiefpass = 9000f, abfall = 0.045f, hallHochpass = 600f },
+            // Scharfer Peitschenknall, mittlerer Raum
             new Plan { waffe = "Sturmgewehr", quellen = new[] { "AR-15/D_32P.wav", "AR-15/D_24P.wav" },
-                       koerper = 0.45f, hall = 0.75f, schwanz = 1.8f },
+                       tonhoehe = 1f, koerper = 0.45f, hall = 0.75f, schwanz = 1.8f,
+                       hoehen = 6f, mitte = 3f, mitteHz = 900f, abfall = 0.09f },
+            // Schwer und brustig, angezerrt
             new Plan { waffe = "Maschinengewehr", quellen = new[] { "AK-47/C_28P.wav", "AK-47/C_31P.wav" },
-                       tonhoehe = 0.88f, koerper = 0.7f, hall = 0.6f, schwanz = 1.8f, hallAbstand = 0.2f },
+                       tonhoehe = 0.8f, koerper = 0.85f, hall = 0.7f, schwanz = 1.8f, hallAbstand = 0.2f, laut = 1.05f,
+                       tiefen = 7f, mitte = -4f, mitteHz = 2500f, treiben = 2.5f, abfall = 0.1f },
+            // Harter Knall und langes Donnergrollen
             new Plan { waffe = "Scharfschuetzengewehr", quellen = new[] { "Tikka/W_29P.wav", "Tikka/W_24P.wav" },
-                       tonhoehe = 0.95f, koerper = 0.6f, hall = 1f, schwanz = 2.4f },
+                       tonhoehe = 0.9f, koerper = 0.7f, hall = 1.15f, schwanz = 2.6f, laut = 1.15f,
+                       hoehen = 5f, tiefen = 5f, abfall = 0.16f, hallTiefpass = 1800f },
+            // Fett und dumpf, viel Bass, viel Raum
             new Plan { waffe = "PumpSchrotflinte", quellen = new[] { "Nova/O_21P.wav", "Nova/O_17P.wav",
                                                                      "Mossberg/N_30P.wav", "Mossberg/N_26P.wav" },
-                       koerper = 0.7f, hall = 0.85f, schwanz = 2f },
+                       tonhoehe = 0.9f, koerper = 0.9f, hall = 0.95f, schwanz = 2f, laut = 1.1f,
+                       tiefen = 9f, tiefpass = 4500f, treiben = 3f, abfall = 0.13f },
         };
 
         // ------------------------------------------------ Schneiden
@@ -107,19 +127,25 @@ namespace Rio.Kampf
                 for (int i = 0; i < n; i++)
                 {
                     var s = schuesse[i];
-                    float g = 0.89f / Mathf.Max(1e-4f, s.spitze);
-                    int knallEnde = s.start + Sek(HallAb + Ueber);
-                    var knall = Stueck(s.x, s.start, knallEnde, g);
+                    // Ganzer Schuss gefaerbt, dann geteilt: Knall und Hall passen zusammen
+                    var voll = Stueck(s.x, s.start, s.ende, 1f / Mathf.Max(1e-4f, s.spitze));
+                    Faerben(voll, p);
+                    int knallEnde = Mathf.Min(voll.Length, Sek(HallAb + Ueber));
+                    float g = 0.89f / Mathf.Max(1e-4f, Spitze(voll, 0, knallEnde));
+                    var knall = Stueck(voll, 0, knallEnde, g);
+                    Abklingen(knall, p.abfall);
                     Einblenden(knall, Sek(0.001f), false);
                     Ausblenden(knall, Sek(Ueber), true);
-                    var hall = Stueck(s.x, s.start + Sek(HallAb), s.ende, g);
+                    var hall = Stueck(voll, Sek(HallAb), voll.Length, g);
+                    if (p.hallTiefpass > 0f) { Rbj(hall, Filter.Tiefpass, p.hallTiefpass, 0.7071f, 0f); Rbj(hall, Filter.Tiefpass, p.hallTiefpass, 0.7071f, 0f); }
+                    if (p.hallHochpass > 0f) Rbj(hall, Filter.Hochpass, p.hallHochpass, 0.7071f, 0f);
                     Einblenden(hall, Sek(Ueber), true);
                     Ausblenden(hall, Mathf.Min(hall.Length / 2, Sek(0.35f)), false);
                     WavSchreiben(ordner + "/Knall_" + (i + 1) + ".wav", knall);
                     WavSchreiben(ordner + "/Hall_" + (i + 1) + ".wav", hall);
                     if (i < 3)
                     {
-                        var koerper = Stueck(s.x, s.start, s.start + Sek(0.35f), g);
+                        var koerper = Stueck(voll, 0, Sek(0.35f), g);
                         for (int k = 0; k < 3; k++) Tiefpass(koerper, 160f);
                         Normalisieren(koerper, 0.8f);
                         Einblenden(koerper, Sek(0.002f), false);
@@ -208,6 +234,77 @@ namespace Rio.Kampf
             }
         }
 
+        static float Spitze(float[] s, int von, int bis)
+        {
+            float m = 0f;
+            for (int i = von; i < Mathf.Min(bis, s.Length); i++) m = Mathf.Max(m, Mathf.Abs(s[i]));
+            return m;
+        }
+
+        /// <summary>Charakter der Waffe: Filter, Kuhschwaenze, Glocke, Saettigung.</summary>
+        static void Faerben(float[] s, Plan p)
+        {
+            if (p.hochpass > 0f) Rbj(s, Filter.Hochpass, p.hochpass, 0.7071f, 0f);
+            if (p.tiefen != 0f) Rbj(s, Filter.TiefenKuh, 130f, 0.7071f, p.tiefen);
+            if (p.mitte != 0f) Rbj(s, Filter.Glocke, p.mitteHz, 1f, p.mitte);
+            if (p.hoehen != 0f) Rbj(s, Filter.HoehenKuh, 4500f, 0.7071f, p.hoehen);
+            if (p.tiefpass > 0f) Rbj(s, Filter.Tiefpass, p.tiefpass, 0.7071f, 0f);
+            if (p.treiben > 0f)
+            {
+                // Weiche Saettigung (tanh) auf den auf 1 gebrachten Schuss
+                float m = Mathf.Max(1e-4f, Spitze(s, 0, s.Length));
+                float t = (float)Math.Tanh(p.treiben);
+                for (int i = 0; i < s.Length; i++) s[i] = (float)Math.Tanh(p.treiben * s[i] / m) / t * m;
+            }
+        }
+
+        /// <summary>
+        /// Knall nach den ersten 15 ms exponentiell abklingen lassen (kuerzer,
+        /// knackiger), aber hoechstens auf ein Viertel: sonst risse der Ton
+        /// bis zum Hall ab und der Hall kaeme wie ein Echo hinterher.
+        /// </summary>
+        static void Abklingen(float[] s, float zeit)
+        {
+            if (zeit <= 0f) return;
+            int ab = Sek(0.015f);
+            for (int i = ab; i < s.Length; i++) s[i] *= Mathf.Max(0.25f, Mathf.Exp(-(i - ab) / (zeit * Rate)));
+        }
+
+        enum Filter { Tiefpass, Hochpass, Glocke, TiefenKuh, HoehenKuh }
+
+        /// <summary>Biquad nach dem Audio-EQ-Kochbuch (R. Bristow-Johnson).</summary>
+        static void Rbj(float[] s, Filter typ, float hz, float q, float db)
+        {
+            double A = Math.Pow(10, db / 40), w = 2 * Math.PI * hz / Rate, c = Math.Cos(w), sn = Math.Sin(w);
+            double al = sn / (2 * q), b0, b1, b2, a0, a1, a2;
+            switch (typ)
+            {
+                case Filter.Tiefpass: b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+                case Filter.Hochpass: b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+                case Filter.Glocke: b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; break;
+                default:
+                {
+                    double sq = 2 * Math.Sqrt(A) * al, u = typ == Filter.TiefenKuh ? 1 : -1;
+                    // Tiefen- (u = 1) und Hoehen-Kuhschwanz (u = -1)
+                    b0 = A * ((A + 1) - u * (A - 1) * c + sq);
+                    b1 = u * 2 * A * ((A - 1) - u * (A + 1) * c);
+                    b2 = A * ((A + 1) - u * (A - 1) * c - sq);
+                    a0 = (A + 1) + u * (A - 1) * c + sq;
+                    a1 = -u * 2 * ((A - 1) + u * (A + 1) * c);
+                    a2 = (A + 1) + u * (A - 1) * c - sq;
+                    break;
+                }
+            }
+            b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                double x0 = s[i], y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+                s[i] = (float)y0;
+            }
+        }
+
         static void Tiefpass(float[] s, float hz)
         {
             float a = 1f - Mathf.Exp(-2f * Mathf.PI * hz / Rate);
@@ -226,7 +323,7 @@ namespace Rio.Kampf
         // ------------------------------------------------ WAV lesen und schreiben
 
         /// <summary>PCM-WAV (16/24/32 Bit, beliebig viele Kanaele) als Mono 48 kHz.</summary>
-        static float[] Mono48k(string pfad)
+        internal static float[] Mono48k(string pfad)
         {
             var b = File.ReadAllBytes(pfad);
             if (b.Length < 44 || Encoding.ASCII.GetString(b, 0, 4) != "RIFF" || Encoding.ASCII.GetString(b, 8, 4) != "WAVE")
@@ -297,7 +394,7 @@ namespace Rio.Kampf
             }
         }
 
-        static void WavSchreiben(string pfad, float[] s)
+        internal static void WavSchreiben(string pfad, float[] s)
         {
             using (var f = new BinaryWriter(File.Create(pfad)))
             {

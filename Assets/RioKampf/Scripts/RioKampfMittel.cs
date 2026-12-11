@@ -56,6 +56,12 @@ namespace Rio.Kampf
         [Tooltip("Atem-Schaden (HUD): Keuchen. Leer: Platzhalter aus RioSynth.")]
         public AudioClip keuchen;
 
+        [Header("Stimmen (RioSchreie, Tools → Rio → Treffer-Schreie)")]
+        [Tooltip("Kurze Schmerzlaute bei Treffern.")]
+        public AudioClip[] schmerz;
+        [Tooltip("Todesschreie.")]
+        public AudioClip[] tod;
+
         [Header("Testbereich")]
         public GameObject dummyModell;
         public RuntimeAnimatorController dummyAnimator;

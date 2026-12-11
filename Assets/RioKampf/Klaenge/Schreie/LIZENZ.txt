@@ -1,0 +1,5 @@
+Treffer-Schreie, beide CC0 (keine Rechte vorbehalten, keine Namensnennung noetig):
+Aua_n.mp3: "Hurt Sound Effects" von EZduzziteh, https://opengameart.org/content/hurt-sound-effects
+Schmerz_n.wav, Tod_n.wav: "grunts of male death and pain" von thebardofblasphemy,
+  https://opengameart.org/comment/3008 (Datei "death pain grunts.wav")
+Geschnitten mit Tools/Rio/Treffer-Schreie einbauen (Mono, 48 kHz).

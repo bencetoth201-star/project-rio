@@ -7,10 +7,9 @@ namespace Rio.Inventar
     /// InventoryData: alle Werte von Inventar und Duffelbag an einer Stelle.
     ///
     /// Je Gut (Heal, Pillen, Brick, Chick, Zigarre) ein Eintrag
-    /// <see cref="Ware"/>: Name, Icon, Gewicht, Wert, Limits ohne und mit
-    /// Bag, Startmenge, Prop in der Hand und Ton beim Benutzen. Die Limits
-    /// sind die Spielregel (feste Anzahl je Gut); das Gewicht zeigt das
-    /// Bag-Fenster als Balken an.
+    /// <see cref="Ware"/>: Name, Icon, Wert, Limits ohne und mit Bag,
+    /// Startmenge, Prop in der Hand und Ton beim Benutzen. Die Limits sind
+    /// die Spielregel (feste Anzahl je Gut); ein Gewicht gibt es nicht.
     ///
     /// Das Asset liegt in Resources/RioInventarDaten; fehlt es, gelten
     /// die Werte hier im Code.
@@ -28,8 +27,6 @@ namespace Rio.Inventar
             public string mehrzahl = "";
             [Tooltip("Icon fuer Bag-Fenster, Schnellleiste und Hinweise. Leer: eingebautes Icon.")]
             public Sprite icon;
-            [Tooltip("Gewicht je Stueck (kg).")]
-            public float gewicht = 0.1f;
             [Tooltip("Wert je Stueck (R$).")]
             public int wert = 100;
             [Tooltip("Kurzer Text in den Details (gedrueckt halten im Bag-Fenster).")]
@@ -51,27 +48,27 @@ namespace Rio.Inventar
         [Header("Gueter")]
         public Ware heal = new Ware
         {
-            name = "Heal", mehrzahl = "Heals", gewicht = 0.2f, wert = 150, tasche = 3, mitBag = 5, start = 2,
+            name = "Heal", mehrzahl = "Heals", wert = 150, tasche = 3, mitBag = 5, start = 2,
             info = "Spritze in den Oberarm: +50 Leben. Bleibt beim Tod erhalten.",
         };
         public Ware pillen = new Ware
         {
-            name = "Pillen", mehrzahl = "Pillen", gewicht = 0.1f, wert = 80, tasche = 5, mitBag = 10, start = 2,
+            name = "Pillen", mehrzahl = "Pillen", wert = 80, tasche = 5, mitBag = 10, start = 2,
             wirkDauer = 20f, info = "Kleine Drogenpackung. Ruhige Hand beim Zielen.",
         };
         public Ware brick = new Ware
         {
-            name = "Brick", mehrzahl = "Bricks", gewicht = 1f, wert = 2500, tasche = 3, mitBag = 10, start = 2,
+            name = "Brick", mehrzahl = "Bricks", wert = 2500, tasche = 3, mitBag = 10, start = 2,
             info = "Ein Kilo Ware. Nur zum Verkaufen und Einlagern.",
         };
         public Ware chick = new Ware
         {
-            name = "Chick", mehrzahl = "Chicks", gewicht = 0.02f, wert = 40, tasche = 4, mitBag = 10, start = 2,
+            name = "Chick", mehrzahl = "Chicks", wert = 40, tasche = 4, mitBag = 10, start = 2,
             wirkDauer = 30f, info = "Selbstgedrehter. Ruhige Hand beim Zielen.",
         };
         public Ware zigarre = new Ware
         {
-            name = "Zigarre", mehrzahl = "Zigarren", gewicht = 0.05f, wert = 120, tasche = 2, mitBag = 6, start = 1,
+            name = "Zigarre", mehrzahl = "Zigarren", wert = 120, tasche = 2, mitBag = 6, start = 1,
             wirkDauer = 45f, info = "Dicke Zigarre. Ruhige Hand beim Zielen, am laengsten.",
         };
 
@@ -80,8 +77,6 @@ namespace Rio.Inventar
         public int waffenSlots = 4;
         [Tooltip("Waffen, die eine Duffelbag fasst.")]
         public int bagWaffen = 2;
-        [Tooltip("Gewicht je Waffe nach Klasse (kg); fuer die Gewichtsbalken im Bag-Fenster.")]
-        public float gewichtPistole = 1.1f, gewichtMittel = 3f, gewichtSchwer = 7f, gewichtNahkampf = 0.4f;
 
         [Header("Start (vorerst zum Testen)")]
         public int startBargeld = 500;

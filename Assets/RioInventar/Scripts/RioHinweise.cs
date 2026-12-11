@@ -293,7 +293,7 @@ namespace Rio.Inventar
         Eintrag Bauen()
         {
             var e = new Eintrag();
-            var panel = RioUi.Panel("Hinweis", _stapel, RioUi.T.panel, true, false, 12f);
+            var panel = RioUi.Panel("Hinweis", _stapel, RioUi.T.panel, true, 12f);
             e.rt = panel.rectTransform;
             e.rt.anchorMin = e.rt.anchorMax = new Vector2(0.5f, 0f);
             e.rt.pivot = new Vector2(0.5f, 0f);

@@ -75,8 +75,19 @@ namespace Rio.Waffenrad
             }
         }
 
+        /// <summary>
+        /// Waffen im Startsatz aus Fuellen (ohne Faust). Die Test-Ausruestung
+        /// hat mehr Waffen als die Grenze; dann zaehlt sie als Grenze - sonst
+        /// passte eine Waffe, die man aus dem Rad in die Bag legt, nie wieder
+        /// zurueck ("Waffenrad voll" bei 8 von 9).
+        /// </summary>
+        public int StartAnzahl { get; private set; }
+
+        /// <summary>So viele Waffen passen ins Rad: die Grenze, mindestens der Startsatz.</summary>
+        public int Plaetze => Grenze <= 0 ? int.MaxValue : Mathf.Max(Grenze, StartAnzahl);
+
         /// <summary>Kein Platz fuer eine weitere Waffe.</summary>
-        public bool Voll => Grenze > 0 && WaffenAnzahl >= Grenze;
+        public bool Voll => Grenze > 0 && WaffenAnzahl >= Plaetze;
 
         void Awake()
         {
@@ -109,6 +120,7 @@ namespace Rio.Waffenrad
                 Hinzufuegen(p.waffe, p.magazin < 0 ? p.waffe.magazin : p.magazin, p.reserve);
             }
             _fuellt = false;
+            StartAnzahl = WaffenAnzahl;
             Aktuell = Faust;
         }
 

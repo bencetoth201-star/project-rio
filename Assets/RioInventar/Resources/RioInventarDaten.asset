@@ -16,7 +16,6 @@ MonoBehaviour:
     name: Heal
     mehrzahl: Heals
     icon: {fileID: 0}
-    gewicht: 0.2
     wert: 150
     info: 'Spritze in den Oberarm: +50 Leben. Bleibt beim Tod erhalten.'
     tasche: 3
@@ -29,7 +28,6 @@ MonoBehaviour:
     name: Pillen
     mehrzahl: Pillen
     icon: {fileID: 0}
-    gewicht: 0.1
     wert: 80
     info: Kleine Drogenpackung. Ruhige Hand beim Zielen.
     tasche: 5
@@ -42,7 +40,6 @@ MonoBehaviour:
     name: Brick
     mehrzahl: Bricks
     icon: {fileID: 0}
-    gewicht: 1
     wert: 2500
     info: Ein Kilo Ware. Nur zum Verkaufen und Einlagern.
     tasche: 3
@@ -55,7 +52,6 @@ MonoBehaviour:
     name: Chick
     mehrzahl: Chicks
     icon: {fileID: 0}
-    gewicht: 0.02
     wert: 40
     info: Selbstgedrehter. Ruhige Hand beim Zielen.
     tasche: 4
@@ -68,7 +64,6 @@ MonoBehaviour:
     name: Zigarre
     mehrzahl: Zigarren
     icon: {fileID: 0}
-    gewicht: 0.05
     wert: 120
     info: Dicke Zigarre. Ruhige Hand beim Zielen, am laengsten.
     tasche: 2
@@ -79,10 +74,6 @@ MonoBehaviour:
     ton: {fileID: 0}
   waffenSlots: 4
   bagWaffen: 2
-  gewichtPistole: 1.1
-  gewichtMittel: 3
-  gewichtSchwer: 7
-  gewichtNahkampf: 0.4
   startBargeld: 500
   healMenge: 50
   ruhigeHand: 0.55

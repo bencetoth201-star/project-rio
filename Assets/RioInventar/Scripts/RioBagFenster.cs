@@ -15,13 +15,13 @@ namespace Rio.Inventar
 {
     /// <summary>
     /// Das Bag-Fenster wie eine Truhe: oben das Raster der Duffelbag, unten
-    /// das eigene (Taschen und Waffenrad), je mit Gewichtsbalken. Keine Tabs.
+    /// das eigene (Taschen und Waffenrad). Keine Tabs, kein Gewicht.
     ///
     /// Bedienen:
     /// - Tippen (beim Loslassen) verschiebt ein Stueck in das andere Raster -
     ///   Waren eins, Waffen die ganze Waffe.
     /// - Halten (langDruecken) oder Rechtsklick zeigt Details: Name, Info,
-    ///   Gewicht, Wert bzw. Munition; bei Stapeln ein Mengen-Regler mit -,
+    ///   Wert bzw. Munition; bei Stapeln ein Mengen-Regler mit -,
     ///   + und ALLE, dann VERSCHIEBEN.
     /// - Oben rechts das grosse X, daneben AUFHEBEN bzw. ABLEGEN.
     /// - Zu: X, Escape/Backspace (Android: Zurueck), E, I, Gamepad B beim
@@ -77,8 +77,8 @@ namespace Rio.Inventar
         Canvas _canvas;
         RectTransform _wurzel, _fenster, _detail, _detailPanel, _regler, _griff;
         CanvasGroup _gruppe;
-        TextMeshProUGUI _unter, _bagTitel, _duTitel, _bagKg, _duKg, _hinweis;
-        Image _bagFuell, _duFuell, _reglerFuell;
+        TextMeshProUGUI _unter, _bagTitel, _duTitel, _hinweis;
+        Image _reglerFuell;
         RioKnopf _zu, _haupt, _dZu, _minus, _plus, _alle, _los;
         readonly Slot[] _bagSlots = new Slot[Plaetze], _duSlots = new Slot[Plaetze];
         readonly List<RioWaffenInventar.Eintrag> _rad = new List<RioWaffenInventar.Eintrag>();
@@ -555,7 +555,7 @@ namespace Rio.Inventar
                 _dIcon.sprite = d != null && d.icon != null ? d.icon : Icon(Form.Waffe);
                 _dName.text = d != null ? d.anzeigeName : "Waffe";
                 _dInfo.text = d != null ? KlasseName(d.klasse) : "";
-                string werte = Kg(RioInventar.Gewicht(d));
+                string werte = "";
                 if (d != null && d.HatMunition)
                 {
                     int mag, res;
@@ -570,7 +570,7 @@ namespace Rio.Inventar
                         mag = _dEintrag?.magazin ?? 0;
                         res = _dEintrag?.reserve ?? 0;
                     }
-                    werte = "Magazin " + mag + " / " + d.magazin + "   ·   Reserve " + res + "   ·   " + werte;
+                    werte = "Magazin " + mag + " / " + d.magazin + "   ·   Reserve " + res;
                 }
                 _dWerte.text = werte;
                 _mengeZeile.gameObject.SetActive(false);
@@ -582,7 +582,7 @@ namespace Rio.Inventar
                 _dIcon.sprite = SlotIcon(_dGut);
                 _dName.text = da == 1 ? ware.name : da + "× " + ware.mehrzahl;
                 _dInfo.text = ware.info;
-                _dWerte.text = Kg(ware.gewicht) + " je Stück   ·   Wert " + RioGeld.Text(ware.wert);
+                _dWerte.text = "Wert " + RioGeld.Text(ware.wert) + " je Stück";
                 bool stapel = max > 1;
                 _mengeZeile.gameObject.SetActive(stapel);
                 if (stapel)
@@ -639,7 +639,6 @@ namespace Rio.Inventar
             }
         }
 
-        static string Kg(float kg) => kg.ToString(kg < 0.095f ? "0.00" : kg < 10f ? "0.0" : "0", De) + " kg";
 
         // ------------------------------------------------ Anzeige
 
@@ -665,7 +664,7 @@ namespace Rio.Inventar
             if (stand == _stand) return;
             _stand = stand;
 
-            _unter.text = getragen ? "Auf dem Rücken – der Inhalt bleibt beim Ablegen drin" : "Liegt hier am Boden";
+            _unter.text = getragen ? "Du trägst sie – der Inhalt bleibt beim Ablegen drin" : "Liegt hier am Boden";
             _duTitel.text = getragen ? "DEINE TASCHEN & WAFFENRAD" : "DU";
             _bagTitel.text = "IN DER BAG";
 
@@ -676,7 +675,7 @@ namespace Rio.Inventar
                 int n = _bag.Anzahl(g);
                 if (n > 0 && i < Plaetze) Ware(_bagSlots[i++], g, n, RioInventar.PasstAusBag(_bag, g) > 0);
             }
-            bool radVoll = _rad.Count >= RioInventar.WaffenSlots;
+            bool radVoll = RioWaffenInventar.Spieler != null && RioWaffenInventar.Spieler.Voll;
             for (int k = 0; k < _bag.waffen.Count && i < Plaetze; k++)
             {
                 var d = _bag.waffen[k]?.daten;
@@ -697,14 +696,6 @@ namespace Rio.Inventar
             foreach (var e in _rad)
                 if (i < Plaetze) Waffe(_duSlots[i++], e.daten, -1, e, !bagVoll);
             while (i < Plaetze) Leer(_duSlots[i++]);
-
-            // Gewicht
-            float bagKg = RioInventar.GewichtBag(_bag), bagMax = Mathf.Max(0.1f, RioInventar.GewichtBagMax());
-            float duKg = RioInventar.GewichtSpieler(), duMax = Mathf.Max(0.1f, RioInventar.GewichtSpielerMax());
-            _bagKg.text = Kg(bagKg) + " / " + Kg(bagMax);
-            _duKg.text = Kg(duKg) + " / " + Kg(duMax);
-            RioUi.Fuellen(_bagFuell, bagKg / bagMax);
-            RioUi.Fuellen(_duFuell, duKg / duMax);
 
             // Oben: Aufheben bzw. Ablegen
             if (getragen)
@@ -801,7 +792,7 @@ namespace Rio.Inventar
             _gruppe.interactable = _gruppe.blocksRaycasts = false;
             RioUi.Abdunkeln(_wurzel).transform.SetAsFirstSibling();
 
-            _fenster = RioUi.Panel("Fenster", sicher, RioUi.A(t.dunkel, 0.97f), true, true, 22f).rectTransform;
+            _fenster = RioUi.Panel("Fenster", sicher, RioUi.A(t.dunkel, 0.97f), true, 22f).rectTransform;
             RioUi.Platz(_fenster, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Breite, Hoehe));
 
             // Kopf: Bag-Icon, Titel, Unterzeile; rechts Aufheben/Ablegen und das grosse X
@@ -831,13 +822,13 @@ namespace Rio.Inventar
                 else Aufheben();
             };
 
-            // Zwei Raster mit Titelzeile und Gewicht
+            // Zwei Raster mit Titelzeile
             float y = -(KopfH + 8f);
-            Abschnitt("Bag", ref y, _bagSlots, true, out _bagTitel, out _bagKg, out _bagFuell);
+            Abschnitt("Bag", ref y, _bagSlots, true, out _bagTitel);
             var trenner = RioUi.Bild("Trenner", _fenster, RioUi.Weiss, RioUi.A(t.sand, 0.18f));
             Oben(trenner.rectTransform, Rand, y - 6f, Breite - 2f * Rand, 2f);
             y -= 14f;
-            Abschnitt("Du", ref y, _duSlots, false, out _duTitel, out _duKg, out _duFuell);
+            Abschnitt("Du", ref y, _duSlots, false, out _duTitel);
 
             _hinweis = RioUi.Text("Hinweis", _fenster, 24f, RioSchrift.Text, RioUi.A(t.sand, 0.75f));
             Oben(_hinweis.rectTransform, Rand, y - 6f, Breite - 2f * Rand, 34f);
@@ -846,20 +837,11 @@ namespace Rio.Inventar
             _wurzel.gameObject.SetActive(false);
         }
 
-        void Abschnitt(string name, ref float y, Slot[] slots, bool inBag,
-                       out TextMeshProUGUI titel, out TextMeshProUGUI kg, out Image fuell)
+        void Abschnitt(string name, ref float y, Slot[] slots, bool inBag, out TextMeshProUGUI titel)
         {
             var t = RioUi.T;
             titel = RioUi.Text(name + "Titel", _fenster, 30f, RioSchrift.Titel, t.sand, TextAlignmentOptions.MidlineLeft);
             Oben(titel.rectTransform, Rand, y - 4f, 760f, TitelH - 8f);
-            var balken = RioUi.Balken(name + "Gewicht", _fenster, out fuell);
-            balken.rectTransform.anchorMin = balken.rectTransform.anchorMax = balken.rectTransform.pivot = new Vector2(1f, 1f);
-            balken.rectTransform.anchoredPosition = new Vector2(-Rand, y - 18f);
-            balken.rectTransform.sizeDelta = new Vector2(300f, 22f);
-            kg = RioUi.Text(name + "Kg", _fenster, 26f, RioSchrift.Zahl, t.sandHell, TextAlignmentOptions.MidlineRight);
-            kg.rectTransform.anchorMin = kg.rectTransform.anchorMax = kg.rectTransform.pivot = new Vector2(1f, 1f);
-            kg.rectTransform.anchoredPosition = new Vector2(-(Rand + 316f), y - 4f);
-            kg.rectTransform.sizeDelta = new Vector2(300f, TitelH - 8f);
             y -= TitelH;
 
             for (int i = 0; i < Plaetze; i++)
@@ -875,7 +857,7 @@ namespace Rio.Inventar
         {
             var t = RioUi.T;
             var s = new Slot { inBag = inBag };
-            s.grund = RioUi.Panel(name, _fenster, RioUi.A(t.wald, 0.95f), true, false, 12f);
+            s.grund = RioUi.Panel(name, _fenster, RioUi.A(t.wald, 0.95f), true, 12f);
             s.rt = s.grund.rectTransform;
             Oben(s.rt, x, y, KachelB, KachelH);
             s.glanz = RioUi.Bild("Glanz", s.rt, RioUi.Glanz, RioUi.A(t.sandHell, 0f));
@@ -901,7 +883,7 @@ namespace Rio.Inventar
             var dunkel = RioUi.Bild("Dunkel", _detail, RioUi.Weiss, new Color(0f, 0f, 0f, 0.5f));
             RioUi.Strecken(dunkel.rectTransform);
             const float b = 940f, h = 600f;
-            _detailPanel = RioUi.Panel("Panel", _detail, RioUi.A(t.dunkel, 0.98f), true, true, 20f).rectTransform;
+            _detailPanel = RioUi.Panel("Panel", _detail, RioUi.A(t.dunkel, 0.98f), true, 20f).rectTransform;
             RioUi.Platz(_detailPanel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(b, h));
 
             var iconGrund = RioUi.Flaeche("IconGrund", _detailPanel, RioUi.A(t.wald, 0.9f), 14f);

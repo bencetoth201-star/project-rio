@@ -48,8 +48,6 @@ namespace Rio.Ui
         public float abstand = 14f;
         [Tooltip("Innenabstand der Panels.")]
         public float innen = 22f;
-        [Range(0f, 0.3f)] [Tooltip("Staerke der Stoff-/Kornstruktur auf Panels.")]
-        public float korn = 0.07f;
 
         [Header("Animation (Sekunden)")]
         public float einblenden = 0.15f;
