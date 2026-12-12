@@ -11,6 +11,8 @@ namespace Rio.Waffenrad.Editor
     /// Tools → Rio → Waffenrad → Haltungen einrichten: legt an, was fehlt,
     /// und setzt nur Waffen ohne Haltung. Feinjustiertes bleibt.
     /// Tools → Rio → Waffenrad → Haltungen aus Vorlagen setzen: ueberschreibt.
+    /// Tools → Rio → Waffenrad → Sprinthaltungen setzen: nur die Sprint-Pose,
+    /// alles andere bleibt.
     ///
     /// Die Werte sind im Editor an der Figur angesehen und nachgestellt
     /// (siehe UEBERGABE.md, Abschnitt Waffenhaltung). Alle Lagen der
@@ -82,6 +84,60 @@ namespace Rio.Waffenrad.Editor
                     h.linkeHandflaeche = new Vector3(0.45f, 0f, 1f);
                     break;
             }
+            SprintFuellen(name, h);
+        }
+
+        /// <summary>
+        /// Sprint-Pose (Bence, 12.12., im Editor an der sprintenden Figur
+        /// nachgestellt). Pistolen: gesenkt an der rechten Huefte, Lauf
+        /// nach vorn unten, rechte Hand zu 85 % per IK - der Arm pendelt
+        /// noch ein wenig mit, der linke frei. Langwaffen: schraeg vor der
+        /// Brust (Port Arms), Schaft unten rechts an der Huefte, Lauf zur
+        /// linken Schulter, beide Haende an der Waffe. Werfer: quer vor der
+        /// Brust wie im Stand - Bereit allein kippte mit dem vorgeneigten
+        /// Sprintrumpf nach unten, der Sprengkopf hing am Knie.
+        /// </summary>
+        static void SprintFuellen(string name, RioWaffenHaltung h)
+        {
+            switch (name)
+            {
+                case "Pistole_Isosceles":
+                case "Pistole_Weaver":
+                    h.sprintEigen = true;
+                    h.sprint = P(new Vector3(0.21f, -0.42f, 0.10f), new Vector3(75f, 0f, 0f), 0.85f, 0f,
+                                 new Vector3(0.35f, -0.15f, -0.30f), Vector3.zero, 0f, 0f);
+                    break;
+                case "Gewehr_Schulter":
+                    h.sprintEigen = true;
+                    h.sprint = P(new Vector3(0.29f, -0.54f, 0.08f), new Vector3(-50f, -60f, 0f), 1f, 1f,
+                                 new Vector3(0.35f, -0.35f, -0.05f), new Vector3(-0.30f, -0.40f, 0.10f), 0f, 0f);
+                    break;
+                case "Werfer_Schulter":
+                    h.sprintEigen = true;
+                    h.sprint = P(new Vector3(0.16f, 0.06f, 0.06f), new Vector3(-14f, -10f, 0f), 1f, 1f,
+                                 new Vector3(0.40f, -0.30f, -0.12f), new Vector3(-0.12f, -0.45f, 0.20f), 0f, 0f);
+                    break;
+                default:
+                    h.sprintEigen = false;
+                    h.sprint = Aus;
+                    break;
+            }
+        }
+
+        [MenuItem("Tools/Rio/Waffenrad/Sprinthaltungen setzen")]
+        public static void SprintSetzen()
+        {
+            int n = 0;
+            foreach (var name in Haltungen)
+            {
+                var h = AssetDatabase.LoadAssetAtPath<RioWaffenHaltung>(Ordner + "/" + name + ".asset");
+                if (h == null) continue;
+                SprintFuellen(name, h);
+                EditorUtility.SetDirty(h);
+                n++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Rio] Sprinthaltungen gesetzt: " + n);
         }
 
         static readonly string[] Haltungen = { "Pistole_Isosceles", "Pistole_Weaver", "Gewehr_Schulter", "Werfer_Schulter" };

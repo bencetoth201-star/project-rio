@@ -36,6 +36,9 @@ namespace Rio.Figur
     /// gezogene Waffe und bei Waffen ohne Haltung - dann gilt die Animation
     /// allein, und die ist fuer diese Faelle gebaut.
     ///
+    /// Im Sprint blendet Bereit in die Sprint-Pose der Haltung (falls sie
+    /// eine eigene hat), im Takt von RioFigurSprint.Anteil.
+    ///
     /// Eine neue Waffe braucht keinen Code: Haltung waehlen, Ankerpunkt und
     /// Griffpunkt an der Waffe eintragen (RioWaffenDaten, Gruppe Haltung).
     /// </summary>
@@ -78,6 +81,7 @@ namespace Rio.Figur
 
         RioFigurWaffe _waffe;
         RioFigurWaffenwahl _wahl;
+        RioFigurSprint _sprint;
         RioWaffenDaten _daten;
         float _gewicht, _anschlag;
 
@@ -88,6 +92,7 @@ namespace Rio.Figur
             _animator = GetComponent<Animator>();
             _waffe = GetComponent<RioFigurWaffe>();
             _wahl = GetComponent<RioFigurWaffenwahl>();
+            _sprint = GetComponent<RioFigurSprint>();
             if (_animator == null || !_animator.isHuman)
             {
                 Debug.LogWarning("[Rio] Waffen-Rig braucht einen Humanoid-Animator.", this);
@@ -222,8 +227,14 @@ namespace Rio.Figur
             var d = _wahl != null ? _wahl.Waffe : null;
             var h = d != null ? d.haltung : null;
             bool liegt = RioFigurHaltung.Spieler != null && RioFigurHaltung.Spieler.Haltung == RioHaltung.Liegen;
+            // Im Sprint greift das Rig schon beim Ziehen der neuen Waffe:
+            // sonst schwenkt sie einen Moment mit dem Sprintarm herum, bevor
+            // sie in die Sprinthaltung kommt.
+            if (_sprint == null) _sprint = GetComponent<RioFigurSprint>();
+            bool wechselt = _wahl != null && _wahl.Wechselt
+                            && !(_wahl.Zieht && _sprint != null && _sprint.Sprintet);
             bool an = h != null && !d.IstNahkampf && _waffe != null && _waffe.Gezogen
-                      && _wahl != null && !_wahl.Wechselt && !_wahl.Laedt && !liegt;
+                      && _wahl != null && !wechselt && !_wahl.Laedt && !liegt;
             if (an) _daten = d;
 
             float dt = Time.deltaTime;
@@ -243,7 +254,11 @@ namespace Rio.Figur
             _anschlag = Mathf.MoveTowards(_anschlag, zielt ? 1f : 0f, dt / Mathf.Max(0.01f, hh.wechsel));
             float t = Mathf.SmoothStep(0f, 1f, _anschlag);
 
-            Setzen(dd, hh, t);
+            // Bereit oder, im Sprint, die Sprint-Pose
+            float s = hh.sprintEigen && _sprint != null ? _sprint.Anteil : 0f;
+            var locker = s > 0f ? Mischen(hh.bereit, hh.sprint, Mathf.SmoothStep(0f, 1f, s)) : hh.bereit;
+
+            Setzen(dd, hh, locker, t);
             _rig.weight = _gewicht;
 
             var kamera = Camera.main;
@@ -251,9 +266,30 @@ namespace Rio.Figur
                 _blick.position = kamera.transform.position + kamera.transform.forward * blickWeite;
         }
 
-        void Setzen(RioWaffenDaten d, RioWaffenHaltung h, float t)
+        /// <summary>
+        /// Zwei Posen gemischt. Lagen nur dort, wo beide Seiten eine haben
+        /// (Gewicht ueber 0) - wie in Setzen.
+        /// </summary>
+        static RioWaffenHaltung.Pose Mischen(RioWaffenHaltung.Pose a, RioWaffenHaltung.Pose b, float t)
         {
-            var a = h.bereit;
+            float tr = a.rechteHand <= 0f ? 1f : b.rechteHand <= 0f ? 0f : t;
+            float tl = a.linkeHand <= 0f ? 1f : b.linkeHand <= 0f ? 0f : t;
+            return new RioWaffenHaltung.Pose
+            {
+                anker = Vector3.Lerp(a.anker, b.anker, tr),
+                drehung = (Quaternion.Slerp(Quaternion.Euler(a.drehung), Quaternion.Euler(b.drehung), tr)).eulerAngles,
+                rechteHand = Mathf.Lerp(a.rechteHand, b.rechteHand, t),
+                linkeHand = Mathf.Lerp(a.linkeHand, b.linkeHand, t),
+                ellbogenRechts = Vector3.Lerp(a.ellbogenRechts, b.ellbogenRechts, tr),
+                ellbogenLinks = Vector3.Lerp(a.ellbogenLinks, b.ellbogenLinks, tl),
+                oberkoerper = Mathf.Lerp(a.oberkoerper, b.oberkoerper, t),
+                kopf = Mathf.Lerp(a.kopf, b.kopf, t),
+                kopfNeigung = Vector3.Lerp(a.kopfNeigung, b.kopfNeigung, t),
+            };
+        }
+
+        void Setzen(RioWaffenDaten d, RioWaffenHaltung h, RioWaffenHaltung.Pose a, float t)
+        {
             var b = h.anschlag;
 
             _rechts.weight = Mathf.Lerp(a.rechteHand, b.rechteHand, t);

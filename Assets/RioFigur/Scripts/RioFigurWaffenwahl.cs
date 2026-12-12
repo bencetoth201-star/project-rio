@@ -415,6 +415,8 @@ namespace Rio.Figur
         public bool Zielt => _waffe != null && _waffe.Zielt;
         public bool ImFernrohr => _imFernrohr;
         public bool Wechselt => _phase != 0;
+        /// <summary>Zweite Haelfte des Wechsels: die neue Waffe ist schon in der Hand.</summary>
+        public bool Zieht => _phase == 2;
         public int Magazin => _schuss != null ? _schuss.Schuesse : 0;
         public int MagazinGroesse => _schuss != null ? _schuss.magazin : 0;
         public int Reserve => _schuss != null ? _schuss.Reserve : 0;

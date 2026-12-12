@@ -73,7 +73,7 @@ namespace Rio.Inventar
         enum Phase { Aus, Wegstecken, Spielt }
 
         static readonly int ZustandIdle = Animator.StringToHash(RioKonsumNamen.Idle);
-        static readonly int ParamTempo = Animator.StringToHash("Tempo");
+        static readonly int ParamTempo = Animator.StringToHash("Speed");
 
         Animator _anim;
         RioHalter _halter;

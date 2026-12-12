@@ -33,6 +33,17 @@ MonoBehaviour:
     oberkoerper: 0
     kopf: 0
     kopfNeigung: {x: 0, y: 0, z: 0}
+  sprintEigen: 1
+  sprint:
+    anker: {x: 0.29, y: -0.54, z: 0.08}
+    drehung: {x: -50, y: -60, z: 0}
+    rechteHand: 1
+    linkeHand: 1
+    ellbogenRechts: {x: 0.35, y: -0.35, z: -0.05}
+    ellbogenLinks: {x: -0.3, y: -0.4, z: 0.1}
+    oberkoerper: 0
+    kopf: 0
+    kopfNeigung: {x: 0, y: 0, z: 0}
   linkeFinger: {x: 1, y: 0.25, z: 0.3}
   linkeHandflaeche: {x: 0.25, y: 1, z: 0}
   wechsel: 0.14

@@ -72,7 +72,7 @@ namespace Rio.Figur.Editor
 
             AssetDatabase.DeleteAsset(Ziel);
             var ac = AnimatorController.CreateAnimatorControllerAtPath(Ziel);
-            ac.AddParameter("Tempo", AnimatorControllerParameterType.Float);
+            ac.AddParameter("Speed", AnimatorControllerParameterType.Float);
             // Wie schnell die Figur nach der Eingabe laufen will - schon
             // bevor sie es tut. Daran erkennen Anlaufen und Abbremsen, was
             // kommt.
@@ -135,7 +135,7 @@ namespace Rio.Figur.Editor
             // ist wie das Schlendern - sonst zoege er beim Mischen den Gang in
             // die Zeitlupe, und die Fuesse rutschten. Weil er nur beim
             // Anfahren und Ausrollen mitspielt, sieht man das nicht.
-            var laufen = Zustand(sm, "Laufen", Baum(ac, "Laufen", "Tempo",
+            var laufen = Zustand(sm, "Laufen", Baum(ac, "Laufen", "Speed",
                 (clips["Stehen"], 0f, clips["Stehen"].length / clips["Schlendern"].length),
                 (clips["Schlendern"], TempoSchlendern, 1f),
                 (clips["Gehen"], TempoGehen, RateGehen),
@@ -160,7 +160,7 @@ namespace Rio.Figur.Editor
             // Schwelle bei 1,43 lief er zwischen null und vollem Tempo halb
             // gemischt in Zeitlupe, weil die Hocke 3 s lang ist und der
             // Hockengang 0,8 s.
-            var ducken = Zustand(sm, "Ducken", Baum(ac, "Ducken", "Tempo",
+            var ducken = Zustand(sm, "Ducken", Baum(ac, "Ducken", "Speed",
                 (clips["Ducken"], 0f, 1f),
                 (clips["DuckenGehen"], 0.5f, 1f)));
             ducken.speedParameterActive = true;
@@ -172,7 +172,7 @@ namespace Rio.Figur.Editor
             // Liegen mischt bis 0,15 m/s ganz ins Robben, darunter laeuft
             // das Robben langsamer (SchrittRobben).
             var hinlegen = Zustand(sm, "Hinlegen", clips["Hinlegen"]);
-            var liegen = Zustand(sm, "Liegen", Baum(ac, "Liegen", "Tempo",
+            var liegen = Zustand(sm, "Liegen", Baum(ac, "Liegen", "Speed",
                 (clips["Liegen"], 0f, 1f),
                 (clips["Robben"], 0.15f, 1f)));
             liegen.speedParameterActive = true;
@@ -202,7 +202,7 @@ namespace Rio.Figur.Editor
             foreach (var z in new[] { stehen }.Concat(pausen))
             {
                 Weg(z, anlaufen, 0.08f, Wenn("Anlauf", true));
-                Weg(z, laufen, 0.20f, Groesser("Tempo", 0.15f));
+                Weg(z, laufen, 0.20f, Groesser("Speed", 0.15f));
             }
             for (int i = 0; i < pausen.Length; i++)
             {
@@ -231,7 +231,7 @@ namespace Rio.Figur.Editor
             }
 
             Weg(laufen, bremsen, 0.05f, Ausloeser("Stoppen"));
-            Weg(laufen, stehen, 0.25f, Kleiner("Tempo", 0.10f));
+            Weg(laufen, stehen, 0.25f, Kleiner("Speed", 0.10f));
 
             Weg(bremsen, laufen, 0.20f, Groesser("Ziel", 0.5f));
             Ende(bremsen, stehen, 0.25f);
@@ -243,7 +243,7 @@ namespace Rio.Figur.Editor
                 t.hasExitTime = false;
                 t.duration = 0.06f;
                 t.AddCondition(AnimatorConditionMode.If, 0f, "Boden");
-                t.AddCondition(AnimatorConditionMode.Less, 1.0f, "Tempo");
+                t.AddCondition(AnimatorConditionMode.Less, 1.0f, "Speed");
             }
             Weg(springen, laufen, 0.15f, Wenn("Boden", true));
             Weg(landen, laufen, 0.25f, Groesser("Ziel", 0.5f));
@@ -270,7 +270,7 @@ namespace Rio.Figur.Editor
                 t.hasExitTime = false;
                 t.duration = 0.22f;
                 t.AddCondition(AnimatorConditionMode.IfNot, 0f, "Geduckt");
-                t.AddCondition(AnimatorConditionMode.Less, 0.3f, "Tempo");
+                t.AddCondition(AnimatorConditionMode.Less, 0.3f, "Speed");
             }
             Weg(ducken, laufen, 0.22f, Wenn("Geduckt", false));
 
@@ -293,12 +293,11 @@ namespace Rio.Figur.Editor
                 {
                     anim.runtimeAnimatorController = ac;
                     anim.applyRootMotion = false;
-                    // Die Figur soll immer animieren. Mit
-                    // CullUpdateTransforms schreibt Unity die Knochen nur,
-                    // solange es sie fuer sichtbar haelt - und die Huelle
-                    // eines gehaeuteten Netzes stimmt nicht immer.
-                    anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    EditorUtility.SetDirty(anim);
+                    // Cull Update Transforms, mit einer Huelle um den
+                    // ganzen Koerper, damit die Figur im Bild nie einfriert
+                    // (vorher Always Animate, weil die Huelle aus der
+                    // T-Pose nicht stimmte).
+                    RioFigurAnimator.CullingEinstellen(anim);
                     if (figur.GetComponent<RioFigurFussIK>() == null)
                         figur.gameObject.AddComponent<RioFigurFussIK>();
                     if (figur.GetComponent<RioFigurFeder>() == null)
@@ -397,6 +396,7 @@ namespace Rio.Figur.Editor
         static void WaffenEbene(AnimatorController ac,
                                 Dictionary<string, AnimationClip> clips)
         {
+            RioFigurSprintWerkzeug.ParameterAnlegen(ac);
             ac.AddLayer(new AnimatorControllerLayer
             {
                 name = "Waffe",
@@ -624,6 +624,9 @@ namespace Rio.Figur.Editor
             Heim(schuss, halten, "Zielen", false);
             Heim(hueftschuss, halten, "Zielen", false);
             Heim(hueftschuss, zielen, "Zielen", true);
+
+            // Sprint mit Waffe: Oberkoerper im Takt der Beine (Bence, 12.12.)
+            RioFigurSprintWerkzeug.ZustandAnlegen(sm, clips["Sprinten"]);
 
             foreach (var von in new[] { schuss, hueftschuss })
             {

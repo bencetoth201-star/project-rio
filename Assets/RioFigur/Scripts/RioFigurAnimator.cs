@@ -101,7 +101,7 @@ namespace Rio.Figur
         int _letztePause;
         float _letzteGier, _neigungAenderung;
 
-        static readonly int ParamTempo = Animator.StringToHash("Tempo");
+        static readonly int ParamTempo = Animator.StringToHash("Speed");
         static readonly int ParamZiel = Animator.StringToHash("Ziel");
         static readonly int ParamBoden = Animator.StringToHash("Boden");
         static readonly int ParamGeduckt = Animator.StringToHash("Geduckt");
@@ -131,6 +131,37 @@ namespace Rio.Figur
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null)
                 Debug.LogWarning("[Rio] Kein Animator an der Figur gefunden.", this);
+            else
+                CullingEinstellen(animator);
+        }
+
+        /// <summary>
+        /// Culling Mode Cull Update Transforms (12.12.2026, vorher Always
+        /// Animate): ist die Figur nicht im Bild, schreibt der Animator
+        /// keine Knochen. Damit sie im Bild nie einfriert, bekommt das
+        /// Koerpernetz eine Huelle um alles, was die Figur je ausstreckt -
+        /// die aus der Bindelage (T-Pose) war vorn und hinten nur 38 cm
+        /// tief, Arme und Waffe im Anschlag lagen davor. Die Huelle liegt im
+        /// System der Huefte (Wurzelknochen) und dreht sich mit, auch im
+        /// Liegen. Hier zur Laufzeit, weil die Szene nicht im Repo ist (jeder
+        /// baut sie selbst). Gibt zurueck, ob sich etwas geaendert hat.
+        /// </summary>
+        public static bool CullingEinstellen(Animator anim)
+        {
+            bool geaendert = anim.cullingMode != AnimatorCullingMode.CullUpdateTransforms;
+            anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+            var huelle = new Bounds(new Vector3(0f, -0.02f, 0.15f), new Vector3(1.9f, 2.0f, 1.3f));
+            foreach (var haut in anim.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                // Die Waffen haben ihre eigene Huelle am Handknochen
+                // (RioFigurWaffe), nur das Koerpernetz haengt an der Huefte.
+                if (haut.rootBone == null || haut.rootBone.name != "Hips") continue;
+                if (haut.localBounds.center == huelle.center && haut.localBounds.size == huelle.size) continue;
+                haut.localBounds = huelle;
+                geaendert = true;
+            }
+            return geaendert;
         }
 
         void Start()

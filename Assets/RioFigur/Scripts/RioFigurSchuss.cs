@@ -187,6 +187,7 @@ namespace Rio.Figur
         float ZweibeinFaktor => ZweibeinAusgeklappt && daten != null && daten.zweibein ? daten.zweibeinRuhe : 1f;
 
         RioFigurWaffe _waffe;
+        RioFigurSprint _sprint;
         Animator _animator;
         Transform _hand;
 
@@ -401,6 +402,17 @@ namespace Rio.Figur
                     if (_salveRest == 0)
                         _naechsterSchuss = Time.time + Mathf.Max(schussabstand * 3f, 0.25f);
                 }
+                return;
+            }
+
+            // Nicht aus dem Sprint schiessen (Bence, 12.12.): der Abzug
+            // beendet den Sprint (RioFigurSprint), der Schuss kommt, sobald
+            // der Oberkoerper aus der Sprinthaltung ist. Ein Druck bis
+            // dahin geht nicht verloren.
+            if (_sprint == null) _sprint = GetComponent<RioFigurSprint>();
+            if (_sprint != null && _sprint.SchussWarten)
+            {
+                if (RioKampfEingabe.FeuerGedrueckt) _puffer = Time.time + 0.4f;
                 return;
             }
 

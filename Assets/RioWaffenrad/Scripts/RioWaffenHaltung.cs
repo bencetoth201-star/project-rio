@@ -24,6 +24,9 @@ namespace Rio.Waffenrad
     /// Gewicht 0 heisst: die Animation allein. So bleibt der abgenommene
     /// Pistolen-Anschlag genau, wie er ist.
     ///
+    /// Drei Posen: Anschlag (Zielen), Bereit (gezogen) und Sprint. Sprint
+    /// gilt nur mit sprintEigen; sonst bleibt es im Sprint bei Bereit.
+    ///
     /// Woher die Haltungen kommen (Recherche, siehe UEBERGABE.md):
     /// * Isosceles: beide Arme fast gestreckt, Waffe mittig vor der Nase,
     ///   Stuetzhand zieht gegen die Schusshand.
@@ -87,6 +90,16 @@ namespace Rio.Waffenrad
                + "Langwaffen haelt die Figur die Waffe so mit beiden Haenden "
                + "tief vor dem Koerper.")]
         public Pose bereit;
+
+        [Header("Sprint (gezogen, im Sprint)")]
+        [Tooltip("Eigene Haltung im Sprint. Aus: im Sprint gilt Bereit weiter.")]
+        public bool sprintEigen;
+
+        [Tooltip("Haltung im Sprint, blendet in etwa 0,15 s von Bereit herueber. "
+               + "Gewichte 0: die Animation allein - der Oberkoerper sprintet, "
+               + "die Waffe pendelt in der rechten Hand mit (Pistole). "
+               + "Langwaffen: schraeg vor der Brust, Lauf nach links oben.")]
+        public Pose sprint;
 
         [Header("Stuetzhand am Griff")]
         [Tooltip("Wohin die Finger der Stuetzhand zeigen, im System der Waffe "

@@ -57,7 +57,7 @@ namespace Rio.Kampf
         Vector3 _reaktionAchse = Vector3.right;
         float _reaktionWinkel, _reaktionTempo;
 
-        static readonly int Tempo = Animator.StringToHash("Tempo");
+        static readonly int Tempo = Animator.StringToHash("Speed");
         static readonly int Ziel = Animator.StringToHash("Ziel");
         static readonly int Boden = Animator.StringToHash("Boden");
         static readonly int Schritt = Animator.StringToHash("Schritt");

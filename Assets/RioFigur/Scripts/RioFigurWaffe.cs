@@ -99,12 +99,15 @@ namespace Rio.Figur
         float _gewichtLinks;
 
         static readonly int Halten = Animator.StringToHash("Halten");
+        static readonly int Sprinten = Animator.StringToHash("Sprinten");
         readonly System.Collections.Generic.List<GameObject> _teile =
             new System.Collections.Generic.List<GameObject>();
 
         void Awake()
         {
             if (animator == null) animator = GetComponent<Animator>();
+            // Sprint mit Waffe: Oberkoerper im Takt der Beine (RioFigurSprint)
+            if (GetComponent<RioFigurSprint>() == null) gameObject.AddComponent<RioFigurSprint>();
             Sammeln();
             Zeigen(false);
         }
@@ -210,9 +213,15 @@ namespace Rio.Figur
             // Halten, obwohl der Anschlag schon beginnt. Dann lieber
             // beide Haende: der Arm kommt hoch, statt eine Zehntelsekunde
             // zu spaet zu zucken.
-            bool nurHalten = !animator.IsInTransition(_ebene)
-                && animator.GetCurrentAnimatorStateInfo(_ebene)
-                           .shortNameHash == Halten;
+            // Sprinten zaehlt wie Halten: der linke Arm pendelt aus der
+            // Grundebene mit, auch im Wechsel zwischen beiden.
+            int jetzt = animator.GetCurrentAnimatorStateInfo(_ebene).shortNameHash;
+            bool nurHalten = jetzt == Halten || jetzt == Sprinten;
+            if (nurHalten && animator.IsInTransition(_ebene))
+            {
+                int naechst = animator.GetNextAnimatorStateInfo(_ebene).shortNameHash;
+                nurHalten = naechst == Halten || naechst == Sprinten;
+            }
 
             float ziel = Gezogen && !nurHalten ? 1f : 0f;
             _gewichtLinks = Mathf.MoveTowards(_gewichtLinks, ziel,

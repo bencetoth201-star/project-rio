@@ -1401,8 +1401,8 @@ beim Gehen wie vorher.
 |---|---|
 | `Tools/blender/figur_bewegung.py` | Neuer Clip `rennen()`: 3,0 m/s, 0,72 s Zyklus, 167 Schritte/min, kurze Flugphase. |
 | `Assets/RioFigur/Editor/RioFigurImport.cs` | „Rennen“ als Schleife. |
-| `Assets/RioFigur/Editor/RioFigurController.cs` | Laufbaum (1D über `Tempo`): **Stehen 0 · Schlendern 0,85 · Gehen 1,70 · Rennen 3,00 · Sprinten 4,40**. Der Stand läuft im Baum so schnell, dass sein Zyklus so lang ist wie das Schlendern; sonst zöge er den Gang in die Zeitlupe. |
-| `Assets/RioFigur/Scripts/RioFigurAnimator.cs` | `Tempo` gedämpft per `SetFloat(…, dampTime, dt)`; Schrittrate mit Rennen, gerechnet von den Clip-Tempi (Konstanten) und mit Ausgleich für die Dämpfung; Tempo-Deckel, solange der Clip Anlaufen spielt. |
+| `Assets/RioFigur/Editor/RioFigurController.cs` | Laufbaum (1D über `Speed`, bis 12.12. `Tempo`): **Stehen 0 · Schlendern 0,85 · Gehen 1,70 · Rennen 3,00 · Sprinten 4,40**. Der Stand läuft im Baum so schnell, dass sein Zyklus so lang ist wie das Schlendern; sonst zöge er den Gang in die Zeitlupe. |
+| `Assets/RioFigur/Scripts/RioFigurAnimator.cs` | `Speed` gedämpft per `SetFloat(…, dampTime, dt)`; Schrittrate mit Rennen, gerechnet von den Clip-Tempi (Konstanten) und mit Ausgleich für die Dämpfung; Tempo-Deckel, solange der Clip Anlaufen spielt. |
 | `Assets/_Project/Scripts/Player/BlockCharacterController.cs` | Analoge Gangwahl, Sprint halten/umschalten, SmoothDamp, sanftere Beschleunigung über Gehtempo, Boden fangen auf Treppen, Rutschen an steilen Hängen. **Felix Bescheid geben** (nur dazugekommen, siehe Eingriffe). |
 
 Neu bauen wie immer: Blender-Befehl oben unter „Spielfigur → Bauen“,
@@ -1428,7 +1428,7 @@ Alles am `Player` im Inspector. Die Szene speichert die Werte selbst und
 | | `rutschTempo` | 4 m/s | Rutschen auf Hängen steiler als Slope Limit; 0 = aus. |
 | | `gravity` | −22 m/s² | Schwerkraft. |
 | CharacterController | `Step Offset` / `Slope Limit` | 0,35 m / 50° | Stufenhöhe, steilster begehbarer Hang. |
-| RioFigurAnimator | `tempoGlaettung` | 0,05 s | dampTime für `Tempo` im Animator. |
+| RioFigurAnimator | `tempoGlaettung` | 0,05 s | dampTime für `Speed` im Animator. |
 
 ### Gemessen
 
@@ -1459,8 +1459,8 @@ Fuß-Festhalten per IK.
 
 ### Annahmen, bitte bestätigen
 
-1. **Der Speed-Parameter heißt weiter `Tempo`.** Umbenennen hätte alle
-   Ebenen und Skripte berührt.
+1. **Der Speed-Parameter hieß zuerst `Tempo`.** Seit 12.12.2026 heißt er
+   `Speed` (Abschnitt „Sprint mit Waffe“).
 2. **Stand bleibt auch ein eigener Zustand** (mit Anlaufen, Abbremsen auf
    dem Schritt und Pausen). Im Baum steht er zusätzlich bei 0, für
    weiches Anfahren und Ausrollen ohne diese Clips.
@@ -1638,6 +1638,179 @@ Nichts in `Assets/_Project/Scripts/` angefasst.
   nachmessen).
 * Spielweite Einstellungen bekommen ein eigenes Menü (bewusst nicht
   gebaut).
+
+## Sprint mit Waffe (Bence)
+
+Stand 12.12.2026. MVP: Sprinten ohne Waffe, mit Pistole und mit
+Langwaffe. Die Beine bleiben dieselben, nur der Oberkörper wechselt. Kein
+neuer Clip, keine neue Ebene. Dazu Ausdauer, der Parameter `Speed` und
+Culling Mode Cull Update Transforms. Im Editor im Play Mode getestet,
+Android-APK gebaut, **auf dem Gerät nicht getestet** (siehe Offen).
+
+### Ausprobieren
+
+1. Play, Waffe im Waffenrad wählen, **Shift** (Gamepad **L3**) halten und
+   laufen:
+   * Pistole und schwere Pistole hängen gesenkt an der rechten Hüfte
+     (Lauf nach vorn unten), der linke Arm pendelt frei.
+   * MP, Sturmgewehr, Schrot, Scharfschütze und MG liegen schräg vor der
+     Brust (Port Arms): Schaft unten rechts, Lauf zur linken Schulter.
+   * Der Raketenwerfer liegt quer vor der Brust wie im Stand.
+   * Ohne Waffe, mit Faust oder Messer: wie bisher.
+2. Im Sprint **rechte Maustaste / Q / LT**: Der Sprint bricht ab, und es
+   geht direkt in den Anschlag.
+3. Im Sprint **Linksklick / RT**: Der Sprint endet sofort; der Schuss
+   kommt etwa 0,15 s später, sobald der Oberkörper aus der Sprinthaltung
+   ist. Danach (Taste weiter gehalten) geht es zurück in den Sprint.
+4. Im Sprint die Waffe wechseln: Die neue Waffe gleitet in 0,15 s in ihre
+   Sprinthaltung.
+5. Lange sprinten: Nach 10 s ist die Ausdauer leer, die Figur läuft im
+   Renntempo (Joggen, 3 m/s) weiter. Mit gehaltener Taste sprintet sie
+   wieder, sobald 30 % Ausdauer zurück sind (etwa 2,5 s). Keine Anzeige,
+   kein Text.
+
+### Wie es gebaut ist
+
+* **Beine:** unverändert der Laufbaum der Grundebene, jetzt über
+  `Speed` (Stehen 0 · Schlendern 0,85 · Gehen 1,70 · Rennen/Joggen 3,00 ·
+  Sprinten 4,40 m/s). Die Schrittrate ist an das Tempo gekoppelt
+  (`Schritt`), Root Motion ist aus, Foot IK an. An den Beinen und Clips
+  ist nichts geändert.
+* **`Speed`:** Der Laufparameter hieß `Tempo`. Er ist umbenannt, mit
+  allen Bäumen und Bedingungen (11 Stellen im Controller) und allen
+  Lesern: `RioFigurAnimator`, `RioFigurSprint`, `RioKonsum`, `RioDummy`.
+  Das Werkzeug unten benennt um, wenn noch `Tempo` da ist; der Neubau
+  legt gleich `Speed` an.
+* **Oberkörper:** Die Ebenen `Waffe` (Maske Rumpf, Kopf, rechter Arm) und
+  `WaffeLinks` haben einen neuen Zustand **Sprinten**. Er spielt den
+  abgenommenen Clip `Sprinten` unverändert, mit Motion Time =
+  `LaufPhase`. Dadurch laufen Rumpf und Arme im Takt der Beine, statt
+  steif in der Haltepose zu bleiben.
+* **Übergänge:**
+  * Halten → Sprinten, wenn `Sprint` und `WeaponType > 0`, 0,15 s.
+  * Zurück, wenn `!Sprint`, 0,15 s.
+  * Sprinten → Zielen 0,12 s; Sprinten → Nachladen 0,12 s.
+  * Aus SchiessenHueft und Schiessen direkt zurück in den Sprint, 0,15 s.
+* **Waffe:** Die Lage kommt vom Waffen-Rig (`RioFigurWaffenRig`) über die
+  neue Pose **sprint** der Haltung (`RioWaffenHaltung`: `sprintEigen`,
+  `sprint`). Sie blendet in 0,15 s von Bereit herüber. Die Werte wurden
+  an der sprintenden Figur nachgestellt; setzen kann man sie mit
+  **Tools → Rio → Waffenrad → Sprinthaltungen setzen** (ändert nur die
+  Sprint-Pose).
+* **Neue Parameter** (setzt `RioFigurSprint`, hängt sich über
+  `RioFigurWaffe` selbst an):
+
+  | Parameter | Typ | Bedeutung |
+  |---|---|---|
+  | `Speed` | Float | m/s über Grund (umbenannt aus `Tempo`, setzt weiter `RioFigurAnimator`) |
+  | `WeaponType` | Int | 0 keine (auch Faust, Messer, Granate), 1 Pistole, 2 Langwaffe |
+  | `Sprint` | Bool | Oberkörper sprintet (Sprint aktiv, ab 2,6 m/s, nicht im Anschlag) |
+  | `LaufPhase` | Float | Abspielstand des Laufbaums, 0–1 |
+
+* **Einbauen:** **Tools → Rio → Figur → Sprint mit Waffe einbauen**. Das
+  Werkzeug baut in den vorhandenen Controller ein und ist mehrfach
+  aufrufbar. „Figur-Controller bauen“ legt die Datei neu an (neue GUID,
+  Szene und Kampfmittel zeigen dann ins Leere) und ruft dieselben
+  Bausteine, verliert den Sprint also nicht.
+* **Kein Schuss aus dem Sprint:** `RioFigurSprint` sperrt den Sprint
+  0,35 s nach jedem Abzug (`BlockCharacterController.SprintSperreBis`).
+  `RioFigurSchuss` hält den Schuss zurück, solange `SchussWarten`;
+  der Tastendruck bleibt bis dahin gespeichert.
+* **Waffenwechsel im Sprint:** Das Rig greift schon beim Ziehen der neuen
+  Waffe (`RioFigurWaffenwahl.Zieht`). Sonst schwenkte sie einen Moment mit
+  dem Sprintarm herum.
+* **Ausdauer** (`RioFigurSprint`, Gruppe „Ausdauer“): volle Ausdauer
+  reicht 10 s Sprint (`sprintDauer`). Die Erholung setzt 1 s nach dem
+  Sprint ein (`erholVerzug`), leer bis voll dauert 5 s (`erholDauer`).
+  Leer gelaufen, sperrt sie den Sprint über dieselbe Sperre wie der Abzug
+  (`SprintSperreBis`), bis wieder 30 % da sind (`wiederAb`). Die
+  Steuerung läuft dann im Renntempo (Joggen) weiter. Gilt mit und ohne
+  Waffe. `ausdauerAn` aus = Sprint ohne Grenze. `Ausdauer` (0–1) und
+  `Erschoepft` sind für ein späteres HUD lesbar.
+* **Culling:** Der Animator der Spielfigur läuft mit **Cull Update
+  Transforms** (`RioFigurAnimator.CullingEinstellen`, zur Laufzeit in
+  `Awake`, weil die Szene nicht im Repo ist). Vorher stand er auf Always
+  Animate, weil die Hülle des Körpernetzes aus der T-Pose stammte: vorn
+  und hinten nur 38 cm tief, Arme und Waffe im Anschlag lagen davor, die
+  Figur konnte im Bild einfrieren. Jetzt hat das Körpernetz eine Hülle um
+  alles, was die Figur ausstreckt (1,9 × 2,0 × 1,3 m im System der
+  Hüfte, dreht sich mit).
+
+### Gemessen (Editor, Play Mode)
+
+* **Handgeschwindigkeit relativ zum Körper**, als Maß fürs Ruckeln:
+
+  | Situation | höchstens |
+  |---|---|
+  | Sprint ohne Waffe (normales Armpendeln) | 4,0 m/s |
+  | Sprintstart und -stopp mit Pistole | 3,5 m/s |
+  | Sprintstart und -stopp mit Gewehr | 6 m/s |
+  | Waffenwechsel im Sprint | bis 8 m/s |
+
+  Beim Gewehr wechselt die Waffe dabei in 0,15 s zwischen Bereit und Port
+  Arms. Den Waffenwechsel Bild für Bild verfolgt: Alle Gewichte laufen
+  stetig über 0,15 s, es gibt keinen Sprung. Die Spitzen kamen aus
+  langsamen Editor-Bildern (bis 29 ms).
+* **Abzug im Sprint:** Der Sprint ist im selben Bild aus, der Schuss kommt
+  nach 0,15–0,19 s.
+* **Ausdauer:** 10 s Sprint (4,4 m/s), dann Joggen (3,0 m/s, `Speed`
+  3,0). Bei gehaltener Taste nach 2,5 s wieder Sprint. Im Stand nach 6 s
+  wieder voll.
+* **Culling:** Im Stand, beim Zielen, mit Handy und im Lauf, dazu die
+  Kamera in 30°-Schritten einmal ganz herum und ganz hoch und tief: Die
+  Figur war jedes Mal sichtbar und animiert. Die Gegenprobe (Figur aus
+  dem Bild, Knochen stehen still) geht im Editor nicht: Auch mit
+  weggeschobener Szenenansicht, ausgeblendeter Figur und sogar mit Cull
+  Completely an einem Dummy schreibt der Animator im Play Mode weiter.
+  Der Editor wendet das Animator-Culling hier also nicht an. **Ob die
+  Einsparung greift, zeigt erst ein Build** (Handy oder Emulator).
+* **`Speed`:** Laufbaum, Konsum (Sprint-Erkennung) und laufende Dummies
+  lesen bzw. setzen ihn.
+* **Regression** (Waffenrad, Schuss, Bag, Handy, Beute): unverändert.
+* **Android:** APK gebaut, `Builds/PROJECT_RIO_Sprint.apk` (IL2CPP,
+  ARM64, 107 MB, 0 Fehler). Kein Gerät angeschlossen, also nicht auf dem
+  Handy gestartet.
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `_Project/Scripts/Player/BlockCharacterController.cs` (**Felix**) | nur dazu: `Sprintet` (lesen), `SprintSperreBis` (Sperre wie im Anschlag); eine Bedingung in `SprintAktiv` ergänzt. Ohne Leser und Sperre wie vorher. |
+| `RioFigurWaffe.cs` | hängt `RioFigurSprint` an; `Sprinten` zählt für den linken Arm wie `Halten`. |
+| `RioFigurWaffenRig.cs` | mischt die Sprint-Pose ein; im Sprint schon beim Ziehen an. |
+| `RioFigurSchuss.cs` | wartet mit dem Schuss, solange `SchussWarten`. |
+| `RioFigurWaffenwahl.cs` | `Zieht` (lesen). |
+| `RioWaffenHaltung.cs`, `RioWaffenHaltungWerkzeug.cs`, 4 Haltungen | Pose `sprint`, Vorlagen, Menüpunkt. |
+| `RioFigurController.cs`, `RioFigur.controller` | ruft die Sprint-Bausteine, legt `Speed` statt `Tempo` an, Culling über `RioFigurAnimator`. Der Controller ist ergänzt, nur `Tempo` → `Speed` umbenannt. |
+| `RioFigurAnimator.cs` | `Speed` statt `Tempo`; `CullingEinstellen` (Cull Update Transforms und Hülle). |
+| `RioInventar/Scripts/RioKonsum.cs`, `RioKampf/Scripts/RioDummy.cs` | lesen bzw. setzen `Speed` statt `Tempo`. |
+
+Neu: `RioFigur/Scripts/RioFigurSprint.cs`, `RioFigur/Editor/RioFigurSprintWerkzeug.cs`.
+
+### Offen und Platzhalter
+
+* **Gerätetest zurückgestellt:** Android wird erst ganz am Ende getestet
+  (Entscheidung Bence, 12.12.). Bis dahin ist nur das APK gebaut,
+  `Builds/PROJECT_RIO_Sprint.apk`. Beim Gerätetest auch prüfen, ob Cull
+  Update Transforms greift.
+* **Handy/Touch:** Sprint auf dem Telefon geht über den Sprint-Knopf der
+  Touch-Steuerung (`RioTouchSteuerung.Sprinten` → `SprintHeld`). Die liegt
+  im Stash vom 04.12. und wurde nicht neu gebaut. Ohne sie ist das APK auf
+  dem Handy nur mit Gamepad steuerbar. Meine Änderungen an der Steuerung
+  berühren andere Zeilen als der Stash.
+* **Platzhalter Clips:** Es gibt keine eigenen Sprint-mit-Waffe-Clips. Der
+  Oberkörper ist der abgenommene Sprint-Clip, die Waffenlage sind
+  IK-Posen. Echte Clips (z.B. Mixamo „Rifle Run“) ließen sich später als
+  Motion des Zustands Sprinten einsetzen, je `WeaponType` ein eigener
+  Zustand.
+* **Platzhalter Ausdauer:** Die Werte (10 s / 5 s / 30 %) sind ein erster
+  Wurf, eine Anzeige gibt es nicht.
+* **Dummies** laufen weiter mit Always Animate (nur die Spielfigur war
+  verlangt). Bei vielen NPCs lohnt dort Cull Update Transforms.
+* **Granate:** nicht getestet, sie war nicht im Test-Inventar. Typ 0,
+  also wie ohne Waffe.
+* **Waffenwechsel im Sprint:** Die neue Waffe ist etwa 0,1 s in der
+  Haltepose zu sehen, bevor sie in die Sprinthaltung gleitet.
 
 ## Nicht im Repo
 

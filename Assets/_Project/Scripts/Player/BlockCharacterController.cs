@@ -196,6 +196,24 @@ namespace Rio.Player
         [Tooltip("So viele Grad je Sekunde dreht sich die Figur im Liegen hoechstens.")]
         public float proneDrehen = 55f;
 
+        // ---- Sprint mit Waffe (Bence, 12.12.). Nur dazugekommen: ohne
+        // Leser und ohne Sperre laeuft alles wie vorher.
+
+        /// <summary>
+        /// Ob gerade gesprintet wird: Sprint gehalten bzw. umgeschaltet,
+        /// erlaubt (nicht im Anschlag, geduckt, liegend, nur Gehen, nicht
+        /// gesperrt) und mit Eingabe. RioFigurSprint stellt danach den
+        /// Oberkoerper um.
+        /// </summary>
+        public bool Sprintet { get; private set; }
+
+        /// <summary>
+        /// Bis zu dieser Zeit (Time.time) kein Sprint, wie im Anschlag.
+        /// RioFigurSprint setzt es, solange der Abzug gedrueckt wird:
+        /// geschossen wird nicht aus dem Sprint, der Abzug beendet ihn.
+        /// </summary>
+        public float SprintSperreBis { get; set; } = -1f;
+
         CharacterController _controller;
         BlockCharacterRig _rig;
         Rio.Figur.RioFigurWaffe _waffe;
@@ -317,6 +335,7 @@ namespace Rio.Player
             // sieht aus wie zwei verschiedene Leute. Gehtempo passt zu
             // dem Gehzyklus, den die Beine dann spielen.
             bool sprint = SprintAktiv(move.sqrMagnitude > 0.0001f, zielt);
+            Sprintet = sprint && move.sqrMagnitude > 0.0001f && !BewegungGesperrt;
             float speed = Geduckt ? crouchSpeed
                         : sprint ? sprintSpeed : walkSpeed;
             // Im Anschlag langsamer, je nach Waffe (Scharfschuetze am meisten)
@@ -417,7 +436,7 @@ namespace Rio.Player
         /// <summary>Sprint gehalten oder umgeschaltet; nie im Anschlag, geduckt, liegend.</summary>
         bool SprintAktiv(bool bewegt, bool zielt)
         {
-            if (zielt || NurGehen || Geduckt || Liegt)
+            if (zielt || NurGehen || Geduckt || Liegt || Time.time < SprintSperreBis)
             {
                 _sprintAn = false;
                 return false;
