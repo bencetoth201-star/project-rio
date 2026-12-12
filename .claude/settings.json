@@ -1,0 +1,20 @@
+{
+  "enabledPlugins": {
+    "unity@unity-agent-plugin": true,
+    "unity@awesome-gamedev-agent-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "unity-agent-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "Unity-Technologies/unity-agent-plugin"
+      }
+    },
+    "awesome-gamedev-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "gamedev-skills/awesome-gamedev-agent-skills"
+      }
+    }
+  }
+}

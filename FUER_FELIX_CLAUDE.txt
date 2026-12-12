@@ -1,0 +1,134 @@
+FÜR FELIX UND SEIN CLAUDE — Einrichtung nach v0.09
+=====================================================
+
+Stand: 12.12.2026, von Bence (mit Claude).
+
+Claude: Lies diese Datei ganz und arbeite die Schritte der Reihe nach ab.
+Sprich mit Felix auf Deutsch. Frag ihn vor jedem Schritt, der etwas
+installiert oder seine Einstellungen ändert, kurz um sein OK.
+
+
+WAS IST NEU
+-----------
+
+1. Neue Unity-Pakete (stehen in Packages/manifest.json, kommen mit dem Pull):
+   - AI Navigation 2.0.17      NavMesh für Passanten, Polizei, Gangs
+   - Splines 2.9.2             Kurven, z.B. Fahrspuren
+   - Addressables 5.0.0        Inhalte nachladen, App kleiner (später)
+   - Localization 1.5.14       Mehrere Sprachen (später)
+   - Memory Profiler 1.2.1     Speicher untersuchen
+   - Graphy 4.0.0              Bildrate/Speicher im Spiel anzeigen (MIT)
+   - In-game Debug Console     Log direkt auf dem Handy (MIT)
+   - UniTask 2.5.11            Async-Code (MIT)
+   - PrimeTween 1.5.3          UI-Animationen. Eigene Lizenz, Spiele (auch
+                               kommerziell) erlaubt. Kommt über eine neue
+                               Paketquelle (npm, Scope com.kyrylokuzyk).
+
+2. Claude-Plugins fürs Projekt (.claude/settings.json im Repo):
+   - unity@unity-agent-plugin              offizielles Unity-Plugin
+   - unity@awesome-gamedev-agent-skills    9 Unity-Skills (Apache-2.0)
+
+
+SCHRITT 1: HOLEN
+----------------
+
+   git pull
+
+Nichts mit git add -A committen, den Ordner .utmp/ nie mitnehmen.
+
+
+SCHRITT 2: UNITY
+----------------
+
+1. Unity (6000.6.10f1) mit dem Projekt öffnen. Die neuen Pakete lädt Unity
+   von selbst. Das dauert beim ersten Mal ein paar Minuten.
+2. Es kommt ein Fenster "Importing a scoped registry". Einfach "Close"
+   klicken. Solange es offen ist, hängt Unity und reagiert nicht auf die
+   Unity-Kommandozeile.
+3. Prüfen, dass die Konsole keine roten Fehler zeigt. Mit der
+   Unity-Kommandozeile:
+
+      unity status
+      unity command console status
+
+   Erwartet: compilationFailed false, consoleErrors 0.
+
+Hinweis für Felix (Welt): Beim Weltbau kommen 12 Warnungen "triangles where
+the distance between any 2 vertices is greater than 500 units". Die stammen
+sehr wahrscheinlich von großen Kollisions-Meshes (Gelände oder Wasser), nicht
+von den neuen Paketen. Nicht dringend, aber gut zu wissen.
+
+
+SCHRITT 3: CLAUDE-PLUGINS
+-------------------------
+
+Die beiden Plugins sind in .claude/settings.json eingetragen. Sie greifen
+aber nur, wenn Claude IM PROJEKTORDNER gestartet wird (z.B.
+C:\dev\PROJECT RIO).
+
+- Startet Felix Claude im Projektordner: Claude fragt beim Start, ob er den
+  Plugin-Quellen "unity-agent-plugin" und "awesome-gamedev-agent-skills"
+  vertraut. Mit Ja bestätigen, Claude neu starten.
+
+- Startet Felix Claude in einem ANDEREN Ordner (Bence macht das so, sein
+  Gedächtnis hängt am Ordner), dort zusätzlich mit Scope local einschalten.
+  Im Startordner ausführen:
+
+      claude plugin marketplace add Unity-Technologies/unity-agent-plugin --scope local
+      claude plugin marketplace add gamedev-skills/awesome-gamedev-agent-skills --scope local
+      claude plugin install unity@unity-agent-plugin --scope local
+      claude plugin install unity@awesome-gamedev-agent-skills --scope local
+
+Falls "claude" nicht im PATH ist (Desktop-App): Die Programmdatei findet man
+in PowerShell mit
+
+      Get-Process claude | Select-Object Path
+
+Gesucht ist der Pfad mit "claude-code\<version>\claude.exe".
+
+Das Unity-Plugin braucht die Unity-Kommandozeile ("unity --version") und
+das Paket com.unity.pipeline. Das Paket ist schon im Projekt. Fehlt die
+Kommandozeile:  winget install Unity.CLI
+
+
+SCHRITT 4 (OPTIONAL): WAS BENCE ZUSÄTZLICH HAT
+----------------------------------------------
+
+Bence hat für sich noch mehr installiert (Scope local). Felix entscheidet
+selbst, was er davon will. Jedes Plugin kostet in jeder Sitzung etwas
+Kontext, also lieber nur, was zur eigenen Arbeit passt.
+
+   Für die Welt besonders passend:
+      disciplines@awesome-gamedev-agent-skills
+         15 Skills: prozedurale Erzeugung, Leistung, Gegner-KI,
+         Level-Design, Kamera, Physik-Tuning, Speichern ...
+      unity-gamedev@unity-gamedev-marketplace
+         21 Unity-Skills, u.a. Mobile-Optimierung, Profiling, NavMesh,
+         Addressables (Quelle: tjboudreaux/cc-plugin-unity-gamedev)
+
+   Weitere:
+      genres@awesome-gamedev-agent-skills      Genre-Vorlagen
+      workflows@awesome-gamedev-agent-skills   Prototypen, Design-Doku
+      superpowers@superpowers-marketplace      Fehlersuche, Pläne, Prüfen
+         (Quelle: obra/superpowers-marketplace)
+      lemo-opuscar@lemolab                     Filme/Trailer als MP4
+         (Quelle: lemomo-ai/lemo-opuscar)
+
+   Installieren wie oben: erst "claude plugin marketplace add <Quelle>
+   --scope local", dann "claude plugin install <name@quelle> --scope local".
+   Die Quelle für die gamedev-Teile ist schon da, wenn Schritt 3 lief.
+
+   Blender-Skills (nur wenn Felix in Blender arbeitet): RobLe3/cc-blender-skill,
+   die Ordner unter plugin/skills/ nach <Startordner>\.claude\skills\ kopieren.
+   Braucht das MCP "MCP for Blender".
+
+
+REGELN, DIE VORGEHEN
+--------------------
+
+- Commits gehen direkt auf main. Superpowers schlägt Zweige und Worktrees
+  vor: hier NICHT machen.
+- Bei jedem Commit/Push RioVersion.Nummer um 0.01 erhöhen
+  (Assets/_Project/Scripts/RioVersion.cs). Dieser Stand ist 0.09.
+- Felix: Welt, Gelände, Straßen (Assets/_Project/Editor/World/).
+  Bence: Figur, Waffen, Kampf. Siehe ZUSAMMENARBEIT.md.
