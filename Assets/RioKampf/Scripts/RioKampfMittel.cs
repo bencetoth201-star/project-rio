@@ -40,8 +40,6 @@ namespace Rio.Kampf
         public AudioClip zischen;
         [Tooltip("Kill-Marker: anders als der Treffer.")]
         public AudioClip kill;
-        [Tooltip("Huelse auf dem Boden.")]
-        public AudioClip huelse;
         [Tooltip("Nachladen in drei Teilen, im Takt der Animation.")]
         public AudioClip magazinRaus;
         public AudioClip magazinRein;

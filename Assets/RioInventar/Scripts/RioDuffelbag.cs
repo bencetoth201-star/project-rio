@@ -61,8 +61,10 @@ namespace Rio.Inventar
         public bool inDerHand = true;
         [Tooltip("Groesse in der Hand (1 = wie am Boden).")]
         public float handSkala = 0.85f;
-        [Tooltip("So weit haengt sie seitlich vom Bein weg (Meter), damit sie nicht im Oberschenkel steckt.")]
-        public float handAbstand = 0.09f;
+        [Tooltip("Wo die Faust den Griff haelt: so weit hinter dem Handgelenk, als Anteil der Unterarmlaenge (die Figur hat keine Fingerknochen).")]
+        public float griffTiefe = 0.38f;
+        [Tooltip("So viel Grad haengt sie vom Bein weg nach aussen - der Griff bleibt in der Hand, nur die Tasche steckt nicht im Oberschenkel.")]
+        [Range(0f, 30f)] public float abspreizen = 11f;
         [Tooltip("Pendeln beim Gehen: 0 haengt starr senkrecht, 1 schwingt frei.")]
         [Range(0f, 1f)] public float pendeln = 0.8f;
         [Tooltip("Wie schnell das Pendeln abklingt (Anteil je 1/60 s, den der Schwung behaelt).")]
@@ -99,7 +101,7 @@ namespace Rio.Inventar
         float _gleitAb = -1f;
         bool _gleitet;
         // Getragen
-        Transform _ruecken, _hand, _finger, _figur;
+        Transform _ruecken, _hand, _unterarm, _figur;
         Vector3 _griff, _mitte;      // lokal (ohne Skala): Oberkante der Griffe, Mitte
         Vector3 _pendel, _pendelVor; // Welt: Mitte der Bag, voriges Bild
         bool _pendelDa;
@@ -224,14 +226,14 @@ namespace Rio.Inventar
         /// sonst an den Ruecken. Gleitet von der jetzigen Lage hin (animiert)
         /// oder sitzt sofort.
         /// </summary>
-        internal void Tragen(Transform ruecken, Transform hand, Transform finger, Transform figur, bool animiert)
+        internal void Tragen(Transform ruecken, Transform hand, Transform unterarm, Transform figur, bool animiert)
         {
             Getragen = true;
             Liegend.Remove(this);
             PhysikAn(false);
             _ruecken = ruecken;
             _hand = hand;
-            _finger = finger;
+            _unterarm = unterarm;
             _figur = figur;
             if (ruecken == null && hand == null)
             {
@@ -254,7 +256,7 @@ namespace Rio.Inventar
             bool warSichtbar = gameObject.activeSelf;
             Getragen = false;
             InHand = false;
-            _ruecken = _hand = _finger = _figur = null;
+            _ruecken = _hand = _unterarm = _figur = null;
             transform.SetParent(null, true);
             var szene = SceneManager.GetActiveScene();
             if (szene.IsValid() && gameObject.scene != szene) SceneManager.MoveGameObjectToScene(gameObject, szene);
@@ -354,15 +356,16 @@ namespace Rio.Inventar
         }
 
         /// <summary>
-        /// An den Griffen in der Hand: die Mitte der Bag haengt als Pendel
-        /// unter der Hand (Verlet), die Laengsachse zeigt in Gehrichtung.
+        /// An den Griffen in der Hand: der Griff sitzt in der Faust (vom
+        /// Handgelenk in Unterarm-Richtung weiter), die Mitte der Bag haengt
+        /// als Pendel darunter (Verlet), um abspreizen nach aussen gekippt,
+        /// die Laengsachse zeigt in Gehrichtung.
         /// </summary>
         void InDerHand(out Vector3 ort, out Quaternion dreh, out float skala)
         {
             skala = handSkala;
             Vector3 griff = _hand.position;
-            if (_finger != null) griff = Vector3.Lerp(griff, _finger.position, 0.6f);
-            griff -= _figur.right * handAbstand;
+            if (_unterarm != null) griff += (_hand.position - _unterarm.position) * griffTiefe;
             float laenge = Mathf.Max(0.05f, (_griff.y - _mitte.y) * skala);
             Vector3 senkrecht = griff + Vector3.down * laenge;
             float dt = Time.deltaTime;
@@ -383,7 +386,12 @@ namespace Rio.Inventar
                 _pendelVor = _pendel;
                 _pendel = griff + d * laenge;
             }
-            Vector3 mitte = Vector3.Lerp(senkrecht, _pendel, pendeln);
+            // Pendelrichtung, dann vom Bein weg gekippt (linke Hand: nach links)
+            Vector3 richtung = Vector3.Lerp(senkrecht, _pendel, pendeln) - griff;
+            if (richtung.sqrMagnitude < 1e-6f) richtung = Vector3.down;
+            // (positiv um die Blickachse kippte nach rechts, also negativ)
+            var kipp = Quaternion.AngleAxis(-abspreizen, _figur.forward);
+            Vector3 mitte = griff + kipp * richtung.normalized * laenge;
             Vector3 oben = (griff - mitte).normalized;
             Vector3 vorn = Vector3.ProjectOnPlane(_figur.forward, oben);
             if (vorn.sqrMagnitude < 1e-6f) vorn = _figur.forward;

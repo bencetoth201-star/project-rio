@@ -89,7 +89,6 @@ namespace Rio.Kampf.Editor
             mittel.ziehen = Ton("Ziehen");
             mittel.zischen = Ton("Zischen");
             mittel.kill = Ton("Kill");
-            mittel.huelse = Ton("Huelse");
             mittel.magazinRaus = Ton("MagazinRaus");
             mittel.magazinRein = Ton("MagazinRein");
             mittel.verschluss = Ton("Verschluss");
@@ -267,13 +266,6 @@ namespace Rio.Kampf.Editor
                 Sinus(t, 92f * (1f + 0.6f * Abfall(t, 0.02f))) * Abfall(t, 0.09f) * 0.9f
                 + Klick(t, 0.035f, 1560f, 0.07f) * 0.55f + Klick(t, 0.035f, 2340f, 0.05f) * 0.3f
                 + Klick(t, 0f, 2600f, 0.004f) * 0.3f);
-            Schreiben("Huelse", 0.3f, t =>
-            {
-                float a = Klick(t, 0f, 3150f, 0.05f) * 0.5f + Klick(t, 0f, 4870f, 0.035f) * 0.35f
-                        + Klick(t, 0f, 6230f, 0.02f) * 0.25f;
-                float b = Klick(t, 0.11f, 3300f, 0.04f) * 0.3f + Klick(t, 0.11f, 5100f, 0.025f) * 0.2f;
-                return a + b;
-            });
             float mLp = 0f;
             Schreiben("MagazinRaus", 0.3f, t =>
             {

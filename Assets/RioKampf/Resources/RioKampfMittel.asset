@@ -28,7 +28,6 @@ MonoBehaviour:
   ziehen: {fileID: 8300000, guid: 68d12c35ab079e4448f7d77935bdb72b, type: 3}
   zischen: {fileID: 8300000, guid: 635ac831527a3c847876d97acbf1d686, type: 3}
   kill: {fileID: 8300000, guid: 5361c9315858608489a133db4346453c, type: 3}
-  huelse: {fileID: 8300000, guid: 55c8a00372299944d97fe431d45618dd, type: 3}
   magazinRaus: {fileID: 8300000, guid: a7ac9a5963b6e154ab4d8271a0e8e70c, type: 3}
   magazinRein: {fileID: 8300000, guid: 13c4090ad3b1e1e4891a8c827274a863, type: 3}
   verschluss: {fileID: 8300000, guid: d8d1d2913b14fd84c96cf1623d33d3a5, type: 3}

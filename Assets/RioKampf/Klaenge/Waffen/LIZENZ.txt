@@ -1,5 +1,36 @@
-Waffen-Schuesse: "The Free Firearm Sound Library" (Prepared SFX Library)
-Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney
-Lizenz: CC0 (keine Rechte vorbehalten, keine Namensnennung noetig)
-https://opengameart.org/content/the-free-firearm-sound-library
-Geschnitten mit Tools/Rio/Waffen-Klaenge aus Bibliothek schneiden (Mono, 48 kHz, Schichten).
+Waffen-Klaenge: echte Aufnahmen von Pixabay (https://pixabay.com/sound-effects/)
+Lizenz: Pixabay Content License (https://pixabay.com/service/license-summary/)
+- kostenlos, auch kommerziell, ohne Namensnennung, Bearbeiten erlaubt
+- nicht erlaubt: die Klaenge fuer sich allein (als Sound-Paket) weitergeben oder verkaufen
+
+Je Waffe:
+  Pistole: Pistol Shot, Gunshot (Universfield), 9mm pistol shot (freesound_community)
+  SchwerePistole: Single Gunshot 5.4 / 6.2 HP, Single Pistol Gunshot 3.3 (freesound_community)
+  Maschinenpistole: Fully Automatic Pistol (UZI) 080978 / 080996 / 080935 (freesound_community)
+  Sturmgewehr: M16 Rifle Shots (freesound_community)
+  Maschinengewehr: Heavy Machine Gun (.50 Caliber) 072807 / 066496 (freesound_community)
+  Scharfschuetzengewehr: Sniper Rifle, Sniper Rifle Firing Shot (1), Sniper Rifle M24 071817 (freesound_community)
+  PumpSchrotflinte: Shotgun Blast (Universfield), Shotgun Firing (3), Shotgun 080902, Pump Action Shotgun (freesound_community)
+
+Seiten der Aufnahmen (Dateiname im Plan = Ende der Adresse):
+  https://pixabay.com/sound-effects/film-special-effects-066496-heavy-machine-gun-50-caliber-28243/
+  https://pixabay.com/sound-effects/film-special-effects-071817-sniper-rifle-m24-sfxmp3-81969/
+  https://pixabay.com/sound-effects/film-special-effects-072807-heavy-machine-gun-50-caliber-39765/
+  https://pixabay.com/sound-effects/film-special-effects-080902-shotgun-39753/
+  https://pixabay.com/sound-effects/film-special-effects-080935-fully-automatic-pistol-uzi-39775/
+  https://pixabay.com/sound-effects/film-special-effects-080978-fully-automatic-pistol-uzi-39778/
+  https://pixabay.com/sound-effects/film-special-effects-080996-fully-automatic-pistol-uzi-39774/
+  https://pixabay.com/sound-effects/film-special-effects-9mm-pistol-shot-6349/
+  https://pixabay.com/sound-effects/film-special-effects-gunshot-352466/
+  https://pixabay.com/sound-effects/film-special-effects-m16-rifle-shots-105797/
+  https://pixabay.com/sound-effects/film-special-effects-pistol-shot-278821/
+  https://pixabay.com/sound-effects/film-special-effects-pump-action-shotgun-101896/
+  https://pixabay.com/sound-effects/film-special-effects-shotgun-blast-352038/
+  https://pixabay.com/sound-effects/film-special-effects-shotgun-firing-3-14483/
+  https://pixabay.com/sound-effects/film-special-effects-single-gunshot-54-40780/
+  https://pixabay.com/sound-effects/film-special-effects-single-gunshot-62-hp-37188/
+  https://pixabay.com/sound-effects/film-special-effects-single-pistol-gunshot-33-37187/
+  https://pixabay.com/sound-effects/film-special-effects-sniper-rifle-5989/
+  https://pixabay.com/sound-effects/film-special-effects-sniper-rifle-firing-shot-1-39789/
+
+Geschnitten mit Tools/Rio/Waffen-Klaenge schneiden (Mono, 48 kHz, keine Effekte).

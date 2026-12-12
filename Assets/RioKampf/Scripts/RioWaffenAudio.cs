@@ -7,9 +7,10 @@ namespace Rio.Kampf
     /// <summary>
     /// Spielt Waffenschuesse in Schichten (<see cref="RioWaffenKlang"/>):
     /// Knall und Koerper sofort, der Hall sample-genau verzoegert
-    /// (PlayScheduled), die Huelse danach. Alle Schichten eines Schusses
-    /// teilen dieselbe gestreute Tonhoehe (sonst laufen sie auseinander),
-    /// die Lautstaerke streut je Schicht.
+    /// (PlayScheduled), Mechanik (Pumpen, Verschluss) danach.
+    /// Knall, Koerper und Hall eines Schusses teilen dieselbe gestreute
+    /// Tonhoehe (sonst laufen sie auseinander), die Lautstaerke streut je
+    /// Schicht.
     ///
     /// Echte 3D-Quellen mit Abfall: der Knall faellt logarithmisch ab, der
     /// Hall linear und weiter - von fern hoert man vor allem den Hall. Alles
@@ -129,12 +130,12 @@ namespace Rio.Kampf
                        jetzt + k.hallAb / Mathf.Max(0.1f, hoehe));
             }
 
-            // Huelse: kurz danach, am Boden
-            if (k.huelse != null && k.huelse.Length > 0 && k.huelseLaut > 0f)
+            // Mechanik: Pumpen bzw. Verschluss, nicht mit der Tonhoehe des Schusses
+            if (k.mechanik != null && k.mechanik.Length > 0 && k.mechanikLaut > 0f)
             {
-                var c = k.huelse[Random.Range(0, k.huelse.Length)];
-                Quelle(_knall, ref _k, c, wo + Vector3.down, laut * k.huelseLaut * Streu(s), 1f + Random.Range(-0.08f, 0.08f),
-                       30f, jetzt + k.huelseAb);
+                var c = k.mechanik[Random.Range(0, k.mechanik.Length)];
+                Quelle(_knall, ref _k, c, wo, laut * k.mechanikLaut * Streu(s), 1f + Random.Range(-0.03f, 0.03f),
+                       35f, jetzt + k.mechanikAb);
             }
         }
 

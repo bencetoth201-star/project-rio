@@ -9,7 +9,7 @@ namespace Rio.Kampf
     /// </summary>
     public static class RioKlang
     {
-        // 20: MG-Feuer, Huelsen-Klimpern und Nachladen gleichzeitig, ohne dass
+        // 20: MG-Feuer, Treffer und Nachladen gleichzeitig, ohne dass
         // ein Schuss vor seinem Hall abgeschnitten wird
         const int Anzahl = 20;
         static AudioSource[] _quellen;

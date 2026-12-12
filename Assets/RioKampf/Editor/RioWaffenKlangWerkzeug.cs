@@ -11,28 +11,34 @@ using UnityEngine.Audio;
 namespace Rio.Kampf
 {
     /// <summary>
-    /// Waffen-Klaenge aus echten Aufnahmen.
+    /// Waffen-Klaenge aus echten Aufnahmen - je Waffe eine eigene Aufnahme
+    /// (eigene Waffe, eigener Ort), keine Synthetik, kein Verbiegen der
+    /// Tonhoehe. Quelle: Pixabay (Pixabay Content License, siehe
+    /// Assets/RioKampf/Klaenge/Waffen/LIZENZ.txt mit allen Adressen).
     ///
-    /// Quelle: "The Free Firearm Sound Library" (Ben Jaszczak, Brian Nelson,
-    /// Kevin Heras, Matthew Nanney), CC0 - ohne Rechte, ohne Namensnennung
-    /// nutzbar. https://opengameart.org/content/the-free-firearm-sound-library
-    /// (Archiv "Prepared SFX Library.7z", 96 kHz / 24 Bit / Stereo, je Datei
-    /// mehrere Einzelschuesse).
-    ///
-    /// Tools → Rio → Waffen-Klaenge aus Bibliothek schneiden...: Ordner der
-    /// entpackten Bibliothek waehlen. Je Waffe werden Einzelschuesse gefunden
-    /// (Einsatz ueber der Schwelle, danach genug Ruhe fuer den Hall), auf
-    /// Mono 48 kHz gebracht, je Waffe eigen gefaerbt (Filter, Saettigung,
-    /// Abklingen - die Aufnahmen klangen sonst zu aehnlich), gleich laut
-    /// gemacht und in Schichten geteilt:
-    /// Knall (0 bis Ueberblendung), Hall (ab hallAb, blendet gleich-energetisch
-    /// ein), Koerper (Tiefpass der ersten 0,35 s). Ergebnis:
-    /// Assets/RioKampf/Klaenge/Waffen/&lt;Waffe&gt;/Knall_n.wav usw.
+    /// Tools → Rio → Waffen-Klaenge schneiden...: Ordner mit den Aufnahmen
+    /// waehlen - die mp3 von Pixabay als WAV (Mono oder Stereo, 48 kHz),
+    /// Dateinamen wie in den Plaenen. Je Schuss wird das Stueck von bis
+    /// ausgeschnitten, auf Mono gebracht, gleich laut gemacht und
+    /// ausgeblendet:
+    /// - Einzelfeuer (Pistolen, Sniper, Schrot): Knall = der ganze Schuss
+    ///   mit seinem Nachhall, so wie aufgenommen.
+    /// - Dauerfeuer (MP, Sturmgewehr, MG): Knall = die ersten SalveHall +
+    ///   SalveUeber Sekunden, Hall = der Rest (blendet dort ein, wo der
+    ///   Knall ausblendet); zusammen wieder der Schuss. In der Salve kommt
+    ///   der Hall hoechstens alle hallAbstand Sekunden - sonst stapelt er
+    ///   sich. Schuesse aus einer Salve (bis vor dem naechsten Schuss)
+    ///   geben nur einen Knall.
+    /// - Mechanik: Pumpen (Schrot) und Kammerverschluss (Sniper), echt
+    ///   aufgenommen, kommt mechanikAb nach dem Schuss.
+    /// Ergebnis: Assets/RioKampf/Klaenge/Waffen/&lt;Waffe&gt;/Knall_n.wav usw.
     ///
     /// Tools → Rio → Waffen-Klaenge bauen: Mixer Resources/RioMixer mit Gruppe
     /// "Waffen", je Waffe ein RioWaffenKlang (Klang.asset) mit allen Varianten
-    /// und Mischung, Import (Mono, Knall ADPCM entpackt, Hall Vorbis), und
-    /// traegt das Set in die Waffendaten ein. Mehrfach ausfuehrbar.
+    /// und der Mischung aus dem Plan (der Plan gilt: Werte im Inspector
+    /// werden beim Bauen ueberschrieben), Import (Mono, Knall ADPCM
+    /// entpackt, Hall Vorbis), und traegt das Set in die Waffendaten ein.
+    /// Mehrfach ausfuehrbar.
     /// </summary>
     public static class RioWaffenKlangWerkzeug
     {
@@ -40,176 +46,206 @@ namespace Rio.Kampf
         const string Daten = "Assets/RioWaffenrad/Daten";
         const string MixerPfad = "Assets/RioKampf/Resources/RioMixer.mixer";
         const int Rate = 48000;
-        const float Ueber = 0.14f;      // Ueberblendung Knall -> Hall (s)
-        const float HallAb = 0.28f;     // Hall setzt hier ein (s)
+        const float SalveHall = 0.07f;  // Dauerfeuer: hier setzt der Hall ein (s)
+        const float SalveUeber = 0.035f; // Ueberblendung Knall -> Hall (s)
         const int MaxVarianten = 6;
+
+        /// <summary>Ein Stueck einer Aufnahme (Sekunden).</summary>
+        class Schnitt
+        {
+            public string datei;
+            public float von, bis;
+        }
+
+        static Schnitt S(string datei, float von, float bis) => new Schnitt { datei = datei, von = von, bis = bis };
 
         class Plan
         {
-            public string waffe;
-            public string[] quellen;
-            public float tonhoehe = 1f, koerper = 0.5f, hall = 0.8f, laut = 1f, schwanz = 1.8f, hallAbstand = 0.16f;
-            // Charakter (0 = aus): Hoch-/Tiefpass in Hz, Tiefen/Hoehen/Mitte in dB
-            // (Kuhschwanz 130 Hz bzw. 4,5 kHz, Glocke bei mitteHz), Saettigung,
-            // Abklingen des Knalls (s), eigener Filter fuer den Hall
-            public float hochpass, tiefpass, tiefen, hoehen, mitte, mitteHz = 1500f, treiben, abfall,
-                         hallTiefpass, hallHochpass;
+            public string waffe, herkunft;
+            public Schnitt[] schuesse;
+            public bool salve;               // Dauerfeuer: kurzer Knall plus Hall
+            public float laut = 0.8f, hallAbstand = 0.16f, streuung = 0.03f;
+            public Schnitt[] mechanik;
+            public float mechanikAb = 0.3f, mechanikLaut = 0.5f;
         }
 
+        // laut bleibt unter 1 (die Quelle schneidet bei 1 ab): so ist die
+        // Rangfolge MP < Pistole < Sturmgewehr < schwere Pistole/MG < Schrot < Sniper
         static readonly Plan[] Plaene =
         {
-            // Hell und knapp: "Plopp" mit kurzem Raum
-            new Plan { waffe = "Pistole", quellen = new[] { "Walther PPQ/X_39P.wav", "Walther PPQ/X_31P.wav" },
-                       tonhoehe = 1.12f, koerper = 0.3f, hall = 0.5f, schwanz = 1.1f, laut = 0.85f,
-                       hochpass = 220f, hoehen = 3f, mitte = 3f, mitteHz = 2500f, abfall = 0.06f, hallHochpass = 400f },
-            // .45er: tiefer Wumms mit Druck, weich in den Hoehen
-            new Plan { waffe = "SchwerePistole", quellen = new[] { "1911/A_42P.wav", "1911/A_34P.wav" },
-                       tonhoehe = 0.82f, koerper = 0.9f, hall = 0.85f, schwanz = 1.6f, laut = 1.05f,
-                       tiefen = 8f, tiefpass = 6500f, treiben = 2f, abfall = 0.12f },
-            // Duenn und blechern, sehr kurz - rattert in der Salve
-            new Plan { waffe = "Maschinenpistole", quellen = new[] { "Carl Gustav M45/G_31P.wav", "Carl Gustav M45/G_20P.wav",
-                                                                     "PPSh/P_30P.wav", "PPSh/P_16P.wav" },
-                       tonhoehe = 1.2f, koerper = 0.2f, hall = 0.4f, schwanz = 0.9f, hallAbstand = 0.12f, laut = 0.8f,
-                       hochpass = 350f, mitte = 6f, mitteHz = 2000f, tiefpass = 9000f, abfall = 0.045f, hallHochpass = 600f },
-            // Scharfer Peitschenknall, mittlerer Raum
-            new Plan { waffe = "Sturmgewehr", quellen = new[] { "AR-15/D_32P.wav", "AR-15/D_24P.wav" },
-                       tonhoehe = 1f, koerper = 0.45f, hall = 0.75f, schwanz = 1.8f,
-                       hoehen = 6f, mitte = 3f, mitteHz = 900f, abfall = 0.09f },
-            // Schwer und brustig, angezerrt
-            new Plan { waffe = "Maschinengewehr", quellen = new[] { "AK-47/C_28P.wav", "AK-47/C_31P.wav" },
-                       tonhoehe = 0.8f, koerper = 0.85f, hall = 0.7f, schwanz = 1.8f, hallAbstand = 0.2f, laut = 1.05f,
-                       tiefen = 7f, mitte = -4f, mitteHz = 2500f, treiben = 2.5f, abfall = 0.1f },
-            // Harter Knall und langes Donnergrollen
-            new Plan { waffe = "Scharfschuetzengewehr", quellen = new[] { "Tikka/W_29P.wav", "Tikka/W_24P.wav" },
-                       tonhoehe = 0.9f, koerper = 0.7f, hall = 1.15f, schwanz = 2.6f, laut = 1.15f,
-                       hoehen = 5f, tiefen = 5f, abfall = 0.16f, hallTiefpass = 1800f },
-            // Fett und dumpf, viel Bass, viel Raum
-            new Plan { waffe = "PumpSchrotflinte", quellen = new[] { "Nova/O_21P.wav", "Nova/O_17P.wav",
-                                                                     "Mossberg/N_30P.wav", "Mossberg/N_26P.wav" },
-                       tonhoehe = 0.9f, koerper = 0.9f, hall = 0.95f, schwanz = 2f, laut = 1.1f,
-                       tiefen = 9f, tiefpass = 4500f, treiben = 3f, abfall = 0.13f },
+            // 9 mm: heller, trockener Knall
+            new Plan { waffe = "Pistole", laut = 0.6f,
+                       herkunft = "Pistol Shot, Gunshot (Universfield), 9mm pistol shot (freesound_community)",
+                       schuesse = new[] { S("pistol-shot-278821.wav", 0.141f, 1.45f),
+                                          S("gunshot-352466.wav", 0.085f, 0.75f),
+                                          S("9mm-pistol-shot-6349.wav", 0.145f, 1.62f) } },
+            // Grosses Kaliber: tiefer Wumms mit langem Nachhall
+            new Plan { waffe = "SchwerePistole", laut = 0.82f,
+                       herkunft = "Single Gunshot 5.4 / 6.2 HP, Single Pistol Gunshot 3.3 (freesound_community)",
+                       schuesse = new[] { S("single-gunshot-54-40780.wav", 0.043f, 1.8f),
+                                          S("single-gunshot-62-hp-37188.wav", 0.043f, 2.4f),
+                                          S("single-pistol-gunshot-33-37187.wav", 0.043f, 2.0f) } },
+            // UZI: kurz und trocken
+            new Plan { waffe = "Maschinenpistole", laut = 0.55f, salve = true, hallAbstand = 0.15f,
+                       herkunft = "Fully Automatic Pistol (UZI) 080978 / 080996 / 080935 (freesound_community)",
+                       schuesse = new[] { S("080978-fully-automatic-pistol-uzi-39778.wav", 0.064f, 1.3f),
+                                          S("080996-fully-automatic-pistol-uzi-39774.wav", 0.057f, 0.8f),
+                                          S("080935-fully-automatic-pistol-uzi-39775.wav", 0.067f, 1.0f) } },
+            // M16: drei Einzelschuesse aus einer Aufnahme
+            new Plan { waffe = "Sturmgewehr", laut = 0.7f, salve = true, hallAbstand = 0.17f,
+                       herkunft = "M16 Rifle Shots (freesound_community)",
+                       schuesse = new[] { S("m16-rifle-shots-105797.wav", 0.069f, 1.79f),
+                                          S("m16-rifle-shots-105797.wav", 1.792f, 3.27f),
+                                          S("m16-rifle-shots-105797.wav", 3.272f, 5.12f) } },
+            // .50: schwerer Einzelschuss, dazu Schuesse aus einer Salve
+            // (nur Knall) und deren Ausklang
+            new Plan { waffe = "Maschinengewehr", laut = 0.8f, salve = true, hallAbstand = 0.2f,
+                       herkunft = "Heavy Machine Gun (.50 Caliber) 072807 / 066496 (freesound_community)",
+                       schuesse = new[] { S("072807-heavy-machine-gun-50-caliber-39765.wav", 0.045f, 2.75f),
+                                          S("066496-heavy-machine-gun-50-caliber-28243.wav", 0.045f, 0.15f),
+                                          S("066496-heavy-machine-gun-50-caliber-28243.wav", 0.148f, 0.275f),
+                                          S("066496-heavy-machine-gun-50-caliber-28243.wav", 1.103f, 1.218f),
+                                          S("066496-heavy-machine-gun-50-caliber-28243.wav", 1.787f, 3.5f) } },
+            // Lauter Knall, langes Grollen, danach der Kammerverschluss der M24
+            new Plan { waffe = "Scharfschuetzengewehr", laut = 1f,
+                       herkunft = "Sniper Rifle, Sniper Rifle Firing Shot (1), Sniper Rifle M24 071817 (freesound_community)",
+                       schuesse = new[] { S("sniper-rifle-5989.wav", 0.069f, 2.55f),
+                                          S("sniper-rifle-firing-shot-1-39789.wav", 0.043f, 3.6f),
+                                          S("071817-sniper-rifle-m24-sfxmp3-81969.wav", 2.033f, 3.95f) },
+                       mechanik = new[] { S("071817-sniper-rifle-m24-sfxmp3-81969.wav", 0.45f, 1.7f) },
+                       mechanikAb = 0.3f, mechanikLaut = 0.4f },
+            // Fetter Schlag mit Raum, danach Pumpen
+            new Plan { waffe = "PumpSchrotflinte", laut = 0.95f,
+                       herkunft = "Shotgun Blast (Universfield), Shotgun Firing (3), Shotgun 080902, Pump Action Shotgun (freesound_community)",
+                       schuesse = new[] { S("shotgun-blast-352038.wav", 0.326f, 2.9f),
+                                          S("shotgun-firing-3-14483.wav", 0.049f, 1.95f),
+                                          S("080902-shotgun-39753.wav", 0.043f, 1.88f) },
+                       mechanik = new[] { S("pump-action-shotgun-101896.wav", 0.06f, 0.7f),
+                                          S("pump-action-shotgun-101896.wav", 1.45f, 2.0f),
+                                          S("pump-action-shotgun-101896.wav", 2.86f, 3.55f) },
+                       mechanikAb = 0.25f, mechanikLaut = 0.45f },
         };
 
         // ------------------------------------------------ Schneiden
 
-        [MenuItem("Tools/Rio/Waffen-Klaenge aus Bibliothek schneiden...", priority = 70)]
+        [MenuItem("Tools/Rio/Waffen-Klaenge schneiden...", priority = 70)]
         static void SchneidenMenue()
         {
-            string pfad = EditorUtility.OpenFolderPanel("Ordner 'Prepared SFX Library' (Free Firearm Sound Library, CC0)", "", "");
+            string pfad = EditorUtility.OpenFolderPanel("Ordner mit den Waffen-Aufnahmen (WAV, 48 kHz, Namen wie im Plan)", "", "");
             if (string.IsNullOrEmpty(pfad)) return;
             Debug.Log("[Rio] " + Schneiden(pfad));
         }
 
-        /// <summary>Alle Waffen aus der entpackten Bibliothek schneiden, dann bauen.</summary>
-        public static string Schneiden(string bibliothek)
+        /// <summary>Alle Waffen aus den Aufnahmen schneiden, dann bauen.</summary>
+        public static string Schneiden(string quelle)
         {
             var bericht = new StringBuilder("Waffen-Klaenge geschnitten:\n");
+            var gelesen = new Dictionary<string, float[]>();
+            var lizenz = new StringBuilder();
             foreach (var p in Plaene)
             {
                 string ordner = Ziel + "/" + p.waffe;
                 Directory.CreateDirectory(ordner);
-                foreach (var alt in Directory.GetFiles(ordner, "*.wav")) { File.Delete(alt); File.Delete(alt + ".meta"); }
-
-                // Je Quelle die kraeftigsten Einzelschuesse, zusammen hoechstens MaxVarianten
-                var schuesse = new List<(float[] x, int start, int ende, float spitze)>();
-                int jeQuelle = Mathf.CeilToInt(MaxVarianten / (float)p.quellen.Length);
-                foreach (var q in p.quellen)
+                var neu = new HashSet<string>();
+                int nk = 0, nh = 0, nm = 0;
+                bool fehlt = false;
+                foreach (var s in p.schuesse)
                 {
-                    string datei = Path.Combine(bibliothek, q);
-                    if (!File.Exists(datei)) { bericht.Append("  FEHLT: " + q + "\n"); continue; }
-                    var x = Mono48k(datei);
-                    var gefunden = Einsaetze(x, p.schwanz);
-                    gefunden.Sort((a, b) => b.spitze.CompareTo(a.spitze));
-                    for (int i = 0; i < gefunden.Count && i < jeQuelle; i++) schuesse.Add((x, gefunden[i].start, gefunden[i].ende, gefunden[i].spitze));
-                }
-                // Abwechselnd aus den Quellen (Reihenfolge der Varianten mischen)
-                int n = Mathf.Min(MaxVarianten, schuesse.Count);
-                for (int i = 0; i < n; i++)
-                {
-                    var s = schuesse[i];
-                    // Ganzer Schuss gefaerbt, dann geteilt: Knall und Hall passen zusammen
-                    var voll = Stueck(s.x, s.start, s.ende, 1f / Mathf.Max(1e-4f, s.spitze));
-                    Faerben(voll, p);
-                    int knallEnde = Mathf.Min(voll.Length, Sek(HallAb + Ueber));
-                    float g = 0.89f / Mathf.Max(1e-4f, Spitze(voll, 0, knallEnde));
-                    var knall = Stueck(voll, 0, knallEnde, g);
-                    Abklingen(knall, p.abfall);
-                    Einblenden(knall, Sek(0.001f), false);
-                    Ausblenden(knall, Sek(Ueber), true);
-                    var hall = Stueck(voll, Sek(HallAb), voll.Length, g);
-                    if (p.hallTiefpass > 0f) { Rbj(hall, Filter.Tiefpass, p.hallTiefpass, 0.7071f, 0f); Rbj(hall, Filter.Tiefpass, p.hallTiefpass, 0.7071f, 0f); }
-                    if (p.hallHochpass > 0f) Rbj(hall, Filter.Hochpass, p.hallHochpass, 0.7071f, 0f);
-                    Einblenden(hall, Sek(Ueber), true);
-                    Ausblenden(hall, Mathf.Min(hall.Length / 2, Sek(0.35f)), false);
-                    WavSchreiben(ordner + "/Knall_" + (i + 1) + ".wav", knall);
-                    WavSchreiben(ordner + "/Hall_" + (i + 1) + ".wav", hall);
-                    if (i < 3)
+                    var voll = Ausschneiden(quelle, s, gelesen, bericht);
+                    if (voll == null) { fehlt = true; continue; }
+                    if (!p.salve)
                     {
-                        var koerper = Stueck(voll, 0, Sek(0.35f), g);
-                        for (int k = 0; k < 3; k++) Tiefpass(koerper, 160f);
-                        Normalisieren(koerper, 0.8f);
-                        Einblenden(koerper, Sek(0.002f), false);
-                        Ausblenden(koerper, Sek(0.2f), false);
-                        WavSchreiben(ordner + "/Koerper_" + (i + 1) + ".wav", koerper);
+                        Ausblenden(voll, Mathf.Min(voll.Length / 3, Sek(0.4f)), false);
+                        Schreiben(ordner, "Knall_", ++nk, voll, neu);
+                        continue;
                     }
+                    int ende = Sek(SalveHall + SalveUeber);
+                    var knall = Stueck(voll, 0, ende);
+                    Ausblenden(knall, Sek(SalveUeber), true);
+                    Schreiben(ordner, "Knall_", ++nk, knall, neu);
+                    // Nur wo danach kein Schuss mehr kommt, ist der Rest ein Ausklang
+                    if (voll.Length < ende + Sek(0.3f)) continue;
+                    var hall = Stueck(voll, Sek(SalveHall), voll.Length);
+                    Einblenden(hall, Sek(SalveUeber), true);
+                    Ausblenden(hall, Mathf.Min(hall.Length / 3, Sek(0.4f)), false);
+                    Schreiben(ordner, "Hall_", ++nh, hall, neu);
                 }
-                bericht.Append("  " + p.waffe + ": " + n + " Varianten\n");
+                if (p.mechanik != null)
+                    foreach (var s in p.mechanik)
+                    {
+                        var m = Ausschneiden(quelle, s, gelesen, bericht);
+                        if (m == null) { fehlt = true; continue; }
+                        Ausblenden(m, Sek(0.05f), false);
+                        Schreiben(ordner, "Mechanik_", ++nm, m, neu);
+                    }
+                if (fehlt) { bericht.Append("  " + p.waffe + ": Aufnahmen fehlen, alte Klaenge bleiben\n"); continue; }
+                // Was nicht mehr entsteht (alte Varianten, Koerper), weg
+                foreach (var alt in Directory.GetFiles(ordner, "*.wav"))
+                {
+                    if (neu.Contains(Path.GetFileName(alt))) continue;
+                    File.Delete(alt);
+                    if (File.Exists(alt + ".meta")) File.Delete(alt + ".meta");
+                }
+                lizenz.Append("  " + p.waffe + ": " + p.herkunft + "\n");
+                bericht.Append("  " + p.waffe + ": " + nk + " Knall, " + nh + " Hall, " + nm + " Mechanik\n");
             }
             File.WriteAllText(Ziel + "/LIZENZ.txt",
-                "Waffen-Schuesse: \"The Free Firearm Sound Library\" (Prepared SFX Library)\n" +
-                "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney\n" +
-                "Lizenz: CC0 (keine Rechte vorbehalten, keine Namensnennung noetig)\n" +
-                "https://opengameart.org/content/the-free-firearm-sound-library\n" +
-                "Geschnitten mit Tools/Rio/Waffen-Klaenge aus Bibliothek schneiden (Mono, 48 kHz, Schichten).\n");
+                "Waffen-Klaenge: echte Aufnahmen von Pixabay (https://pixabay.com/sound-effects/)\n" +
+                "Lizenz: Pixabay Content License (https://pixabay.com/service/license-summary/)\n" +
+                "- kostenlos, auch kommerziell, ohne Namensnennung, Bearbeiten erlaubt\n" +
+                "- nicht erlaubt: die Klaenge fuer sich allein (als Sound-Paket) weitergeben oder verkaufen\n\n" +
+                "Je Waffe:\n" + lizenz +
+                "\nSeiten der Aufnahmen (Dateiname im Plan = Ende der Adresse):\n" +
+                Seiten() +
+                "\nGeschnitten mit Tools/Rio/Waffen-Klaenge schneiden (Mono, 48 kHz, keine Effekte).\n");
             AssetDatabase.Refresh();
             bericht.Append(Bauen());
             return bericht.ToString();
         }
 
-        static int Sek(float s) => Mathf.RoundToInt(s * Rate);
-
-        /// <summary>
-        /// Einzelschuesse: Pegel ueber 30 % der Spitze, danach mindestens
-        /// Knall plus 0,5 s Ruhe bis zum naechsten Schuss. ende: bis der Hall
-        /// verklungen ist (-50 dB), hoechstens schwanz Sekunden.
-        /// </summary>
-        static List<(int start, int ende, float spitze)> Einsaetze(float[] x, float schwanz)
+        static string Seiten()
         {
-            float spitze = 0f;
-            foreach (var v in x) spitze = Mathf.Max(spitze, Mathf.Abs(v));
-            var einsaetze = new List<int>();
-            for (int i = 0; i < x.Length; i++)
+            var alle = new SortedSet<string>();
+            foreach (var p in Plaene)
             {
-                if (Mathf.Abs(x[i]) < 0.3f * spitze) continue;
-                einsaetze.Add(i);
-                i += Sek(0.25f);
+                foreach (var s in p.schuesse) alle.Add(s.datei);
+                if (p.mechanik != null) foreach (var s in p.mechanik) alle.Add(s.datei);
             }
-            var aus = new List<(int, int, float)>();
-            for (int k = 0; k < einsaetze.Count; k++)
-            {
-                int start = Mathf.Max(0, einsaetze[k] - Sek(0.001f));
-                int naechster = k + 1 < einsaetze.Count ? einsaetze[k + 1] - Sek(0.01f) : x.Length;
-                if (naechster - start < Sek(HallAb + Ueber + 0.5f)) continue;
-                float lokal = 0f;
-                for (int i = start; i < Mathf.Min(x.Length, start + Sek(HallAb + Ueber)); i++) lokal = Mathf.Max(lokal, Mathf.Abs(x[i]));
-                if (lokal < 0.4f * spitze) continue;
-                // Ende: letzte Stelle ueber -50 dB des Schusses
-                int ende = Mathf.Min(naechster, start + Sek(schwanz));
-                float grenze = lokal * 0.00316f;
-                int letzte = start;
-                for (int i = start; i < ende; i++) if (Mathf.Abs(x[i]) > grenze) letzte = i;
-                // Nah aufgenommen klingt der Hall schnell ab: dann eben ein kurzer, leiser Hall
-                ende = Mathf.Min(ende, Mathf.Max(letzte + Sek(0.05f), start + Sek(HallAb + Ueber + 0.3f)));
-                aus.Add((start, ende, lokal));
-            }
-            return aus;
+            var b = new StringBuilder();
+            foreach (var d in alle)
+                b.Append("  https://pixabay.com/sound-effects/film-special-effects-" + Path.GetFileNameWithoutExtension(d) + "/\n");
+            return b.ToString();
         }
 
-        static float[] Stueck(float[] x, int von, int bis, float g)
+        /// <summary>Stueck von bis, auf Spitze 0,89, 1 ms eingeblendet; null, wenn die Datei fehlt.</summary>
+        static float[] Ausschneiden(string quelle, Schnitt s, Dictionary<string, float[]> gelesen, StringBuilder bericht)
+        {
+            if (!gelesen.TryGetValue(s.datei, out var x))
+            {
+                string datei = Path.Combine(quelle, s.datei);
+                if (!File.Exists(datei)) { bericht.Append("  FEHLT: " + s.datei + "\n"); return null; }
+                gelesen[s.datei] = x = Mono48k(datei);
+            }
+            var stueck = Stueck(x, Sek(s.von), Sek(s.bis));
+            Normalisieren(stueck, 0.89f);
+            Einblenden(stueck, Sek(0.001f), false);
+            return stueck;
+        }
+
+        static void Schreiben(string ordner, string anfang, int n, float[] s, HashSet<string> neu)
+        {
+            string name = anfang + n + ".wav";
+            WavSchreiben(ordner + "/" + name, s);
+            neu.Add(name);
+        }
+
+        static int Sek(float s) => Mathf.RoundToInt(s * Rate);
+
+        static float[] Stueck(float[] x, int von, int bis)
         {
             bis = Mathf.Min(bis, x.Length);
             var s = new float[Mathf.Max(1, bis - von)];
-            for (int i = 0; i < s.Length && von + i < x.Length; i++) s[i] = x[von + i] * g;
+            for (int i = 0; i < s.Length && von + i < x.Length; i++) s[i] = x[von + i];
             return s;
         }
 
@@ -232,84 +268,6 @@ namespace Rio.Kampf
                 float t = i / (float)n;
                 s[s.Length - n + i] *= energie ? Mathf.Cos(t * Mathf.PI * 0.5f) : (1f - t) * (1f - t);
             }
-        }
-
-        static float Spitze(float[] s, int von, int bis)
-        {
-            float m = 0f;
-            for (int i = von; i < Mathf.Min(bis, s.Length); i++) m = Mathf.Max(m, Mathf.Abs(s[i]));
-            return m;
-        }
-
-        /// <summary>Charakter der Waffe: Filter, Kuhschwaenze, Glocke, Saettigung.</summary>
-        static void Faerben(float[] s, Plan p)
-        {
-            if (p.hochpass > 0f) Rbj(s, Filter.Hochpass, p.hochpass, 0.7071f, 0f);
-            if (p.tiefen != 0f) Rbj(s, Filter.TiefenKuh, 130f, 0.7071f, p.tiefen);
-            if (p.mitte != 0f) Rbj(s, Filter.Glocke, p.mitteHz, 1f, p.mitte);
-            if (p.hoehen != 0f) Rbj(s, Filter.HoehenKuh, 4500f, 0.7071f, p.hoehen);
-            if (p.tiefpass > 0f) Rbj(s, Filter.Tiefpass, p.tiefpass, 0.7071f, 0f);
-            if (p.treiben > 0f)
-            {
-                // Weiche Saettigung (tanh) auf den auf 1 gebrachten Schuss
-                float m = Mathf.Max(1e-4f, Spitze(s, 0, s.Length));
-                float t = (float)Math.Tanh(p.treiben);
-                for (int i = 0; i < s.Length; i++) s[i] = (float)Math.Tanh(p.treiben * s[i] / m) / t * m;
-            }
-        }
-
-        /// <summary>
-        /// Knall nach den ersten 15 ms exponentiell abklingen lassen (kuerzer,
-        /// knackiger), aber hoechstens auf ein Viertel: sonst risse der Ton
-        /// bis zum Hall ab und der Hall kaeme wie ein Echo hinterher.
-        /// </summary>
-        static void Abklingen(float[] s, float zeit)
-        {
-            if (zeit <= 0f) return;
-            int ab = Sek(0.015f);
-            for (int i = ab; i < s.Length; i++) s[i] *= Mathf.Max(0.25f, Mathf.Exp(-(i - ab) / (zeit * Rate)));
-        }
-
-        enum Filter { Tiefpass, Hochpass, Glocke, TiefenKuh, HoehenKuh }
-
-        /// <summary>Biquad nach dem Audio-EQ-Kochbuch (R. Bristow-Johnson).</summary>
-        static void Rbj(float[] s, Filter typ, float hz, float q, float db)
-        {
-            double A = Math.Pow(10, db / 40), w = 2 * Math.PI * hz / Rate, c = Math.Cos(w), sn = Math.Sin(w);
-            double al = sn / (2 * q), b0, b1, b2, a0, a1, a2;
-            switch (typ)
-            {
-                case Filter.Tiefpass: b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
-                case Filter.Hochpass: b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
-                case Filter.Glocke: b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; break;
-                default:
-                {
-                    double sq = 2 * Math.Sqrt(A) * al, u = typ == Filter.TiefenKuh ? 1 : -1;
-                    // Tiefen- (u = 1) und Hoehen-Kuhschwanz (u = -1)
-                    b0 = A * ((A + 1) - u * (A - 1) * c + sq);
-                    b1 = u * 2 * A * ((A - 1) - u * (A + 1) * c);
-                    b2 = A * ((A + 1) - u * (A - 1) * c - sq);
-                    a0 = (A + 1) + u * (A - 1) * c + sq;
-                    a1 = -u * 2 * ((A - 1) + u * (A + 1) * c);
-                    a2 = (A + 1) + u * (A - 1) * c - sq;
-                    break;
-                }
-            }
-            b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
-            double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-            for (int i = 0; i < s.Length; i++)
-            {
-                double x0 = s[i], y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-                x2 = x1; x1 = x0; y2 = y1; y1 = y0;
-                s[i] = (float)y0;
-            }
-        }
-
-        static void Tiefpass(float[] s, float hz)
-        {
-            float a = 1f - Mathf.Exp(-2f * Mathf.PI * hz / Rate);
-            float y = 0f;
-            for (int i = 0; i < s.Length; i++) s[i] = y += a * (s[i] - y);
         }
 
         static void Normalisieren(float[] s, float ziel)
@@ -434,17 +392,24 @@ namespace Rio.Kampf
                 if (k == null)
                 {
                     k = ScriptableObject.CreateInstance<RioWaffenKlang>();
-                    k.tonhoehe = p.tonhoehe;
-                    k.koerperLaut = p.koerper;
-                    k.hallLaut = p.hall;
-                    k.lautstaerke = p.laut;
-                    k.hallAbstand = p.hallAbstand;
                     AssetDatabase.CreateAsset(k, klangPfad);
                 }
+                // Der Plan gilt bei jedem Bauen (frueher nur beim Anlegen -
+                // so kamen geaenderte Werte nie im Spiel an)
+                k.tonhoehe = 1f;
+                k.streuung = p.streuung;
+                k.lautstaerke = p.laut;
                 k.knall = knall;
                 k.koerper = Clips(ordner, "Koerper_", false);
+                k.koerperLaut = k.koerper.Length > 0 ? 0.5f : 0f;
                 k.hall = Clips(ordner, "Hall_", true);
-                k.hallAb = HallAb;
+                // Knall und Hall sind zusammen der Schuss: gleich laut
+                k.hallLaut = p.laut;
+                k.hallAb = SalveHall;
+                k.hallAbstand = p.hallAbstand;
+                k.mechanik = Clips(ordner, "Mechanik_", false);
+                k.mechanikAb = p.mechanikAb;
+                k.mechanikLaut = p.mechanikLaut;
                 EditorUtility.SetDirty(k);
 
                 var d = AssetDatabase.LoadAssetAtPath<RioWaffenDaten>(Daten + "/" + p.waffe + ".asset");
@@ -453,8 +418,8 @@ namespace Rio.Kampf
                     d.klang = k;
                     EditorUtility.SetDirty(d);
                 }
-                bericht.Append("  " + p.waffe + ": " + k.knall.Length + " Knall, " + k.koerper.Length + " Koerper, "
-                               + k.hall.Length + " Hall" + (d != null ? " -> " + d.name : " (Waffendaten fehlen)") + "\n");
+                bericht.Append("  " + p.waffe + ": " + k.knall.Length + " Knall, " + k.hall.Length + " Hall, "
+                               + k.mechanik.Length + " Mechanik, laut " + k.lautstaerke + (d != null ? " -> " + d.name : " (Waffendaten fehlen)") + "\n");
             }
             AssetDatabase.SaveAssets();
             return "Waffen-Klaenge gebaut (Mixer " + (mixer != null ? "ok" : "FEHLT") + "):\n" + bericht;

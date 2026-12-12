@@ -16,25 +16,20 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 4f2fd6c565804f94b9e52b002eced3a9, type: 3}
   - {fileID: 8300000, guid: 05121602ac7435f48b1319cce3d6f602, type: 3}
   - {fileID: 8300000, guid: 77a6b396b4f596b4d97530405b3fa6de, type: 3}
-  - {fileID: 8300000, guid: 68539386d5ee1ad4f9c955af3e47a32b, type: 3}
-  koerper:
-  - {fileID: 8300000, guid: 187937d6ca1066a42837f8237c9ac1c9, type: 3}
-  - {fileID: 8300000, guid: da20ac6c3a17f8c4a9afb7243a64979e, type: 3}
-  - {fileID: 8300000, guid: 12a392a84743f474e8575fe7f054a2f2, type: 3}
+  koerper: []
   hall:
   - {fileID: 8300000, guid: 238f931b5d1a60045a498f5b419b02ea, type: 3}
   - {fileID: 8300000, guid: 503b41012961ea24491b24b887918626, type: 3}
   - {fileID: 8300000, guid: 0739b41dd4358ed43aa2937d5b19c576, type: 3}
-  - {fileID: 8300000, guid: 38e1c80dd54aca14f83b678799f875bc, type: 3}
-  huelse: []
-  lautstaerke: 1
-  koerperLaut: 0.45
-  hallLaut: 0.75
-  huelseLaut: 0.25
+  mechanik: []
+  lautstaerke: 0.7
+  koerperLaut: 0
+  hallLaut: 0.7
+  mechanikLaut: 0.5
   tonhoehe: 1
-  streuung: 0.05
-  hallAb: 0.28
-  hallAbstand: 0.16
-  huelseAb: 0.35
+  streuung: 0.03
+  hallAb: 0.07
+  hallAbstand: 0.17
+  mechanikAb: 0.3
   knallWeite: 140
   hallWeite: 320

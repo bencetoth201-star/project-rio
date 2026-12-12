@@ -296,7 +296,7 @@ namespace Rio.Inventar
             if (bag == null || _bag != null || bag.Getragen) return;
             _bag = bag;
             var anim = FigurAnimator();
-            bag.Tragen(Ruecken(), Knochen(anim, HumanBodyBones.LeftHand), Knochen(anim, HumanBodyBones.LeftMiddleProximal),
+            bag.Tragen(Ruecken(), Knochen(anim, HumanBodyBones.LeftHand), Knochen(anim, HumanBodyBones.LeftLowerArm),
                        RioKampfStatus.Spieler?.Wurzel, true);
             GrenzeSetzen();
             Melden("Duffelbag aufgenommen");

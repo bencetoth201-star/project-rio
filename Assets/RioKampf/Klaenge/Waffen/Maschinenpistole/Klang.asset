@@ -16,29 +16,20 @@ MonoBehaviour:
   - {fileID: 8300000, guid: c22614b815b9ebb47bf9831b685cc100, type: 3}
   - {fileID: 8300000, guid: 86c907ae36585da4d98034fb5637032e, type: 3}
   - {fileID: 8300000, guid: 3441a990519b1554990d116c5eca91f2, type: 3}
-  - {fileID: 8300000, guid: ebe2a00c7eab20b47922ef4df3d82c2a, type: 3}
-  - {fileID: 8300000, guid: 23ceb796cffe1554c85a5ec9cfb4edc9, type: 3}
-  - {fileID: 8300000, guid: d9b0f7abcdf43e84d90c268bb544c024, type: 3}
-  koerper:
-  - {fileID: 8300000, guid: 384603ce0b0d5e24e9597a2ead845f77, type: 3}
-  - {fileID: 8300000, guid: fea541d2fc2dbed4aa8bce189b540ed8, type: 3}
-  - {fileID: 8300000, guid: a214d38aace61e549b83ec29c0b0b25c, type: 3}
+  koerper: []
   hall:
   - {fileID: 8300000, guid: ccc58157181000e4cb4f615832541a44, type: 3}
   - {fileID: 8300000, guid: a1667400a6b4d1b4c980a1648bf7a972, type: 3}
   - {fileID: 8300000, guid: 7a280fc248c5962498dc4b0a0742e5c1, type: 3}
-  - {fileID: 8300000, guid: 2e648a6094a36524c9ce49bb7e88b9da, type: 3}
-  - {fileID: 8300000, guid: 6bc31fb27786bd34883f5fc73b66ca59, type: 3}
-  - {fileID: 8300000, guid: 389c65990c8715b41839291e5e0d38d3, type: 3}
-  huelse: []
-  lautstaerke: 1
-  koerperLaut: 0.35
+  mechanik: []
+  lautstaerke: 0.55
+  koerperLaut: 0
   hallLaut: 0.55
-  huelseLaut: 0.25
+  mechanikLaut: 0.5
   tonhoehe: 1
-  streuung: 0.05
-  hallAb: 0.28
-  hallAbstand: 0.14
-  huelseAb: 0.35
+  streuung: 0.03
+  hallAb: 0.07
+  hallAbstand: 0.15
+  mechanikAb: 0.3
   knallWeite: 140
   hallWeite: 320

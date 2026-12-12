@@ -4,8 +4,8 @@ namespace Rio.Kampf
 {
     /// <summary>
     /// Ausgeworfene Huelsen: fliegen aus dem Auswurf zur Seite, springen
-    /// zwei-, dreimal auf dem Boden, klimpern dabei und bleiben ein paar
-    /// Sekunden liegen.
+    /// zwei-, dreimal auf dem Boden und bleiben ein paar Sekunden liegen.
+    /// Lautlos: das Klimpern beim Aufprall ist entfernt.
     ///
     /// Keine Physik: die Bahn ist einfach gerechnet, der Boden einmal beim
     /// Auswurf mit einem Strahl gesucht. Ein fester Vorrat von Huelsen
@@ -32,7 +32,6 @@ namespace Rio.Kampf
         readonly Huelse[] _h = new Huelse[Vorrat];
         int _naechste;
         Material _messing, _rot;
-        float _klangAb;
         static readonly RaycastHit[] _treffer = new RaycastHit[8];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -151,7 +150,6 @@ namespace Rio.Kampf
                 if (h.lage.y <= h.boden + rand)
                 {
                     h.lage.y = h.boden + rand;
-                    if (h.spruenge == 0 || h.tempo.y < -0.6f) Klimpern(h.lage, h.spruenge);
                     h.spruenge++;
                     h.tempo.y = -h.tempo.y * 0.32f;
                     h.tempo.x *= 0.45f;
@@ -167,16 +165,6 @@ namespace Rio.Kampf
                 }
                 h.t.SetPositionAndRotation(h.lage, Quaternion.AngleAxis(h.dreh * dt, h.achse) * h.t.rotation);
             }
-        }
-
-        void Klimpern(Vector3 wo, int sprung)
-        {
-            // Hoechstens alle 40 ms ein Klimpern, sonst rauscht es beim MG
-            if (Time.time < _klangAb) return;
-            _klangAb = Time.time + 0.04f;
-            var m = RioKampfMittel.Da;
-            if (m == null || m.huelse == null) return;
-            RioKlang.Spielen(m.huelse, wo, sprung == 0 ? 0.22f : 0.12f, Random.Range(0.85f, 1.2f));
         }
     }
 }
