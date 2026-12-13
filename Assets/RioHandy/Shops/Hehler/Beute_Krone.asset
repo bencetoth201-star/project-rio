@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da8ad306f007b4f4a810c3654d3c6254, type: 3}
+  m_Name: Beute_Krone
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioHehlerWare
+  id: hehler_beute_krone
+  anzeigeName: Krone
+  preis: 2400000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.7882353, g: 0.65882355, b: 0.43137255, a: 1}
+  kategorie: 0
+  rangNoetig: 0
+  beschreibung: Heist-Beute. Landet von selbst hier, wenn du sie mitnimmst.
+  quelle: 1
+  gut: 1
+  beuteArt: Krone
+  startBestand: 0
+  form: 4

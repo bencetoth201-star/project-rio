@@ -45,12 +45,20 @@ namespace Rio.Player
         /// </summary>
         public static bool NurGehen;
 
+        /// <summary>
+        /// Gar keine Bewegung: WASD, Stick, Sprung und Ducken sind aus, die
+        /// Figur bleibt stehen. Setzt eine Vollbild-App des Handys (Shops,
+        /// Dezember), solange sie offen ist. Wer es setzt, nimmt es auch zurueck.
+        /// </summary>
+        public static bool AllesGesperrt;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ZielTempoZuruecksetzen()
         {
             ZielTempoFaktor = 1f;
             WaffenTempoFaktor = 1f;
             NurGehen = false;
+            AllesGesperrt = false;
         }
 
         [Header("Tempo")]
@@ -545,6 +553,7 @@ namespace Rio.Player
         static Vector2 ReadMoveInput()
         {
             Vector2 result = Vector2.zero;
+            if (AllesGesperrt) return result;
 
             Keyboard kb = Keyboard.current;
             if (kb != null)
@@ -619,6 +628,7 @@ namespace Rio.Player
 
         static bool CrouchPressed()
         {
+            if (AllesGesperrt) return false;
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.cKey.wasPressedThisFrame) return true;
 
@@ -628,6 +638,7 @@ namespace Rio.Player
 
         static bool JumpPressed()
         {
+            if (AllesGesperrt) return false;
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.spaceKey.wasPressedThisFrame) return true;
 

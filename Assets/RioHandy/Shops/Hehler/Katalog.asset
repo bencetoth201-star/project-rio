@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d5209f1e0ba2a64484695242eabfe45, type: 3}
+  m_Name: Katalog
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioHehlerKatalog
+  titel: Hehler
+  unterzeile: "Ware loswerden \xB7 Preise je Viertel und Uhrzeit"
+  akzent: {r: 0.8784314, g: 0.72156864, b: 0.29803923, a: 1}
+  kategorien:
+  - Beute
+  - Drogen
+  - Wertsachen
+  meineReiter: 
+  verkaufAnteil: 1
+  artikel:
+  - {fileID: 11400000, guid: 3f2ca9c9b94407f468f4e84489f63cda, type: 2}
+  - {fileID: 11400000, guid: f9563df088c366a4eab23915f1365ee1, type: 2}
+  - {fileID: 11400000, guid: d02fbfec24bf9d142ba0b2b2f323be9c, type: 2}
+  - {fileID: 11400000, guid: 88f33563c0605cf4ab4fe02dc346847a, type: 2}
+  - {fileID: 11400000, guid: 572c8d0a1cc83394abf89bd17c0f3f80, type: 2}
+  - {fileID: 11400000, guid: a50d40d012297d04dbd3068f1ae4077f, type: 2}
+  - {fileID: 11400000, guid: 8b5cdac5197235c4eb1d5f1106bdae3b, type: 2}
+  - {fileID: 11400000, guid: d568e2639a494fd4dbf21a1023c8e39f, type: 2}
+  - {fileID: 11400000, guid: 50719dbc203c5e84f8a8050c874463b8, type: 2}
+  - {fileID: 11400000, guid: c9d7c240d7b83f5439f4f10740cfb891, type: 2}
+  - {fileID: 11400000, guid: 503c3dbacfd2d9742a213f293acf8b60, type: 2}
+  - {fileID: 11400000, guid: ddc6a008b0dc2aa4388930e9a7f619c2, type: 2}
+  - {fileID: 11400000, guid: 4923dc1c814887f459f93f69c0d8f03e, type: 2}
+  - {fileID: 11400000, guid: 0ea023789cd0b8d48aa79fcc3ccea35e, type: 2}
+  - {fileID: 11400000, guid: a405eb2db0cd41e48b1c7ac65960d918, type: 2}
+  - {fileID: 11400000, guid: dae6f65c12081e245897b49b6f46e405, type: 2}
+  - {fileID: 11400000, guid: 2e80bd84ec7b1544e92df25ba799a982, type: 2}
+  - {fileID: 11400000, guid: b2b57616d23db8a4b939eb02b140b4a3, type: 2}
+  - {fileID: 11400000, guid: 7bacf7a36452fc143903eb36bde8b3d6, type: 2}
+  - {fileID: 11400000, guid: f51d832d67a1c1d41be07c7ed6a3fb8a, type: 2}
+  - {fileID: 11400000, guid: 5f337d104d0f8a841b70ad500fbb3b30, type: 2}
+  - {fileID: 11400000, guid: e0982920768c82340ac01d7ace7d25bf, type: 2}
+  - {fileID: 11400000, guid: f8ccb962b2d537f4796608eb72ba1329, type: 2}
+  - {fileID: 11400000, guid: bcd8b34d84558574783b8d3de110faf4, type: 2}
+  - {fileID: 11400000, guid: f63faa85e34d1a7429160053d3d53e25, type: 2}
+  faktoren:
+  - viertel:
+    - 1
+    - 0.95
+    - 0.9
+    - 1.25
+    - 1.1
+    - 0.8
+    tag: 0.85
+    abend: 1
+    nacht: 1.2
+    regen: 1.05
+  - viertel:
+    - 1.1
+    - 1.3
+    - 1
+    - 1.4
+    - 0.9
+    - 0.75
+    tag: 0.8
+    abend: 1.1
+    nacht: 1.3
+    regen: 0.9
+  - viertel:
+    - 1.15
+    - 1.05
+    - 1
+    - 0.85
+    - 0.95
+    - 1.1
+    tag: 1
+    abend: 1.05
+    nacht: 0.9
+    regen: 1
+  viertelStreuung: 0.08
+  ohneViertel: 0.9
+  uebergabeBonus: 0.2
+  uebergabeAb: 1500
+  treffpunkte:
+  - {x: -1384.7975, y: 9.114938, z: 605.4386}
+  - {x: -1788.89, y: 3.3513129, z: -298.87262}
+  - {x: -707.9451, y: 3.655495, z: -1013.9097}
+  - {x: -2325.0142, y: 4.670821, z: 168.30006}
+  - {x: -999.7144, y: 10.450004, z: -296.9561}
+  - {x: 1346.3082, y: 8.432633, z: 1291.2083}

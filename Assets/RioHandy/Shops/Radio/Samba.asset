@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0e25163def6a6d4498d1e6a86557b76, type: 3}
+  m_Name: Samba
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioRadioSender
+  anzeigeName: Samba Rio
+  frequenz: 94,5 FM
+  genre: Samba & Pagode
+  beschreibung: Roda de samba aus Lapa und Madureira.
+  farbe: {r: 0.8784314, g: 0.72156864, b: 0.29803923, a: 1}
+  titel:
+  - {fileID: 8300000, guid: 9d4d7e72c3bc8ce44b6545dd91694bb2, type: 3}
+  - {fileID: 8300000, guid: fdbe7afc0841fbe449991f934aa5c69f, type: 3}
+  titelNamen:
+  - Roda de Botafogo
+  - Pandeiro na Lapa
+  istPlatzhalter: 1

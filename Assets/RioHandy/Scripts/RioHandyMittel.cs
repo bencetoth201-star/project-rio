@@ -32,6 +32,8 @@ namespace Rio.Handy
             [Tooltip("Farbe des Zeichens darauf.")]
             public Color zeichen = new Color(0.96f, 0.92f, 0.84f);
             public RioHandyApp prefab;
+            [Tooltip("Statt im Handy im Vollbild (Shops): Prefab mit einer RioVollbildApp. Gesetzt, zaehlt prefab nicht.")]
+            public RioVollbildApp vollbild;
         }
 
         [Header("Formen")]

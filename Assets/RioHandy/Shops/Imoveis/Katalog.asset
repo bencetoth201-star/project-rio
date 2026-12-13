@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcd0e60fdbf72e04ca5623d870e5185c, type: 3}
+  m_Name: Katalog
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioShopKatalog
+  titel: "Im\xF3veis"
+  unterzeile: "H\xE4user kaufen und verkaufen \xB7 Verkauf zu 70 %"
+  akzent: {r: 0.42745098, g: 0.7019608, b: 0.37254903, a: 1}
+  kategorien:
+  - Apartamentos
+  - Casas
+  - Luxo
+  meineReiter: "Meine H\xE4user"
+  verkaufAnteil: 0.7
+  artikel:
+  - {fileID: 11400000, guid: d35efd7ce967e074691ec48cbb9f152d, type: 2}
+  - {fileID: 11400000, guid: 27a13f7322dd55645aaf8da2d8d914b2, type: 2}
+  - {fileID: 11400000, guid: 00c2d47ce104f054192cecdbc5811c64, type: 2}
+  - {fileID: 11400000, guid: 6b38b5b9c82cb5c41836d0d8f895257d, type: 2}
+  - {fileID: 11400000, guid: 0e4543fb0b06a1d44b8014c7a36356e0, type: 2}
+  - {fileID: 11400000, guid: 49a683f5876c9e8408704e5bb3554086, type: 2}
+  - {fileID: 11400000, guid: 85aa52e43fcc8db43a76918eef3af7e4, type: 2}
+  - {fileID: 11400000, guid: 8b3ff8436e0b3e7468e81b9ac8fdc0f6, type: 2}

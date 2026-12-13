@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0e25163def6a6d4498d1e6a86557b76, type: 3}
+  m_Name: Talk
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioRadioSender
+  anzeigeName: Fala Rio
+  frequenz: 88,3 FM
+  genre: Talk & News
+  beschreibung: "Nachrichten, Verkehr und Ger\xFCchte aus der Stadt."
+  farbe: {r: 0.43529412, g: 0.65882355, b: 0.78431374, a: 1}
+  titel:
+  - {fileID: 8300000, guid: ca2fd96bae2f24740996e05950ab0b5d, type: 3}
+  - {fileID: 8300000, guid: 67dd61f25ee3f8a458808702ded78c95, type: 3}
+  titelNamen:
+  - Bom dia, Rio
+  - "Tr\xE2nsito e tempo"
+  istPlatzhalter: 1

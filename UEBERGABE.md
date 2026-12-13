@@ -1161,8 +1161,9 @@ Stand 08.12.2026 (Galerie, Handy-Einstellungen, neuer Rahmen; siehe
 „Zielen, Nahkampf, HUD und Handy-Feinschliff“), MVP vom 07.12. Ein
 Ingame-Smartphone mit eigenem Look
 (Dunkelgrün, Grün, Holzbraun, Sand, Glas-Unschärfe), fünf Apps und
-einem Ereignis-System für Nachrichten und Anrufe. Die Karte ist vorerst
-weggelassen (siehe Apps). Es baut auf Waffenrad,
+einem Ereignis-System für Nachrichten und Anrufe. Die Karte ist seit
+12.12. wieder da (siehe Apps), dazu vier Vollbild-Apps (eigener Abschnitt
+„Handy: Vollbild-Apps“). Es baut auf Waffenrad,
 Kampf und Figur auf und ersetzt nichts davon. Im Editor im Play Mode
 getestet, mit simulierter Tastatur, simuliertem Pad und simuliertem
 Finger. Für Android kompiliert und als APK gebaut, **auf einem echten
@@ -1210,16 +1211,13 @@ Untertitel (Sprecher und Zeile). Eingehend klingelt und vibriert er
 25 s, dann „Verpasst“. Selbst angerufen geht der Kontakt nach 3 s ran
 (ohne Dialog: „Keine Antwort“).
 
-**Karte weggelassen:** Die Karten-App zeigte nur eine Ansicht
-von oben und ist bis auf Weiteres nicht auf dem Homescreen. Der Code
-bleibt (`Scripts/Apps/RioAppKarte.cs`, `RioWeltkarte`, `RioWegpunkt`),
-nur der Eintrag fehlt: `RioHandyVorlagen.Weggelassen` nennt sie, „Alles
-einrichten“ nimmt sie dann aus `RioHandyMittel` und löscht
-`Prefabs/App_Karte.prefab`. Zurückholen: „Karte“ aus `Weggelassen`
-streichen, die Zeile aus dem Kommentar darüber wieder in
-`RioHandyVorlagen.Apps` setzen und „Alles einrichten“ laufen lassen.
-`RioWegpunkt.Setzen` geht auch ohne die App, das HUD zeigt Richtung und
-Entfernung.
+**Karte wieder da (12.12.):** Die Karten-App war vom 07. bis 12.12.
+weggelassen. Seit den Vollbild-Apps (siehe „Handy: Vollbild-Apps“) ist sie
+wieder auf dem Homescreen, weil gekaufte Häuser und Treffpunkte dort als
+Marker stehen. Wieder weglassen: „Karte“ in `RioHandyVorlagen.Weggelassen`
+eintragen, die Zeile in `RioHandyVorlagen.Apps` auskommentieren und „Alles
+einrichten“ laufen lassen; die Marker gehen dann nur noch über den
+Wegpunkt (`RioWegpunkt`, das HUD zeigt Richtung und Entfernung).
 
 ### Für Missionen
 
@@ -1374,6 +1372,248 @@ Alles additiv, nichts umgebaut:
 * Mixamo „Texting“, falls gewünscht (siehe Annahme 1).
 * Karten-App: zurückholen, wenn es eine bessere Karte als die Ansicht von
   oben gibt (siehe Apps).
+
+## Handy: Vollbild-Apps (Bence)
+
+Stand 12.12.2026, MVP. Vier neue Apps im Handy, die im **Vollbild**
+aufgehen wie eine Seite im Browser: **Clothing** (Kleidung), **Imóveis**
+(Häuser), **Escort** (Begleitservice) und **Armas** (Waffen). Alle vier
+sind dieselbe Vorlage (Shop) mit anderen Daten; nichts davon ersetzt etwas.
+Im Editor im Play Mode getestet (Maus, Tastatur, quer 2960×1440 und hoch
+1440×2960). Als APK gebaut: `Builds/PROJECT_RIO_Shops.apk`
+(Development-Build, 0 Fehler, 129 MB, alle 48 Shop-Assets, 4 App-Prefabs
+und 5 neuen Symbole drin; die 11 Warnungen gab es schon vorher). **Auf
+dem Gerät noch nicht** (kein Gerät per adb).
+
+### Ausprobieren
+
+1. Play, Handy auf (P), auf dem Homescreen eine der vier Apps antippen.
+   Das Handy blendet aus, die App blendet in 0,2 s ein.
+2. Geld: Developer-Feld (**F1**), **GELD +500**, oder im Code
+   `RioGeld.Buchen(50000, "Test")`. Startgeld 2.500 reicht für Kleidung,
+   Escort und kleine Waffen, für Häuser nicht (ab 15.000).
+3. Oben die Leiste: Zurück, App-Name, Kontostand (blinkt grün/rot bei
+   jeder Buchung), X. Darunter die Reiter, dann das Raster. Karte antippen
+   öffnet die Detailseite mit bis zu drei Knöpfen; Kaufen fragt nach.
+
+### Bedienung
+
+| | Zurück | Schließen | Reiter | Bestätigen |
+|---|---|---|---|---|
+| Touch | Pfeil oben links, Android-Zurück | X oben rechts | antippen | antippen |
+| Pad | B | — | LB / RB | A |
+| Tastatur | Escape, Rücktaste | — | Q / E | Enter |
+
+Zurück geht Schritt für Schritt: erst die Rückfrage, dann die Detailseite,
+dann die App (zurück zum Handy). X macht App **und** Handy zu. Listen
+lassen sich ziehen (Touch, Maus), mit dem Mausrad und dem rechten Stick
+schieben; Pfeile und Steuerkreuz wandern mit einem Fokus-Rahmen.
+
+Solange eine App offen ist, steht die Figur: `BlockCharacterController.
+AllesGesperrt` (kein Gehen, Springen, Ducken), dazu die Sperren des
+offenen Handys (Kampf, Blick). Das Spiel läuft weiter (kein
+`timeScale`, das nutzen Hitstop, Zeitlupe und Rad). Die Knöpfe des
+Kampf-HUD (OPTIONEN, DEV) sind unter der App aus, damit kein Tipp
+durchgeht.
+
+### Die vier Apps
+
+| App | Reiter | Kaufen bewirkt | Sonst |
+|---|---|---|---|
+| Clothing | Oberteile, Hosen, Schuhe, Accessoires, Kleiderschrank | Stück in den Kleiderschrank (gespeichert) | ANZIEHEN / AUSZIEHEN (ein Stück je Platz), ANPROBIEREN zeigt eine Platzhalter-Figur in der Farbe des Stücks. **Die 3D-Figur ändert sich nicht** (Charakterblatt). |
+| Imóveis | Apartamentos, Casas, Luxo, Meine Häuser | Haus gehört dir, Marker auf der Karte, bei „Speicher“ ein Brick-Lager (`RioLager`) am Haus | ROUTE setzt den Wegpunkt, VERKAUFEN zu 70 % mit Rückfrage (Marker und Lager weg). |
+| Escort | — | Treffpunkt als Marker und Wegpunkt; nur eine Buchung zugleich | STORNIEREN gibt die Hälfte zurück. Am Treffpunkt (6 m, Handy zu) blendet das Bild schwarz, „Ein ruhiger Abend mit … in …“, die Uhr springt 2 h weiter, Leben und Ausdauer voll, Buchung und Marker weg. Keine Inhalte, keine Animation. |
+| Armas | Pistolen, SMGs, Gewehre, Munition, Westen | Waffe direkt ins Waffenrad (schon da: nur Munition dazu), Munition für alle Waffen der Klasse im Rad, Weste füllt Rüstung | Bessere Waffen erst ab Rang (`RioRang`, Olheiro bis Dono): Karte mit Schloss, Knopf „AB RANG …“. |
+
+Gemessen im Play Mode (12.12.): Kauf zieht genau den Preis ab, Verkauf
+bringt 70 %, Storno 50 %; Haus-Marker und Lager nach Neustart von Play
+wieder da; Treffen: Leben 35 → 100, Ausdauer 0,2 → 1, Uhr +120 min;
+Munition +36 auf beide Pistolen; Weste 50 → 100; mit offener App 0 m
+gelaufen (ohne App 9,7 m in 1,5 s mit W).
+
+### Neue Artikel ohne Code
+
+**Create → Rio → Shop → Kleidung / Immobilie / Escort-Profil /
+Waffen-Artikel**, Felder ausfüllen (Name, Preis, Bild, Farbe, Kategorie =
+Reiter, Rang nötig, Beschreibung, dazu je Art Viertel/Ort/Vorteile,
+Treffpunkt/Minuten, Waffe/Menge/Klasse/Rüstung) und im **Katalog** der
+App unter `artikel` eintragen (`Assets/RioHandy/Shops/<App>/Katalog.asset`).
+Ohne Bild zeichnet die App einen Platzhalter (Form je Art, Farbe des
+Artikels, Schild PLATZHALTER); mit Bild das Häkchen „bild ist Platzhalter“
+setzen, solange es kein echtes ist. Orte (Häuser, Treffpunkte) sind
+Weltkoordinaten; das Werkzeug hat sie aus den Viertel-Mitten
+(`RioDistricts`) und einem Strahl nach unten gesetzt — bitte mit Felix
+gegen die echte Map prüfen.
+
+**Tools → Rio → Handy → Shop-Apps einrichten** legt fehlende Kataloge,
+Artikel und App-Prefabs an und trägt die Apps vor „Einstellungen“ in
+`RioHandyMittel` ein (ruft vorher „Alles einrichten“ auf). „Shop-Apps neu
+(überschreibt)“ setzt die Beispieldaten zurück. Nur außerhalb von Play.
+
+### Aufbau
+
+| Datei (`Assets/RioHandy/`) | Rolle |
+|---|---|
+| `Scripts/Vollbild/RioVollbild.cs` | Der Rahmen: eigene Leinwand (Sortierung 170, über dem Handy 160, unter Rad 200), Canvas Scaler 1080×1920 hoch bzw. 1920×1080 quer, Safe Area, Leiste, Ein-/Ausblenden 0,2 s, Rückfrage, Meldung, Eingabe (Touch, Maus, Pad, Tastatur, Fokus). `RioVollbild.IstOffen`, `FaengtEingabe`. |
+| `Scripts/Vollbild/RioVollbildApp.cs` | Basisklasse jeder Vollbild-App (`Einrichten`, `Zeigen`, `Verbergen`, `Zurueck`, `Reiter`, `Hintergrund`). |
+| `Scripts/Vollbild/RioShopApp.cs` | Die Shop-Vorlage: Reiter, Raster (2–6 Spalten je nach Breite), Detailseite (quer zweispaltig, hoch untereinander), Kaufen mit Rückfrage, Rangsperre. Die Apps überschreiben nur Haken (`Liefern`, `Aktionen`, `DetailText`, `KannKaufen` …). |
+| `Scripts/Vollbild/RioApp{Kleidung,Imoveis,Escort,Armas}.cs` | Die vier Apps. |
+| `Scripts/Vollbild/RioShopArtikel.cs` + `RioKleidungArtikel`, `RioImmobilie`, `RioEscortProfil`, `RioWaffenArtikel`, `RioShopKatalog` | Die Daten (ScriptableObjects). |
+| `Scripts/Vollbild/RioKaeufe.cs` | Speichern in PlayerPrefs (`Rio.Kaeufe.*`): Besitz, Kleiderschrank, Escort-Buchung. |
+| `Scripts/Vollbild/RioKartenMarker.cs` | Marker für die Karten-App (Haus grün, Treffpunkt rot, Lieferung braun); antippen setzt den Wegpunkt genau darauf. |
+| `Scripts/Vollbild/RioShopWelt.cs` | In der Welt: das Treffen (Abblende) und die Lager an den Häusern. |
+| `Scripts/Vollbild/RioShopBilder.cs` | Gerechnete Platzhalterbilder (Karten 320×240, Detailseite doppelt, Mipmaps). |
+| `Scripts/RioHandy.Vollbild.cs` | Anbindung ans Handy (Rahmen ausblenden, App öffnen, Marker beim Start). |
+| `Shops/<App>/` | Kataloge und Artikel (48 Assets). |
+| `Prefabs/Vollbild/App_*.prefab` | Je App ein Prefab (nur Komponente + Katalog, die Oberfläche baut der Code). |
+| `Editor/RioShopWerkzeug.cs` | Das Werkzeug mit den Beispieldaten. |
+
+Schriften: Barlow (TMP, dynamisch), nichts unter 18 Einheiten, Fließtext
+30, Titel 48–58. Umlaute und „·“ sind im Font; „✓“ nicht (deshalb „+“).
+
+### Annahmen, bitte bestätigen
+
+1. **Lieferung direkt ins Inventar** (Armas), kein Abholpunkt.
+2. **Kleidung nur im Kleiderschrank**, die Figur bleibt wie im
+   Charakterblatt. Wenn Kleidung sichtbar werden soll, braucht es Modelle.
+3. **Rang wird nicht gespeichert** (`RioRang.Stufe` startet bei Soldado);
+   Waffenrad, Munition und Rüstung auch nicht — nur Geld, Käufe,
+   Kleiderschrank und Buchung.
+4. **Preise** (Kleidung 60–1.800, Häuser 15.000–780.000, Escort 700–2.500,
+   Waffen 1.500–35.000, Munition und Westen 150–2.000) sind Vorschläge.
+5. **Karten-App wieder auf dem Homescreen** (für die Marker).
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `BlockCharacterController` | Neu `AllesGesperrt` (kein Gehen, Springen, Ducken), drei Zeilen. `BewegungGesperrt` ging nicht: `RioFigurHaltung` schreibt es jedes Bild. **Felix Bescheid geben.** |
+| `RioFigurSprint` | Neu `AusdauerVoll()`. |
+| `RioKampfHUD` | Eine Zeile: Knöpfe aus, solange eine Vollbild-App offen ist. |
+| `RioHandy`, `RioHandy.Eingabe`, `RioHandyHeim`, `RioHandyMittel`, `RioHandyErzeugen`, `RioHandyVorlagen`, `RioHandyWerkzeug` | Vollbild-Apps im Raster (4 je Reihe ab 7 Apps), Öffnen, Eingabe abgeben, Symbole, Karte zurück. |
+| `RioAppKarte` | Marker zeichnen und antippen. |
+
+### Offen
+
+* **Test auf dem Gerät** mit `Builds/PROJECT_RIO_Shops.apk`: Handy-Knopf,
+  eine App antippen, Kaufen (Geld über **DEV → GELD +500**), Android-Zurück
+  (eine Ebene je Druck), X, Hoch- und Querformat, Safe Area mit Notch.
+* **Echte Bilder** für alle 44 Artikel (jetzt Platzhalter mit Schild).
+* Orte der Häuser und Treffpunkte mit der echten Map abgleichen (Felix).
+* Marker nur in der Karten-App, nicht auf der Minimap.
+* Inhalt der Haus-Lager wird nicht gespeichert (wie alle `RioLager`).
+* Rang, Waffen und Rüstung speichern, sobald es ein Speichersystem gibt.
+
+## Handy-Erweiterung: Hehler, Radio, Wetter, Wetten, Aktien, Fähigkeiten (Bence)
+
+Stand 13.12.2026, MVP. Fünf neue Vollbild-Apps mit derselben Leiste wie
+die Shops (Zurück, Name, Kontostand, X, 0,2 s Blende, Safe Area,
+Android-Zurück schließt) und **Fähigkeiten** bei vier Kontakten. Daten als
+ScriptableObjects, Spielstand in PlayerPrefs. Im Editor im Play Mode
+getestet (quer 2960×1440): alle Apps, Kauf und Verkauf, Übergabe am
+Treffpunkt, Wette bis zur Auszahlung, Radio im Mixer, Regen, alle vier
+Fähigkeiten. **Kein neues Paket**: uGUI + TextMeshPro, Input System und
+Audio Mixer waren schon da. Auf dem Gerät noch nicht.
+
+### Einrichten
+
+`Tools → Rio → Handy → Handy-Erweiterung einrichten` (ist schon gelaufen).
+Mehrfach ausführbar, geänderte Werte bleiben; `… neu (überschreibt)` setzt
+alles auf die Tabellen im Code zurück und rechnet die Radio-Töne neu.
+Danach zeigen 9 `.png.meta` unter `RioHandy/Bilder` Änderungen (Import
+200→100 px/Einheit) - **mit `git checkout` zurücksetzen**, wie beim
+Shop-Werkzeug.
+
+### Ausprobieren
+
+1. Play, Handy (P). Der Homescreen hat jetzt 16 Apps in 4 Reihen.
+2. **Hehler**: Reiter Beute / Drogen / Wertsachen. Unter Wertsachen liegt
+   Startware (Goldkette, Smartphone …), Drogen kommen aus dem Inventar,
+   Heist-Beute landet beim Stehlen von selbst hier. Karte → VERKAUFEN 1,
+   ALLE n oder TREFFPUNKT (+20 %, ab R$ 1.500): Marker und Wegpunkt auf der
+   Karte, hingehen (6 m), Geld kommt.
+3. **Aktien** (Bolsa Rio): Reiter Aktien / Krypto / Depot, Kurse alle 5
+   Spielminuten. Detailseite: großer Chart, Hoch/Tief, Depot mit
+   Einstand und Gewinn/Verlust, Meldungen, Kaufen 1/10, Alle verkaufen.
+4. **Wetten**: Einsatz oben wählen (über dem Rang-Höchsteinsatz grau),
+   Quote 1/X/2 antippen. Ergebnis nach 45 Spielminuten (= 45 s), Gewinn
+   aufs Konto. Reiter MEINE WETTEN mit Bilanz.
+5. **Radio**: Sender antippen, Play/Pause, Q/E oder ‹ › wechseln, − / +
+   Lautstärke. Läuft weiter, wenn die App zu ist.
+6. **Wetter**: Uhrzeit, Wetter jetzt mit Temperatur, heute in vier
+   Blöcken, die nächsten drei Tage. In der Welt: Sonne wandert, Nacht wird
+   dunkel, Regen mit Tropfen und Rauschen.
+7. **Fähigkeiten**: Kontakte → Dente / Tio Beto / Dra. Helena / Dr. Saulo
+   → Knopf unter SCHREIBEN (Preis, danach Wartezeit, gesperrt zeigt den Rang).
+   Schneller testen: `RioUhr.Tempo = 30f` (Uhr springt nicht mehr).
+
+### Was wo
+
+| Teil | Daten (Assets) | Code |
+|---|---|---|
+| Hehler | `Shops/Hehler` (Katalog mit Faktoren je Viertel-Art und Tageszeit, Treffpunkte, 25 Waren) | `RioHehler`, `RioAppHehler`, `RioHehlerWare`, `RioHehlerKatalog` |
+| Viertel zur Laufzeit | `Resources/RioViertel` (aus `RioDistricts` gebacken) | `RioViertel` |
+| Aktien | `Shops/Aktien` (8 Werte: IMPR, SOBR, GNBR, PATL, MRTL, RIOC, SMBT, CRNV) | `RioBoerse`, `RioAppBoerse`, `RioBoersenWert`, `RioLinienChart` |
+| Wetten | `Shops/Wetten/Wetten.asset` (8 Teams, Spielplan, Marge, Höchsteinsatz je Rang 500 … 25.000) | `RioWettbuero`, `RioAppWetten`, `RioWettDaten` |
+| Radio | `Shops/Radio` (4 Sender), `Klaenge/Radio` (8 WAV), Mixer-Gruppe **Radio** in `RioKampf/Resources/RioMixer` | `RioRadio`, `RioAppRadio`, `RioRadioSender` |
+| Wetter, Uhr | `Resources/RioWetterDaten`, `Daten/Regen.mat` | `RioWetter`, `RioTageslauf`, `RioUhr`, `RioAppWetter` |
+| Fähigkeiten | `Daten/Faehigkeit_*.asset`, eingetragen in den Kontakten | `RioFaehigkeit`, `RioKontaktDienste`, `RioFahndung` (mit `RioSicherheit`) |
+| Prefabs | `Prefabs/Vollbild/App_Hehler, App_Aktien, App_Wetten, App_Radio, App_Wetter` | Werkzeug: `RioHandyPlusWerkzeug` |
+
+Neue Kontakte: **Dra. Helena** (Ärztin) und **Dr. Saulo** (Anwalt), mit
+Platzhalter-Porträt.
+
+### Schnittstellen für Missionen und andere Systeme
+
+```csharp
+RioUhr.ZeitGeaendert += minute => …;        // TimeChanged, auch StundeGeaendert, TagGeaendert
+RioWetter.WetterGeaendert += (alt, neu) => …; // WeatherChanged; RioWetter.Setzen(RioWetterArt.Regen, 60)
+RioBoerse.Ereignis("IMPR", -12f, "Chef verhaftet");  // Kurssprung; EreignisGemeldet hört zu
+RioHehler.Verkauft += (ware, menge, betrag) => …;
+RioWettbuero.Ausgewertet += wette => …;
+RioKontaktDienste.Genutzt += (kontakt, faehigkeit) => …;
+RioRadio.InsAuto(wagen); RioRadio.Wechseln(+1); RioRadio.AusDemAuto();  // fürs Auto
+```
+
+Automatisch: Casa Império abgeriegelt → IMPR −9 %; Beute aus der Casa
+Império / Yacht Soberana gestohlen → IMPR / SOBR fallen je Teil (höchstens
+25 % je Kursschritt).
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `RioUhr` | Ereignisse ZeitGeaendert/StundeGeaendert/TagGeaendert, `Gesamtminuten`, `Stunde`, `Wochentag`, `Tagesdatum`; `Tempo` ist jetzt eine Eigenschaft (Ändern lässt die Uhr nicht mehr springen). |
+| `RioKontakt` | Feld `faehigkeit`. |
+| `RioAppKontakte` | Knopf „Fähigkeit" im Profil. |
+| `RioHandyVorlagen` | Kontakte Helena und Saulo. |
+| `RioHandyHeim` | Ab 13 Apps 4 Reihen zu 4, Uhr und Hinweis rücken zusammen. |
+| `RioHandyErzeugen` | 11 neue Symbole (App_Hehler … Regen, Mond, Play, Pause). |
+| `RioShopApp` | Haken `StandExtra`, `KartenBild`, `Platzhalter`, `BildZusatz` (für Chart und Icons); Bild aus, wenn es keins gibt. |
+| `RioShopWelt` | `Figur()` ist `internal`. |
+
+### Platzhalter und offen
+
+* **Fahndung, Kameras/Alarm, Fahrzeuge gibt es noch nicht.** `RioFahndung`
+  (Sterne) und `RioSicherheit` (Alarm aus) sind Platzhalter mit
+  Ereignissen; Polizei und Kameras müssen sie abfragen. Der Fluchtwagen
+  ist das Modell `valente_gt.glb`, **nicht fahrbar**, mit Marker; ein
+  Fahrzeugsystem hört auf `FluchtwagenAngefordert` und setzt
+  `FluchtwagenUebernommen = true`. Das Modell hat beim Import leere Bounds
+  (wird sonst weggeschnitten) - beim Spawnen behoben, am Import sollte
+  es Felix/wer es importiert hat sich ansehen.
+* **Radio-Titel** sind gerechnet (12 s je Titel, Talk ist Silben-Gebrabbel),
+  Feld `titel` im Sender gegen echte Musik tauschen, `istPlatzhalter` aus.
+* **Bilder** der Hehler-Beute sind Platzhalter (Drogen und Zigarren zeigen
+  die Inventar-Icons).
+* Treffpunkte des Hehlers aus der Viertel-Mitte, mit der echten Map
+  abgleichen (Felix).
+* Kurse, Wetter-Verlauf vor dem Start und Wetten aus einer alten Sitzung
+  werden gerechnet bzw. beim Laden ausgewertet; die Uhr selbst wird nicht
+  gespeichert (startet 09:00).
+* Tag/Nacht: Die Szenen-Sonne gilt als „Mittag bei Sonne"; ausschalten mit
+  `RioWetterDaten → Tageslauf Licht`.
+* Test auf dem Gerät.
 
 ## Movement: Gehen, Rennen, Sprinten (Bence)
 

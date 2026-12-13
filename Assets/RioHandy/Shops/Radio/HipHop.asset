@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0e25163def6a6d4498d1e6a86557b76, type: 3}
+  m_Name: HipHop
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioRadioSender
+  anzeigeName: Morro FM
+  frequenz: 99,9 FM
+  genre: Hip-Hop
+  beschreibung: Rap aus der Zona Norte.
+  farbe: {r: 0.49803922, g: 0.79607844, b: 0.43137255, a: 1}
+  titel:
+  - {fileID: 8300000, guid: 08e298ccdeb6e734e915446ebfc36a21, type: 3}
+  - {fileID: 8300000, guid: 687518cee8c389b49a5f70cbd6730518, type: 3}
+  titelNamen:
+  - Laje 88
+  - Linha Vermelha
+  istPlatzhalter: 1

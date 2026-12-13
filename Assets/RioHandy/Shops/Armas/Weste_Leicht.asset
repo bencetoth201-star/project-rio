@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff07b4a192237624ca96c8773c5adaf1, type: 3}
+  m_Name: Weste_Leicht
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioWaffenArtikel
+  id: armas_weste_leicht
+  anzeigeName: Leichte Weste
+  preis: 900
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.36078432, g: 0.41960785, b: 0.24313726, a: 1}
+  kategorie: 4
+  rangNoetig: 0
+  beschreibung: "H\xE4lt Pistolenkugeln auf. Meistens."
+  art: 2
+  waffe: {fileID: 0}
+  menge: 30
+  klasse: 1
+  ruestung: 50

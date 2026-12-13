@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcd0e60fdbf72e04ca5623d870e5185c, type: 3}
+  m_Name: Katalog
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioShopKatalog
+  titel: Bolsa Rio
+  unterzeile: "Aktien und Krypto \xB7 Kurse alle 5 Spielminuten"
+  akzent: {r: 0.62352943, g: 0.8784314, b: 0.54901963, a: 1}
+  kategorien:
+  - Aktien
+  - Krypto
+  meineReiter: Depot
+  verkaufAnteil: 1
+  artikel:
+  - {fileID: 11400000, guid: 6e089923aa7a8c34da6806e93c300b5d, type: 2}
+  - {fileID: 11400000, guid: dea0308959c6b324483dbe6871380b2f, type: 2}
+  - {fileID: 11400000, guid: 0b1202c6e81f5a2479d8d7390ab360ce, type: 2}
+  - {fileID: 11400000, guid: ebdfb1ff85e423a4692e8daee8859339, type: 2}
+  - {fileID: 11400000, guid: 4aa72977c6312984cbf626469be2aba5, type: 2}
+  - {fileID: 11400000, guid: ee3883e40116b9a4e85ba769a1c4cc8b, type: 2}
+  - {fileID: 11400000, guid: 3e784f2d4a5fccf4f85ff109e95601b7, type: 2}
+  - {fileID: 11400000, guid: 51401adce62d5f34cb429b5b4e1651b5, type: 2}

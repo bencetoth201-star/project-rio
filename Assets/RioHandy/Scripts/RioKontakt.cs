@@ -39,6 +39,9 @@ namespace Rio.Handy
         [Tooltip("Chatverlauf zu Spielbeginn, aelteste Nachricht zuerst.")]
         public Zeile[] verlauf = Array.Empty<Zeile>();
 
+        [Tooltip("Was der Kontakt fuer den Spieler tun kann (Hacker, Fahrer, Arzt, Anwalt). Leer: nichts.")]
+        public RioFaehigkeit faehigkeit;
+
         [Tooltip("Platzhalter: Bild und Texte aus Code. Aus, sobald echte da sind.")]
         public bool istPlatzhalter = true;
     }

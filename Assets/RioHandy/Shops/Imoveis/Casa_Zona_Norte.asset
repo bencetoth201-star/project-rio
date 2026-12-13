@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4811a9c6680fe034dbf7b0da5e807843, type: 3}
+  m_Name: Casa_Zona_Norte
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioImmobilie
+  id: imoveis_casa_zona_norte
+  anzeigeName: Casa Zona Norte
+  preis: 38000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.7882353, g: 0.54509807, b: 0.35686275, a: 1}
+  kategorie: 1
+  rangNoetig: 0
+  beschreibung: "Kleines Haus mit Hof und Garage. Viel Platz f\xFCr wenig Geld."
+  viertel: Zona Norte
+  safehouse: 1
+  garage: 1
+  speicher: 1
+  ort: {x: -2415.0142, y: 4.67, z: 178.30006}

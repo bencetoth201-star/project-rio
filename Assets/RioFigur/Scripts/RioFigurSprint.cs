@@ -75,6 +75,13 @@ namespace Rio.Figur
         /// <summary>Leer gelaufen und noch nicht wieder bei <see cref="wiederAb"/>: kein Sprint.</summary>
         public bool Erschoepft { get; private set; }
 
+        /// <summary>Ausdauer sofort voll (Erholung, z. B. nach dem Treffen aus dem Handy).</summary>
+        public void AusdauerVoll()
+        {
+            Ausdauer = 1f;
+            Erschoepft = false;
+        }
+
         /// <summary>0 keine, 1 Pistole, 2 Langwaffe.</summary>
         public int WaffenTyp { get; private set; }
 

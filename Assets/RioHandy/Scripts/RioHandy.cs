@@ -158,6 +158,7 @@ namespace Rio.Handy
 
             OberflaecheBauen();
             HudBauen();
+            VollbildAnlegen();
 
             RioHandyEreignisse.NachrichtEingegangen += BeiNachricht;
             RioHandyEreignisse.AnrufEingehend += BeiAnruf;
@@ -342,6 +343,8 @@ namespace Rio.Handy
         void SeiteZeigen(RioHandyApp neu, bool sofort = false)
         {
             if (neu == null || neu == _vorn) return;
+            // Neue Seite im Handy (z. B. ein Anruf): eine Vollbild-App macht ihr Platz
+            if (RioVollbild.IstOffen && _vollbild != null) _vollbild.Schliessen(false);
             sofort |= _auf <= 0f;
             var alt = _vorn;
             if (alt != null)
@@ -403,6 +406,7 @@ namespace Rio.Handy
         RioHandyApp AppHolen(int i)
         {
             if (i < 0 || i >= _apps.Length) return null;
+            if (Mittel.apps[i].vollbild != null) return null;
             if (_apps[i] != null) return _apps[i];
             var e = Mittel.apps[i];
             RioHandyApp app = e.prefab != null ? Instantiate(e.prefab) : RioHandyVorlagen.AppBauen(e.name, Bau);
@@ -472,6 +476,8 @@ namespace Rio.Handy
             }
             _offen = false;
             ZeigerAbbrechen();
+            // Eine Vollbild-App geht mit zu (nach _offen = false: sie ruft dann nicht zurueck)
+            if (_vollbild != null) _vollbild.Schliessen(true);
             if (_vorn != null) _vorn.Verbergen();
             Klang(Mittel.schliessen, 0.8f);
             RioHaptik.Kurz(8);
@@ -515,6 +521,11 @@ namespace Rio.Handy
         public void AppOeffnen(int i)
         {
             if (AnrufLaeuft) return;
+            if (i >= 0 && i < Mittel.apps.Length && Mittel.apps[i].vollbild != null)
+            {
+                VollbildOeffnen(Mittel.apps[i].vollbild);
+                return;
+            }
             var app = AppHolen(i);
             if (app == null) return;
             if (!_offen) Oeffnen();
@@ -678,6 +689,10 @@ namespace Rio.Handy
                 _halter.anchoredPosition = new Vector2(-Abstand.x, Abstand.y) + Vector2.LerpUnclamped(weg, Vector2.zero, e)
                                          + new Vector2(0f, _wisch * 0.7f);
                 _halter.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpUnclamped(-9f, 0f, e));
+
+                // Vollbild-App offen: der Handy-Rahmen blendet aus
+                float rahmen = _vollbild != null ? _vollbild.RahmenAlpha : 1f;
+                if (_halterGruppe != null && !Mathf.Approximately(_halterGruppe.alpha, rahmen)) _halterGruppe.alpha = rahmen;
 
                 SeitenBewegen(dt);
                 Statusleiste();

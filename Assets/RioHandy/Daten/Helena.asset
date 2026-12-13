@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40328d72a5516db45ba2316b8432cbc0, type: 3}
+  m_Name: Helena
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
+  anzeigeName: Dra. Helena
+  beschreibung: "\xC4rztin, Botafogo"
+  nummer: +55 21 9 7781-2290
+  bild: {fileID: 21300000, guid: 24d64d1a14ae0e84e8a87c7e708f38db, type: 3}
+  farbe: {r: 0.12156863, g: 0.22745098, b: 0.16862746, a: 1}
+  anrufDialog: {fileID: 11400000, guid: af6b6e4288e484f42a9f4eeb09534bb1, type: 2}
+  eingehenderDialog: {fileID: 11400000, guid: 9c5d6944abceab44d9c736e93a488226, type: 2}
+  verlauf:
+  - ich: 0
+    text: 'Wenn wieder was ist: ruf an, nicht ins Krankenhaus.'
+  - ich: 1
+    text: Danke, Doutora.
+  - ich: 0
+    text: Und bar, wie immer.
+  faehigkeit: {fileID: 11400000, guid: 56bfcd691ea29cc449b2300387b2081a, type: 2}
+  istPlatzhalter: 1

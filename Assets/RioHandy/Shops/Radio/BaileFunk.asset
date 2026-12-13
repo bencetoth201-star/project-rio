@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0e25163def6a6d4498d1e6a86557b76, type: 3}
+  m_Name: BaileFunk
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioRadioSender
+  anzeigeName: Baile 103
+  frequenz: 103,1 FM
+  genre: Baile Funk
+  beschreibung: "Tamborz\xE3o aus den Morros, rund um die Uhr."
+  farbe: {r: 0.8784314, g: 0.47843137, b: 0.37254903, a: 1}
+  titel:
+  - {fileID: 8300000, guid: 46290f66ff0178244ac8085a7c352a7f, type: 3}
+  - {fileID: 8300000, guid: 1997a7382a78b5c4584e5fc826a34f48, type: 3}
+  titelNamen:
+  - "Tamborz\xE3o da Mar\xE9"
+  - Passinho Noturno
+  istPlatzhalter: 1

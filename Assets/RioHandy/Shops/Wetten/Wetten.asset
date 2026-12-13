@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96bab4695de194f4d9f0257d5c6acc17, type: 3}
+  m_Name: Wetten
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioWettDaten
+  teams:
+  - name: "Atl\xE9tico Tijuca"
+    kurz: ATL
+    staerke: 78
+    farbe: {r: 0.78431374, g: 0.33333334, b: 0.23921569, a: 1}
+  - name: "Gr\xEAmio Mar\xE9"
+    kurz: GRM
+    staerke: 64
+    farbe: {r: 0.23529412, g: 0.47843137, b: 0.27058825, a: 1}
+  - name: Sport Copacabana
+    kurz: SPC
+    staerke: 82
+    farbe: {r: 0.8784314, g: 0.72156864, b: 0.29803923, a: 1}
+  - name: "Uni\xE3o Lapa"
+    kurz: UNL
+    staerke: 70
+    farbe: {r: 0.43529412, g: 0.65882355, b: 0.78431374, a: 1}
+  - name: Esporte Rocinha
+    kurz: ESR
+    staerke: 60
+    farbe: {r: 0.49803922, g: 0.79607844, b: 0.43137255, a: 1}
+  - name: "Real Niter\xF3i"
+    kurz: RNI
+    staerke: 86
+    farbe: {r: 0.95686275, g: 0.91764706, b: 0.8392157, a: 1}
+  - name: "Estrela M\xE9ier"
+    kurz: EMR
+    staerke: 68
+    farbe: {r: 0.7058824, g: 0.32941177, b: 0.22745098, a: 1}
+  - name: Ilha FC
+    kurz: IFC
+    staerke: 57
+    farbe: {r: 0.5411765, g: 0.38431373, b: 0.25882354, a: 1}
+  spieleOffen: 4
+  spielDauer: 45
+  abstand: 20
+  vorlauf: 25
+  marge: 0.07
+  heimVorteil: 4
+  maxEinsatz: f4010000e8030000c40900008813000010270000a8610000i
+  einsaetze: 64000000fa000000f4010000e8030000c40900008813000010270000a8610000i

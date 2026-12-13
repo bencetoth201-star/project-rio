@@ -263,11 +263,14 @@ namespace Rio.Handy
                     EditorSceneManager.CloseScene(werkbank, true);
                 }
             }
-            // Eigene Apps, die schon eingetragen waren, bleiben dahinter - ausser den weggelassenen
+            // Eigene Apps (auch Vollbild-Apps wie die Shops), die schon eingetragen
+            // waren, bleiben - vor den Einstellungen, ausser den weggelassenen
+            int vorEinstellungen = apps.FindIndex(a => a.name == "Einstellungen");
+            if (vorEinstellungen < 0) vorEinstellungen = apps.Count;
             if (m.apps != null)
                 foreach (var a in m.apps)
-                    if (a != null && a.prefab != null && Suchen(apps.ToArray(), a.name) == null
-                        && System.Array.IndexOf(RioHandyVorlagen.Weggelassen, a.name) < 0) apps.Add(a);
+                    if (a != null && (a.prefab != null || a.vollbild != null) && Suchen(apps.ToArray(), a.name) == null
+                        && System.Array.IndexOf(RioHandyVorlagen.Weggelassen, a.name) < 0) apps.Insert(vorEinstellungen++, a);
             foreach (var weg in RioHandyVorlagen.Weggelassen)
             {
                 string pfad = Prefabs + "/App_" + weg + ".prefab";

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff07b4a192237624ca96c8773c5adaf1, type: 3}
+  m_Name: SchwerePistole
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioWaffenArtikel
+  id: armas_schwerepistole
+  anzeigeName: Schwere Pistole
+  preis: 3200
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.22745098, g: 0.16470589, b: 0.1254902, a: 1}
+  kategorie: 0
+  rangNoetig: 2
+  beschreibung: "Gro\xDFes Kaliber, wenig Schuss."
+  art: 0
+  waffe: {fileID: 11400000, guid: 0b82da1bd92a4ff44a4a1133b21acc35, type: 2}
+  menge: 28
+  klasse: 1
+  ruestung: 50

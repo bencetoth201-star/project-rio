@@ -26,4 +26,5 @@ MonoBehaviour:
     text: Bin da, Tio.
   - ich: 0
     text: "Und bring den Schl\xFCssel vom Valente mit."
+  faehigkeit: {fileID: 11400000, guid: f7d9870ded055f64fa885659b257a12d, type: 2}
   istPlatzhalter: 1

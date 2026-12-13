@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4811a9c6680fe034dbf7b0da5e807843, type: 3}
+  m_Name: Kitnet_Centro
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioImmobilie
+  id: imoveis_kitnet_centro
+  anzeigeName: Kitnet Centro
+  preis: 15000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.5411765, g: 0.38431373, b: 0.25882354, a: 1}
+  kategorie: 0
+  rangNoetig: 0
+  beschreibung: "Ein Zimmer, Kochnische, Blick auf die Hinterh\xF6fe. Billig und unauff\xE4llig."
+  viertel: Centro
+  safehouse: 1
+  garage: 0
+  speicher: 0
+  ort: {x: -1344.7975, y: 33.17, z: 580.4386}

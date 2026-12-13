@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcd0e60fdbf72e04ca5623d870e5185c, type: 3}
+  m_Name: Katalog
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioShopKatalog
+  titel: Clothing Store
+  unterzeile: "Online-Klamottenshop \xB7 Lieferung in den Kleiderschrank"
+  akzent: {r: 0.7254902, g: 0.5411765, b: 0.36862746, a: 1}
+  kategorien:
+  - Oberteile
+  - Hosen
+  - Schuhe
+  - Accessoires
+  meineReiter: Kleiderschrank
+  verkaufAnteil: 0.7
+  artikel:
+  - {fileID: 11400000, guid: dd6c4439b130e824597c714a6c1940fc, type: 2}
+  - {fileID: 11400000, guid: 6d04c3c7a456a7841a5a4c35b19b4684, type: 2}
+  - {fileID: 11400000, guid: 9f7a57808daf64348b892221113861d1, type: 2}
+  - {fileID: 11400000, guid: 4dce2bf05e9f2334a9dabec3d63ec01a, type: 2}
+  - {fileID: 11400000, guid: 661f99e7d0020d346ac75b43c9e7193b, type: 2}
+  - {fileID: 11400000, guid: 330af4ab5e62a9d45a8ab4d721b39615, type: 2}
+  - {fileID: 11400000, guid: 22871c84b32bf7e4db5562509272245e, type: 2}
+  - {fileID: 11400000, guid: dc469a7f465c5524b8e64694c0a1de29, type: 2}
+  - {fileID: 11400000, guid: 30272e6c620924a40883b92432f1db31, type: 2}
+  - {fileID: 11400000, guid: 473767560c8d68548849a78a04241cc1, type: 2}
+  - {fileID: 11400000, guid: bc6a7af3fe4204d45925d2fd1368385f, type: 2}
+  - {fileID: 11400000, guid: 0ef9a40a91abbf04ab5702a7491d9e6d, type: 2}
+  - {fileID: 11400000, guid: 68276dae1b6074449995fabe2c5eeaaf, type: 2}
+  - {fileID: 11400000, guid: 1337cf057618fb5479c78ec4e40456e2, type: 2}
+  - {fileID: 11400000, guid: db433a660a2996a468961b34ab942edc, type: 2}
+  - {fileID: 11400000, guid: 09689548845b49e40b5dc896c3350197, type: 2}

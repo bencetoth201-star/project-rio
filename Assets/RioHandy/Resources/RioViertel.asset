@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef7e1bdca2e556d49a4b45cea0b96c0f, type: 3}
+  m_Name: RioViertel
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioViertel
+  viertel:
+  - name: Centro
+    art: 0
+    mitte: {x: -1314.7975, y: 560.4386}
+    a: 680
+    b: 560
+    formDrehung: 14
+  - name: Porto
+    art: 4
+    mitte: {x: -2759.5398, y: 799.83765}
+    a: 440
+    b: 400
+    formDrehung: 0
+  - name: Zona Norte
+    art: 2
+    mitte: {x: -2395.0142, y: 203.30006}
+    a: 640
+    b: 560
+    formDrehung: 22
+  - name: Tijuca
+    art: 2
+    mitte: {x: -1843.89, y: -358.87262}
+    a: 680
+    b: 520
+    formDrehung: -12
+  - name: Botafogo
+    art: 2
+    mitte: {x: -959.7144, y: -361.9561}
+    a: 560
+    b: 520
+    formDrehung: 26
+  - name: Copacabana
+    art: 1
+    mitte: {x: -657.9451, y: -973.9097}
+    a: 440
+    b: 400
+    formDrehung: -38
+  - name: Ipanema
+    art: 1
+    mitte: {x: -1115.2242, y: -1382.2427}
+    a: 400
+    b: 240
+    formDrehung: -14
+  - name: Lagoa
+    art: 3
+    mitte: {x: -1638.6638, y: -1054.2014}
+    a: 440
+    b: 320
+    formDrehung: 4
+  - name: Zona Oeste
+    art: 2
+    mitte: {x: -3206.349, y: -482.45767}
+    a: 480
+    b: 800
+    formDrehung: -10
+  - name: Jacarezinho
+    art: 5
+    mitte: {x: -2682.5881, y: -204.64748}
+    a: 320
+    b: 680
+    formDrehung: -8
+  - name: Centro Niteroi
+    art: 0
+    mitte: {x: 1557.6648, y: 643.0431}
+    a: 560
+    b: 464
+    formDrehung: -22
+  - name: Icarai
+    art: 1
+    mitte: {x: 1301.3082, y: 1346.2083}
+    a: 464
+    b: 416
+    formDrehung: 16
+  - name: Niteroi Norte
+    art: 2
+    mitte: {x: 2039.9304, y: 1522.7224}
+    a: 576
+    b: 384
+    formDrehung: 0
+  - name: Fonseca
+    art: 2
+    mitte: {x: 2114.1206, y: 563.7147}
+    a: 440
+    b: 520
+    formDrehung: 0
+  - name: Morro do Estado
+    art: 5
+    mitte: {x: 2880.042, y: 804.6552}
+    a: 576
+    b: 760
+    formDrehung: 0

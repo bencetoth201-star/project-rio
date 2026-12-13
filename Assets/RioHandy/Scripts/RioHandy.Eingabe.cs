@@ -43,6 +43,9 @@ namespace Rio.Handy
 
         void Eingabe()
         {
+            // Eine Vollbild-App ist offen (oder ging in diesem Bild zu): sie hat die Eingabe
+            if (RioVollbild.FaengtEingabe) return;
+
             var kb = Keyboard.current;
             var pad = Gamepad.current;
 

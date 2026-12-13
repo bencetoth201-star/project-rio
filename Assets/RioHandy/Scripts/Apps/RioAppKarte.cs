@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,6 +12,10 @@ namespace Rio.Handy
     /// Pad: rechter Stick verschiebt das Fadenkreuz in der Mitte, A setzt
     /// den Wegpunkt dort. Knoepfe unten: kleiner, groesser, zur Figur,
     /// Wegpunkt loeschen. Das HUD zeigt danach Richtung und Entfernung.
+    ///
+    /// Marker (<see cref="RioKartenMarker"/>): eigene Haeuser, Treffpunkte
+    /// und Lieferungen der Shop-Apps als runde Zeichen; antippen setzt den
+    /// Wegpunkt genau darauf.
     /// </summary>
     public class RioAppKarte : RioHandyApp
     {
@@ -28,6 +33,8 @@ namespace Rio.Handy
         bool _folgen = true, _bildDa;
         float _meter = -1f;
         bool _gesetzt;
+        string _wegTitel;
+        readonly List<Image> _marker = new List<Image>();
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
@@ -136,6 +143,7 @@ namespace Rio.Handy
                 spieler.anchoredPosition = InsFenster(figur.transform.position, groesse, r, 16f);
                 spieler.localRotation = Quaternion.Euler(0f, 0f, -figur.transform.eulerAngles.y);
             }
+            MarkerZeigen(groesse, r);
             bool gesetzt = RioWegpunkt.Gesetzt;
             if (pin.gameObject.activeSelf != gesetzt) pin.gameObject.SetActive(gesetzt);
             if (gesetzt) pin.anchoredPosition = InsFenster(RioWegpunkt.Ort, groesse, r, 14f);
@@ -147,7 +155,8 @@ namespace Rio.Handy
             if (gesetzt != _gesetzt)
             {
                 _gesetzt = gesetzt;
-                infoLinks.text = gesetzt ? "Wegpunkt" : (Handy.FokusSichtbar ? "A setzt Wegpunkt" : "Tippen setzt Wegpunkt");
+                infoLinks.text = gesetzt ? (string.IsNullOrEmpty(_wegTitel) ? "Wegpunkt" : _wegTitel)
+                                         : (Handy.FokusSichtbar ? "A setzt Wegpunkt" : "Tippen setzt Wegpunkt");
                 if (!gesetzt) infoRechts.text = "";
                 _meter = -1f;
             }
@@ -171,6 +180,10 @@ namespace Rio.Handy
 
         void WegpunktSetzen(Vector2 uv)
         {
+            if (MarkerGetroffen(uv)) return;
+            _wegTitel = null;
+            // Unterzeile neu (der Wegpunkt ist gleich gesetzt)
+            _gesetzt = false;
             RioWegpunkt.Setzen(RioWeltkarte.ZuWelt(uv));
             Handy.Klang(Handy.Mittel.wegpunkt, 0.9f);
             Rio.Waffenrad.RioHaptik.Stoss(40, 140);
@@ -184,6 +197,80 @@ namespace Rio.Handy
             var groesse = Ausschnitt();
             var uv = _mitte + new Vector2((lokal.x - r.center.x) / r.width * groesse.x, (lokal.y - r.center.y) / r.height * groesse.y);
             WegpunktSetzen(uv);
+            return true;
+        }
+
+        // ------------------------------------------------ Marker
+
+        static readonly Color MarkerHaus = RioHandyFarben.Hex(0x4F8A57);
+        static readonly Color MarkerTreffen = RioHandyFarben.Hex(0x9A5B5B);
+        static readonly Color MarkerLieferung = RioHandyFarben.Hex(0x8A6242);
+
+        void MarkerZeigen(Vector2 groesse, Rect r)
+        {
+            var alle = RioKartenMarker.Alle;
+            while (_marker.Count < alle.Count) _marker.Add(MarkerBauen());
+            for (int i = 0; i < _marker.Count; i++)
+            {
+                var m = _marker[i];
+                bool da = i < alle.Count;
+                if (m.gameObject.activeSelf != da) m.gameObject.SetActive(da);
+                if (!da) continue;
+                var mk = alle[i];
+                m.rectTransform.anchoredPosition = InsFenster(mk.ort, groesse, r, 20f);
+                var farbe = mk.art == RioMarkerArt.Haus ? MarkerHaus : mk.art == RioMarkerArt.Treffpunkt ? MarkerTreffen : MarkerLieferung;
+                if (m.color != farbe) m.color = farbe;
+                var zeichen = m.transform.GetChild(0).GetComponent<Image>();
+                var sp = RioVollbild.Symbol(mk.art == RioMarkerArt.Haus ? "App_Imoveis"
+                                            : mk.art == RioMarkerArt.Treffpunkt ? "App_Escort" : "App_Armas");
+                if (zeichen.sprite != sp) zeichen.sprite = sp;
+            }
+        }
+
+        Image MarkerBauen()
+        {
+            var b = Handy.Bau;
+            var grund = b.Kreis("Marker", fenster, MarkerHaus, 36f);
+            RioHandyBau.Setzen(grund.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                               new Vector2(36f, 36f));
+            var rand = grund.gameObject.AddComponent<Outline>();
+            rand.effectColor = RioHandyFarben.A(RioHandyFarben.SandHell, 0.85f);
+            rand.effectDistance = new Vector2(1.5f, -1.5f);
+            var zeichen = b.Bild("Zeichen", grund.rectTransform, null, RioHandyFarben.SandHell);
+            zeichen.preserveAspect = true;
+            RioHandyBau.Setzen(zeichen.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                               new Vector2(24f, 24f));
+            // Unter Nadel und Figur
+            grund.transform.SetSiblingIndex(pin.GetSiblingIndex());
+            return grund;
+        }
+
+        /// <summary>Getippt nahe einem Marker: Wegpunkt genau darauf (mit seinem Namen).</summary>
+        bool MarkerGetroffen(Vector2 uv)
+        {
+            var alle = RioKartenMarker.Alle;
+            if (alle.Count == 0) return false;
+            var groesse = Ausschnitt();
+            var r = fenster.rect;
+            float best = 30f * 30f;
+            int treffer = -1;
+            for (int i = 0; i < alle.Count; i++)
+            {
+                var m = RioWeltkarte.ZuKarte(alle[i].ort) - uv;
+                var p = new Vector2(m.x / groesse.x * r.width, m.y / groesse.y * r.height);
+                if (p.sqrMagnitude < best)
+                {
+                    best = p.sqrMagnitude;
+                    treffer = i;
+                }
+            }
+            if (treffer < 0) return false;
+            _wegTitel = alle[treffer].titel;
+            // Unterzeile neu (der Wegpunkt ist gleich gesetzt)
+            _gesetzt = false;
+            RioWegpunkt.Setzen(alle[treffer].ort);
+            Handy.Klang(Handy.Mittel.wegpunkt, 0.9f);
+            Rio.Waffenrad.RioHaptik.Stoss(40, 140);
             return true;
         }
 

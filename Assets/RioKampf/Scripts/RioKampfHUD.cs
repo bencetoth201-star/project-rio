@@ -142,7 +142,8 @@ namespace Rio.Kampf
             bool rad = RioWaffenrad.IstOffen;
 
             Touch(st, rad);
-            Optionen(rad);
+            // Eine Vollbild-App (Handy) deckt das HUD zu: Knoepfe dann wie beim Rad aus
+            Optionen(rad || Rio.Handy.RioVollbild.FaengtEingabe);
             Karte(st, rad, RioKugelKamera.Aktiv);
             Schaden();
 

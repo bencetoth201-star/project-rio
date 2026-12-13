@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4811a9c6680fe034dbf7b0da5e807843, type: 3}
+  m_Name: Cobertura_Ipanema
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioImmobilie
+  id: imoveis_cobertura_ipanema
+  anzeigeName: Cobertura Ipanema
+  preis: 450000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.84705883, g: 0.7647059, b: 0.627451, a: 1}
+  kategorie: 2
+  rangNoetig: 3
+  beschreibung: "Penthouse mit Dachterrasse \xFCber dem Strand."
+  viertel: Ipanema
+  safehouse: 1
+  garage: 1
+  speicher: 1
+  ort: {x: -1115.2242, y: 5.95, z: -1402.2427}

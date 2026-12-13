@@ -367,7 +367,73 @@ namespace Rio.Handy
             ("Links", p => Mathf.Min(Kapsel(p, V(8, 24), V(-12, 0), 6f), Kapsel(p, V(-12, 0), V(8, -24), 6f))),
             ("Rechts", p => Mathf.Min(Kapsel(p, V(-8, 24), V(12, 0), 6f), Kapsel(p, V(12, 0), V(-8, -24), 6f))),
             ("Kreuz", p => Mathf.Min(Kapsel(p, V(-22, -22), V(22, 22), 6f), Kapsel(p, V(-22, 22), V(22, -22), 6f))),
+            // Vollbild-Apps (Shops, Dezember): Shirt, Haus, Herz, Fadenkreuz, Schloss
+            ("App_Kleidung", p => Ohne(Mathf.Min(Mathf.Min(Box(p, V(0, -10), V(24, 32), 4f), Box(p, V(0, 16), V(26, 10), 6f)),
+                                                 Mathf.Min(Kapsel(p, V(-20, 18), V(-42, 2), 8f), Kapsel(p, V(20, 18), V(42, 2), 8f))),
+                                       Kreis(p, V(0, 28), 9f))),
+            ("App_Imoveis", p => Ohne(Mathf.Min(Box(p, V(0, -18), V(30, 24), 2f), Dreieck(p, V(-42, 4), V(42, 4), V(0, 40))),
+                                      Box(p, V(0, -30), V(8, 12), 2f))),
+            ("App_Escort", p => Mathf.Min(Mathf.Min(Kreis(p, V(-15, 8), 21f), Kreis(p, V(15, 8), 21f)),
+                                          Dreieck(p, V(-34.5f, -1), V(34.5f, -1), V(0, -40)))),
+            ("App_Armas", p => Mathf.Min(Mathf.Min(Ring(p, Vector2.zero, 28f, 7f), Kreis(p, Vector2.zero, 5f)),
+                                         Mathf.Min(Mathf.Min(Kapsel(p, V(0, 16), V(0, 44), 4f), Kapsel(p, V(0, -16), V(0, -44), 4f)),
+                                                   Mathf.Min(Kapsel(p, V(16, 0), V(44, 0), 4f), Kapsel(p, V(-16, 0), V(-44, 0), 4f))))),
+            ("Schloss", p => Mathf.Min(Ohne(Box(p, V(0, -12), V(26, 22), 5f), Mathf.Min(Kreis(p, V(0, -6), 6f), Box(p, V(0, -18), V(2.5f, 8), 1f))),
+                                       Ohne(Ring(p, V(0, 12), 16f, 7f), Box(p, V(0, -10), V(40, 22), 0f)))),
+            // Handy-Erweiterung (Dezember): Hehler (Edelstein), Radio, Wetter, Wetten (Ball), Aktien (Kurve)
+            ("App_Hehler", p => Mathf.Min(Mathf.Min(Dreieck(p, V(-40, 8), V(40, 8), V(0, -40)), Box(p, V(0, 19), V(22, 11), 1f)),
+                                          Mathf.Min(Dreieck(p, V(-40, 8), V(-22, 8), V(-22, 30)), Dreieck(p, V(40, 8), V(22, 30), V(22, 8))))),
+            ("App_Radio", p => Mathf.Min(Mathf.Min(Ohne(Box(p, V(0, -10), V(40, 26), 8f),
+                                                        Mathf.Min(Kreis(p, V(-14, -10), 14f),
+                                                                  Mathf.Min(Box(p, V(20, -3), V(10, 3), 1.5f), Box(p, V(20, -17), V(10, 3), 1.5f)))),
+                                                   Kreis(p, V(-14, -10), 6f)),
+                                         Kapsel(p, V(-22, 16), V(24, 40), 3.5f))),
+            ("App_Wetter", p => Mathf.Min(Ohne(Kreis(p, V(-14, 16), 17f), Wolke(p - V(6, -10), 1f) - 6f), Wolke(p - V(6, -10), 1f))),
+            ("App_Wetten", p => Ball(p)),
+            ("App_Aktien", p => Mathf.Min(Mathf.Min(Mathf.Min(Kapsel(p, V(-38, -22), V(-12, 4), 5f), Kapsel(p, V(-12, 4), V(4, -8), 5f)),
+                                                    Mathf.Min(Kapsel(p, V(4, -8), V(28, 18), 5f), Dreieck(p, V(40, 32), V(16, 26), V(36, 6)))),
+                                          Kapsel(p, V(-40, -38), V(40, -38), 3f))),
+            ("Play", p => Dreieck(p, V(-24, -36), V(-24, 36), V(38, 0))),
+            ("Pause", p => Mathf.Min(Box(p, V(-16, 0), V(9, 34), 3f), Box(p, V(16, 0), V(9, 34), 3f))),
+            ("Sonne", p => Sonne(p)),
+            ("Mond", p => Ohne(Kreis(p, V(-4, 0), 32f), Kreis(p, V(14, 12), 27f))),
+            ("Wolke", p => Wolke(p, 1.15f)),
+            ("Regen", p => Mathf.Min(Wolke(p - V(0, 14), 0.9f),
+                                     Mathf.Min(Mathf.Min(Kapsel(p, V(-16, -18), V(-22, -36), 4f), Kapsel(p, V(2, -18), V(-4, -36), 4f)),
+                                               Kapsel(p, V(20, -18), V(14, -36), 4f)))),
         };
+
+        /// <summary>Wolke aus drei Kreisen und flachem Boden (skala: Groesse).</summary>
+        static float Wolke(Vector2 p, float skala)
+        {
+            p /= skala;
+            float d = Mathf.Min(Mathf.Min(Kreis(p, V(-16, -2), 16f), Kreis(p, V(4, 8), 21f)),
+                                Mathf.Min(Kreis(p, V(22, -4), 14f), Box(p, V(3, -10), V(33, 8), 7f)));
+            return d * skala;
+        }
+
+        static float Sonne(Vector2 p)
+        {
+            float d = Kreis(p, Vector2.zero, 17f);
+            for (int i = 0; i < 8; i++)
+            {
+                var q = Drehen(p, i * 45f);
+                d = Mathf.Min(d, Kapsel(q, V(0, 26), V(0, 38), 4.5f));
+            }
+            return d;
+        }
+
+        /// <summary>Fussball: Ring, Fuenfeck in der Mitte (Kreis) und fuenf Naehte.</summary>
+        static float Ball(Vector2 p)
+        {
+            float d = Mathf.Min(Ring(p, Vector2.zero, 36f, 6f), Kreis(p, Vector2.zero, 12f));
+            for (int i = 0; i < 5; i++)
+            {
+                var q = Drehen(p, i * 72f);
+                d = Mathf.Min(d, Kapsel(q, V(0, 12), V(0, 32), 3.5f));
+            }
+            return d;
+        }
 
         static float Zahnrad(Vector2 p)
         {

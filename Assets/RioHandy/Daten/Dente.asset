@@ -26,4 +26,5 @@ MonoBehaviour:
     text: "Was f\xFCr ein Job?"
   - ich: 0
     text: Nicht am Telefon. Ruf an, wenn du so weit bist.
+  faehigkeit: {fileID: 11400000, guid: ca947b9ca9a2dcd41870d3b58df62558, type: 2}
   istPlatzhalter: 1

@@ -57,16 +57,20 @@ namespace Rio.Handy
             new AppVorlage { name = "Kamera", symbol = "App_Kamera", farbe = RioHandyFarben.Hex(0x2A211B), zeichen = RioHandyFarben.Sand, bauen = RioAppKamera.Bauen },
             new AppVorlage { name = "Galerie", symbol = "App_Galerie", farbe = RioHandyFarben.Hex(0x3E6B48), zeichen = RioHandyFarben.SandHell, bauen = RioAppGalerie.Bauen },
             new AppVorlage { name = "Bank", symbol = "App_Bank", farbe = RioHandyFarben.Hex(0xC9A86E), zeichen = RioHandyFarben.Dunkelgruen, bauen = RioAppBank.Bauen },
+            // Karte wieder da (Dezember): zeigt eigene Haeuser und Treffpunkte der Shop-Apps (RioKartenMarker)
+            new AppVorlage { name = "Karte", symbol = "App_Karte", farbe = RioHandyFarben.Hex(0x2E5E3E), zeichen = RioHandyFarben.Sand, bauen = RioAppKarte.Bauen },
             new AppVorlage { name = "Einstellungen", symbol = "App_Einstellungen", farbe = RioHandyFarben.Hex(0x7A5A40), zeichen = RioHandyFarben.SandHell, bauen = RioAppEinstellungen.Bauen },
         };
 
         /// <summary>
-        /// Vorerst weggelassen (Bence, 06.12.): fliegen beim Einrichten auch
-        /// aus RioHandyMittel, ihr Prefab wird geloescht. Der Code bleibt.
-        /// Karte zurueck: Namen hier streichen und oben eintragen:
-        /// <c>new AppVorlage { name = "Karte", symbol = "App_Karte", farbe = RioHandyFarben.Hex(0x2E5E3E), zeichen = RioHandyFarben.Sand, bauen = RioAppKarte.Bauen },</c>
+        /// Vorerst weggelassen: fliegen beim Einrichten auch aus
+        /// RioHandyMittel, ihr Prefab wird geloescht. Der Code bleibt.
+        /// Die Karte war es seit 06.12. (Bence); seit den Shop-Apps (Dezember)
+        /// ist sie wieder dabei, weil Haeuser und Treffpunkte als Marker auf
+        /// ihr stehen. Wieder weg: oben die Zeile „Karte" streichen und hier
+        /// "Karte" eintragen.
         /// </summary>
-        public static readonly string[] Weggelassen = { "Karte" };
+        public static readonly string[] Weggelassen = { };
 
         /// <summary>Baut eine App ohne Prefab (Notfall), nach Namen.</summary>
         public static RioHandyApp AppBauen(string name, RioHandyBau b)
@@ -127,6 +131,33 @@ namespace Rio.Handy
                                 "Ich schick dir den Ort. Komm allein." },
                 eingehend = new[] { "Planänderung.", "Treffpunkt ist jetzt am Hafen, Lagerhalle drei.",
                                     "> Verstanden.", "Und lass das Handy aus, wenn du da bist." },
+            },
+            // Dezember: Kontakte mit Faehigkeiten (Arzt, Anwalt); Hacker ist Dente, Fahrer Tio Beto
+            new KontaktVorlage
+            {
+                datei = "Helena", name = "Dra. Helena", beschreibung = "Ärztin, Botafogo",
+                nummer = "+55 21 9 7781-2290", art = 1,
+                hinten = RioHandyFarben.Hex(0x1F3A2B), haut = RioHandyFarben.Hex(0xC08A62),
+                haar = RioHandyFarben.Hex(0x3A2418), hemd = RioHandyFarben.Hex(0xF4EAD6),
+                verlauf = new[] { "Wenn wieder was ist: ruf an, nicht ins Krankenhaus.", "> Danke, Doutora.",
+                                  "Und bar, wie immer." },
+                anruf = new[] { "Praxis Helena.", "> Ich bin's.", "Bist du verletzt?",
+                                "Wenn ja, nutz das Profil im Handy. Ich komme." },
+                eingehend = new[] { "Ich hab gehört, es gab Ärger in Lapa.", "> Alles gut.",
+                                    "Gut. Ich hab meine Tasche trotzdem gepackt." },
+            },
+            new KontaktVorlage
+            {
+                datei = "Saulo", name = "Dr. Saulo", beschreibung = "Anwalt, Centro",
+                nummer = "+55 21 9 3304-8817", art = 0,
+                hinten = RioHandyFarben.Hex(0x332820), haut = RioHandyFarben.Hex(0xB98159),
+                haar = RioHandyFarben.Hex(0x9A9A96), hemd = RioHandyFarben.Hex(0x13261C),
+                verlauf = new[] { "Meine Karte, falls die Polizei fragt.", "> Hoffentlich nie.",
+                                  "Das sagen alle meine Mandanten." },
+                anruf = new[] { "Kanzlei Saulo, bom dia.", "> Ich brauch vielleicht Hilfe.",
+                                "Mit der Polizei? Dann rede mit niemandem außer mir." },
+                eingehend = new[] { "Ein Freund bei der Polizei sagt, sie suchen jemanden wie dich.",
+                                    "> Was soll ich tun?", "Ruhig bleiben. Und mich bezahlen." },
             },
         };
 
