@@ -64,7 +64,7 @@ namespace Rio.Handy
         Canvas _canvas;
         CanvasScaler _skala;
         CanvasGroup _gruppe;
-        RectTransform _wurzel, _sicher, _inhalt, _fenster;
+        RectTransform _wurzel, _sicher, _inhalt, _fenster, _leiste;
         Image _grund, _akzentLinie, _leisteGrund;
         TextMeshProUGUI _titel, _unter, _konto, _kontoLabel;
         RectTransform _kontoPille;
@@ -118,20 +118,51 @@ namespace Rio.Handy
         {
             Da = null;
             _symbole.Clear();
+            _farben = Standard;
         }
 
         // ------------------------------------------------ Farben (Dunkelgruen, Gruen, Braun)
 
-        public static readonly Color Grund = RioHandyFarben.Hex(0x0F1E16);
-        public static readonly Color Flaeche = RioHandyFarben.Hex(0x1A3024);
-        public static readonly Color Karte = RioHandyFarben.Hex(0x22402F);
-        public static readonly Color KarteHell = RioHandyFarben.Hex(0x2B4E39);
-        public static readonly Color Braun = RioHandyFarben.Hex(0x5A3E2B);
-        public static readonly Color BraunHell = RioHandyFarben.Hex(0x7A5639);
-        public static readonly Color Text = RioHandyFarben.SandHell;
-        public static readonly Color TextLeise = RioHandyFarben.A(RioHandyFarben.Sand, 0.78f);
-        public static readonly Color Gruen = RioHandyFarben.Hex(0x6DB35F);
-        public static readonly Color Rot = RioHandyFarben.Hex(0xC8553D);
+        /// <summary>
+        /// Die Farben der Vollbild-Apps. Im Browser (RioNet) setzt jede
+        /// Website ihre eigenen (<see cref="FarbenSetzen"/>); es ist immer nur
+        /// eine App sichtbar, ihre Oberflaeche entsteht und faerbt sich, waehrend
+        /// sie sichtbar ist. Alle anderen Apps sehen die Standardfarben.
+        /// </summary>
+        [Serializable]
+        public class Farben
+        {
+            public Color grund = RioHandyFarben.Hex(0x0F1E16);
+            public Color flaeche = RioHandyFarben.Hex(0x1A3024);
+            public Color karte = RioHandyFarben.Hex(0x22402F);
+            public Color karteHell = RioHandyFarben.Hex(0x2B4E39);
+            public Color braun = RioHandyFarben.Hex(0x5A3E2B);
+            public Color braunHell = RioHandyFarben.Hex(0x7A5639);
+            public Color text = RioHandyFarben.SandHell;
+            public Color textLeise = RioHandyFarben.A(RioHandyFarben.Sand, 0.78f);
+            public Color gruen = RioHandyFarben.Hex(0x6DB35F);
+            public Color rot = RioHandyFarben.Hex(0xC8553D);
+        }
+
+        static readonly Farben Standard = new Farben();
+        static Farben _farben = Standard;
+
+        public static Color Grund => _farben.grund;
+        public static Color Flaeche => _farben.flaeche;
+        public static Color Karte => _farben.karte;
+        public static Color KarteHell => _farben.karteHell;
+        public static Color Braun => _farben.braun;
+        public static Color BraunHell => _farben.braunHell;
+        public static Color Text => _farben.text;
+        public static Color TextLeise => _farben.textLeise;
+        public static Color Gruen => _farben.gruen;
+        public static Color Rot => _farben.rot;
+
+        /// <summary>Gelten gerade Website-Farben (Browser) statt der Standardfarben?</summary>
+        public static bool Gestylt => _farben != Standard;
+
+        /// <summary>Farben fuer die sichtbare App (null: Standard).</summary>
+        public static void FarbenSetzen(Farben f) => _farben = f ?? Standard;
 
         // ------------------------------------------------ Anlegen
 
@@ -221,7 +252,7 @@ namespace Rio.Handy
 
         void LeisteBauen()
         {
-            var leiste = RioUi.Kind("Leiste", _sicher);
+            var leiste = _leiste = RioUi.Kind("Leiste", _sicher);
             leiste.anchorMin = new Vector2(0f, 1f);
             leiste.anchorMax = new Vector2(1f, 1f);
             leiste.pivot = new Vector2(0.5f, 1f);
@@ -508,10 +539,11 @@ namespace Rio.Handy
 
         // ------------------------------------------------ Oeffnen und Schliessen
 
-        /// <summary>Diese App (Prefab aus RioHandyMittel) im Vollbild zeigen.</summary>
-        public void Oeffnen(RioVollbildApp vorlage)
+        /// <summary>Diese App (Prefab aus RioHandyMittel) im Vollbild zeigen; adresse: Ziel in der App (Browser: Website).</summary>
+        public void Oeffnen(RioVollbildApp vorlage, string adresse = null)
         {
             if (vorlage == null) return;
+            FarbenSetzen(null);
             if (!_apps.TryGetValue(vorlage, out var app) || app == null)
             {
                 app = Instantiate(vorlage, _inhalt, false);
@@ -537,10 +569,14 @@ namespace Rio.Handy
             _meldung.gameObject.SetActive(false);
 
             SkalaAnpassen();
+            bool eigene = app.EigeneLeiste;
+            _leiste.gameObject.SetActive(!eigene);
+            _inhalt.offsetMax = new Vector2(0f, eigene ? 0f : -LeisteHoehe);
             _wurzel.gameObject.SetActive(true);
             app.gameObject.SetActive(true);
             app.transform.SetAsFirstSibling();
             Canvas.ForceUpdateCanvases();
+            app.Ziel(adresse);
             _groesse = _inhalt.rect.size;
             LeisteSetzen(true);
             _kontoStand = int.MinValue;
@@ -605,6 +641,7 @@ namespace Rio.Handy
             _schliesst = false;
             _wurzel.gameObject.SetActive(false);
             _fokusRahmen.gameObject.SetActive(false);
+            FarbenSetzen(null);
         }
 
         void Sperre(bool an)
@@ -884,6 +921,10 @@ namespace Rio.Handy
                 return;
             }
             _sicher.GetComponentsInChildren(false, _knoepfe);
+            if (_app == null) return;
+            for (int i = _knoepfe.Count - 1; i >= 0; i--)
+                if (_knoepfe[i] != null && _knoepfe[i].transform.IsChildOf(_app.transform) && !_app.KnopfErlaubt(_knoepfe[i]))
+                    _knoepfe.RemoveAt(i);
         }
 
         Vector2 Mitte(RectTransform rt)
@@ -1034,7 +1075,8 @@ namespace Rio.Handy
             if (_app == null) return null;
             _app.GetComponentsInChildren(false, _listen);
             for (int i = _listen.Count - 1; i >= 0; i--)
-                if (RectTransformUtility.RectangleContainsScreenPoint(_listen[i].Rt, pos, null)) return _listen[i];
+                if (_app.ListeErlaubt(_listen[i]) && RectTransformUtility.RectangleContainsScreenPoint(_listen[i].Rt, pos, null))
+                    return _listen[i];
             return null;
         }
 

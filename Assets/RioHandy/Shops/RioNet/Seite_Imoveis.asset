@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_Imoveis
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: imoveis-top10.com.rio
+  kurzName: "Im\xF3veis Top 10"
+  symbol: App_Imoveis
+  seite: {fileID: 616606078814981100, guid: 7838ee405685fef4fb699e8890a82c60, type: 3}
+  lesezeichen: 1
+  logo: "IM\xD3VEIS TOP 10"
+  slogan: Dein Traumhaus wartet. Der Makler auch. Er grinst schon.
+  kopfBild: {fileID: 0}
+  lauftexte:
+  - Penthouse mit Meerblick* (*bei Ebbe)
+  - Provision nur 49%!
+  - Jetzt kaufen, bevor der Hang rutscht!
+  - Besichtigung nur per Foto
+  - Deine Nachbarn sind garantiert reich. Frag nicht, wovon.
+  sticker:
+  - TOP 10!
+  - LUXUS!!!
+  schraeg: -3
+  farben:
+    grund: {r: 0.05490196, g: 0.12156863, b: 0.3019608, a: 1}
+    flaeche: {r: 0.08235294, g: 0.16078432, b: 0.41568628, a: 1}
+    karte: {r: 0.10980392, g: 0.20392157, b: 0.5019608, a: 1}
+    karteHell: {r: 0.14509805, g: 0.2509804, b: 0.6039216, a: 1}
+    braun: {r: 0.41568628, g: 0.105882354, b: 0.43137255, a: 1}
+    braunHell: {r: 0.5568628, g: 0.16470589, b: 0.5764706, a: 1}
+    text: {r: 1, g: 0.9647059, b: 0.8392157, a: 1}
+    textLeise: {r: 0.8509804, g: 0.8117647, b: 0.65882355, a: 1}
+    gruen: {r: 0.23921569, g: 0.8627451, b: 0.5176471, a: 1}
+    rot: {r: 1, g: 0.30980393, b: 0.43137255, a: 1}
+  akzent: {r: 0.9098039, g: 0.7058824, b: 0, a: 1}
+  kopf: {r: 0.9098039, g: 0.11764706, b: 0.6039216, a: 1}
+  kopf2: {r: 0.101960786, g: 0.24705882, b: 0.72156864, a: 1}
+  logoFarbe: {r: 1, g: 0.84313726, b: 0, a: 1}
+  logoRand: {r: 0.41568628, g: 0.05882353, b: 0.3019608, a: 1}
+  sloganFarbe: {r: 1, g: 1, b: 1, a: 1}
+  lauf: {r: 1, g: 0.84313726, b: 0, a: 1}
+  laufText: {r: 0.3529412, g: 0.047058824, b: 0.25882354, a: 1}
+  musterFarbe: {r: 1, g: 0.84313726, b: 0, a: 0.35}
+  rand: {r: 1, g: 0.84313726, b: 0, a: 1}
+  schrift: 0
+  grossbuchstaben: 1
+  kursiv: 1
+  schatten: 1
+  form: 2
+  muster: 5
+  effekte: 262
+  besucher: 100000
+  sterne: 4.8
+  bewertungen: 7
+  popupChance: 0.5
+  popupAbstand: {x: 8, y: 15}
+  werbung:
+  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+  - {fileID: 11400000, guid: 8dca4a8f831b8354c972682f8bbc8f3c, type: 2}
+  - {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
+  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
+  bannerText: TRAUMHAUS! JETZT! SOFORT!
+  fakeTitel: 
+  fakeText: 
+  fakeKnopf: 
+  fakeZiel: {fileID: 0}
+  fakeMeldung: "Nichts passiert. Nat\xFCrlich."

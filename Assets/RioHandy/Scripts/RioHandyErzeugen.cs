@@ -390,6 +390,12 @@ namespace Rio.Handy
                                          Kapsel(p, V(-22, 16), V(24, 40), 3.5f))),
             ("App_Wetter", p => Mathf.Min(Ohne(Kreis(p, V(-14, 16), 17f), Wolke(p - V(6, -10), 1f) - 6f), Wolke(p - V(6, -10), 1f))),
             ("App_Wetten", p => Ball(p)),
+            // Browser RioNet (Dezember): Globus mit Laengen- und Breitenkreisen
+            ("App_RioNet", p => Mathf.Min(Mathf.Min(Ring(p, Vector2.zero, 40f, 7f),
+                                                    Mathf.Abs(new Vector2(p.x / 0.45f, p.y).magnitude - 40f) * 0.45f - 3f),
+                                          Mathf.Min(Mathf.Max(Mathf.Abs(p.y) - 3f, Mathf.Abs(p.x) - 40f),
+                                                    Mathf.Min(Mathf.Max(Mathf.Abs(p.y - 20f) - 3f, Mathf.Abs(p.x) - 34f),
+                                                              Mathf.Max(Mathf.Abs(p.y + 20f) - 3f, Mathf.Abs(p.x) - 34f))))),
             ("App_Aktien", p => Mathf.Min(Mathf.Min(Mathf.Min(Kapsel(p, V(-38, -22), V(-12, 4), 5f), Kapsel(p, V(-12, 4), V(4, -8), 5f)),
                                                     Mathf.Min(Kapsel(p, V(4, -8), V(28, 18), 5f), Dreieck(p, V(40, 32), V(16, 26), V(36, 6)))),
                                           Kapsel(p, V(-40, -38), V(40, -38), 3f))),

@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_Kredit
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: www.credito-na-hora.rio
+  kurzName: "Cr\xE9dito na Hora"
+  symbol: App_RioNet
+  seite: {fileID: 0}
+  lesezeichen: 0
+  logo: "CR\xC9DITO NA HORA"
+  slogan: "Geld sofort. Zinsen sp\xE4ter. Viel sp\xE4ter. F\xFCr immer."
+  kopfBild: {fileID: 0}
+  lauftexte:
+  - "Ohne Pr\xFCfung!"
+  - Ohne Fragen!
+  - Ohne Ausweg!
+  - 'Zinssatz: ja.'
+  sticker:
+  - SOFORT!
+  - 0% FRAGEN
+  schraeg: 0
+  farben:
+    grund: {r: 0.91764706, g: 0.9490196, b: 1, a: 1}
+    flaeche: {r: 0.8509804, g: 0.90588236, b: 1, a: 1}
+    karte: {r: 1, g: 1, b: 1, a: 1}
+    karteHell: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+    braun: {r: 0.7254902, g: 0.8117647, b: 0.9607843, a: 1}
+    braunHell: {r: 0.56078434, g: 0.69803923, b: 0.93333334, a: 1}
+    text: {r: 0.039215688, g: 0.101960786, b: 0.22745098, a: 1}
+    textLeise: {r: 0.23921569, g: 0.3137255, b: 0.47058824, a: 1}
+    gruen: {r: 0, g: 0.65882355, b: 0.41960785, a: 1}
+    rot: {r: 0.84313726, g: 0.14901961, b: 0.23921569, a: 1}
+  akzent: {r: 0, g: 0.65882355, b: 0.41960785, a: 1}
+  kopf: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 1}
+  kopf2: {r: 0, g: 0.65882355, b: 0.41960785, a: 1}
+  logoFarbe: {r: 1, g: 1, b: 1, a: 1}
+  logoRand: {r: 0.023529412, g: 0.1882353, b: 0.49803922, a: 1}
+  sloganFarbe: {r: 1, g: 1, b: 1, a: 1}
+  lauf: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 1}
+  laufText: {r: 1, g: 1, b: 1, a: 1}
+  musterFarbe: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 0.12}
+  rand: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 1}
+  schrift: 0
+  grossbuchstaben: 1
+  kursiv: 0
+  schatten: 0
+  form: 0
+  muster: 2
+  effekte: 288
+  besucher: 250000
+  sterne: 4.9
+  bewertungen: 4
+  popupChance: 0.55
+  popupAbstand: {x: 8, y: 14}
+  werbung:
+  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
+  - {fileID: 11400000, guid: b9f5f74a474c2ac4da65c1c135f76ae9, type: 2}
+  - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  - {fileID: 11400000, guid: b878e0f2bc6dfed49ab5f1a2b31a5b30, type: 2}
+  bannerText: R$ 50.000 IN 5 MINUTEN!
+  fakeTitel: R$ 50.000 IN 5 MINUTEN!
+  fakeText: "Ohne Bonit\xE4tspr\xFCfung, ohne Fragen, ohne Ausweg.\nZinssatz: ja.\nLaufzeit: bis du alt bist.\n\nUnser Inkasso-Team freut sich schon auf dich."
+  fakeKnopf: JETZT GELD HOLEN
+  fakeZiel: {fileID: 0}
+  fakeMeldung: 'Antrag abgelehnt. Grund: Du hast gefragt.'

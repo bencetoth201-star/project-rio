@@ -34,6 +34,8 @@ namespace Rio.Handy
             public RioHandyApp prefab;
             [Tooltip("Statt im Handy im Vollbild (Shops): Prefab mit einer RioVollbildApp. Gesetzt, zaehlt prefab nicht.")]
             public RioVollbildApp vollbild;
+            [Tooltip("Ziel in der Vollbild-App: beim Browser (RioNet) die Adresse der Website, die das Symbol oeffnet (Lesezeichen).")]
+            public string adresse;
         }
 
         [Header("Formen")]

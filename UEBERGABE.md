@@ -1615,6 +1615,108 @@ Império / Yacht Soberana gestohlen → IMPR / SOBR fallen je Teil (höchstens
   `RioWetterDaten → Tageslauf Licht`.
 * Test auf dem Gerät.
 
+## Handy: Browser „RioNet“ mit Fake-Websites (Bence)
+
+Stand 16.12.2026, MVP. Die website-artigen Apps sind jetzt **Lesezeichen**
+in einem Browser: Clothing, Imóveis, Escort, Armas, Hehler, Wetten,
+Aktien. Neue App **RioNet** (Globus) im Homescreen nach der Karte. Die
+Basis-Apps (Nachrichten, Kontakte, Karte, Banco, Einstellungen, Radio,
+Wetter) sehen aus wie vorher. **Kauf-, Inventar- und Banco-Logik sind
+unverändert**: Jede Seite ist das alte Shop-Prefab, das in einen
+billigen 2000er-Rahmen eingebaut wird. Im Editor im Play Mode getestet,
+quer (2960×1440) und hoch (1440×2960): alle Seiten, Pop-ups,
+Zurück-Reihenfolge, Lesezeichen, Kauf über Banco. Kein neues Paket, keine
+GIFs oder Videos, keine Downloads.
+
+### Einrichten
+
+`Tools → Rio → Handy → RioNet einrichten` (ist schon gelaufen). Mehrfach
+ausführbar: Geänderte Werte bleiben, nur fehlende Dateien kommen dazu.
+Es trägt die 7 Lesezeichen im Handy ein und legt die RioNet-App an.
+`… RioNet neu (überschreibt)` setzt Websites, Pop-ups und Schlagzeilen
+auf die Tabellen im Code zurück. Shop- und Handy-Erweiterungs-Werkzeug
+lassen Lesezeichen jetzt in Ruhe, wenn sie noch einmal laufen.
+
+### Ausprobieren
+
+1. Play, Handy (P). Der Homescreen hat 17 Apps in 5 Spalten.
+2. **Armas** antippen: Der Browser öffnet direkt
+   `http://www.armas-baratas.rio/`. Der Ladebalken braucht 0,3–0,8 s,
+   manchmal kommt „Seite lädt langsam …“ (gelb).
+3. Leiste: **‹** zurück, **›** vor, **⟳** neu laden, Adressfeld (Tippen
+   führt zur Startseite), **★** Lesezeichen, Banco-Kontostand, **X**.
+4. **Zurück** (auch die Android-Taste) schließt der Reihe nach: Pop-up,
+   Detailseite im Shop, vorige Seite, Startseite. Auf der Startseite
+   schließt Zurück den Browser.
+5. **Startseite „Achei!“** (`www.achei.rio`): Suchmaschinen-Parodie mit
+   Kacheln für alle Lesezeichen, „Finden!“, „Überrasch mich“ und
+   Schlagzeilen-Laufband.
+6. **Werbebanner** links und rechts (hoch: unten) führen auf andere
+   Seiten. Darunter sind vier Fake-Seiten ohne Shop: Você Ganhou,
+   Crédito na Hora, Antivirus Grátis, Solteiros Copacabana.
+7. **Pop-ups**: Es ist höchstens eins offen, frühestens alle 8–15 s, die
+   Chance ist je Seite einstellbar. Beim Laden, bei offener Rückfrage
+   und auf einer Detailseite (Kauf) kommt keins. Das kleine X und Zurück
+   schließen es. Der Knopf im Pop-up führt auf eine Fake-Seite.
+8. Unbekannte Adresse: 404-Seite mit „Zur Startseite“.
+
+### Was wo
+
+| Teil | Daten (Assets) | Code |
+|---|---|---|
+| Browser | `Prefabs/Vollbild/App_RioNet.prefab` | `RioAppBrowser` (Rahmen, Verlauf, Laden, Seitenbau, Effekte, Pop-ups) |
+| Website-Look | `Shops/RioNet/Seite_*.asset` (11 Seiten) | `RioSiteTheme` (ScriptableObject, Menü *Rio/Handy/RioNet-Seite*) |
+| Suchmaschine, Pop-ups, Schlagzeilen, Ladezeiten | `Shops/RioNet/RioNet.asset` | `RioNetDaten` |
+| Formen (Sterne, Sticker, Flammen, Herzen, Rahmen, Muster) | `Resources/RioNetAtlas.png` (1024², ASTC, mit Mipmaps) | `RioNetGrafik` (rechnet den Atlas als SDF, gestochen scharf) |
+| Lesezeichen im Handy | `Resources/RioHandyMittel.asset` (Feld `adresse` je App) | `RioHandyMittel.App.adresse`, `RioHandy.WebOeffnen(adresse)` |
+| Werkzeug | | `Editor/RioNetWerkzeug` |
+
+Adressen: `armas-baratas.rio`, `sem-perguntas.rio` (Hehler),
+`imoveis-top10.com.rio`, `aposta-certa.rio`, `moda-mega-liquida.rio`
+(Clothing), `encontros-vip.rio` (Escort), `bolsa-do-povo.rio` (Aktien).
+
+### Neue Website anlegen
+
+1. Rechtsklick in `Shops/RioNet` → *Create → Rio → Handy → RioNet-Seite*.
+2. Adresse, Logo, Slogan, Farben, Schrift, Form, Muster und Effekte
+   (Flammen, Glitzer, Grinser, Matrix, Neon, Countdown, Herzen, Ticker,
+   Blinken) eintragen. Lauftexte und Sticker sind einfache Textlisten.
+3. **Mit Shop**: Feld `seite` = ein Vollbild-Prefab (z. B. ein neuer
+   `RioShopApp`-Katalog). **Ohne Shop**: Fake-Titel, -Text, -Knopf und
+   Ziel ausfüllen.
+4. In `RioNet.asset` unter `seiten` eintragen. `werbung` verlinkt andere
+   Seiten als Banner.
+5. Als Handy-App: In `RioHandyMittel` einen Eintrag mit `vollbild` =
+   `App_RioNet` und `adresse` = die neue Adresse. Aus Code geht
+   `RioHandy.Da.WebOeffnen("www.…rio")`.
+
+### Eingriffe in bestehende Skripte
+
+| Datei | Was |
+|---|---|
+| `RioVollbild` | Farbpalette je Website (`Farben`, `FarbenSetzen`), App ohne eigene Leiste, App darf Knöpfe und Liste für den Fokus filtern, `Oeffnen(vorlage, adresse)`. |
+| `RioVollbildApp` | Virtuelle Haken `EigeneLeiste`, `Ziel(adresse)`, `KnopfErlaubt`, `ListeErlaubt`, `Beschaeftigt`. |
+| `RioShopApp` | `AkzentStil` (Akzent je Website), `Beschaeftigt` bei offener Detailseite, Preise und Texte bleiben auf jeder Palette lesbar. |
+| `RioUi` / neu `RioUiStil` | Optionaler Stil je Teilbaum (Schrift, eckige Kanten, Kontrast). Ohne Stil bleibt alles wie vorher. |
+| `RioHandy`, `RioHandy.Vollbild` | Adresse an den Browser durchreichen, Website-Prefabs beim Start vorwärmen, `WebOeffnen`. |
+| `RioHandyHeim` | Ab 17 Apps 5 Spalten. |
+| `RioHandyErzeugen` | Globus-Symbol `App_RioNet`. |
+| `RioShopWerkzeug`, `RioHandyPlusWerkzeug` | Überschreiben Lesezeichen nicht mehr. |
+
+### Offen
+
+* **Comic-Schrift**: „Billig“-Seiten nutzen LiberationSans (liegt bei
+  TextMeshPro). Eine echte Comic-Schrift (OFL) wäre ein Download, das
+  steht noch aus.
+* Die Shops in den Seiten sind die alten Prefabs mit Website-Farben. Ein
+  eigenes Karten-Layout je Seite wäre der nächste Schritt.
+* Effekte laufen nur auf der sichtbaren Seite; auf dem Gerät messen
+  (Atlas ≈ 1,3 MB mit Mipmaps, jede Seite hat eigene Canvases für die
+  Animationen).
+* Hehler-Seite: Der Hacker-Regen liegt leise auch hinter dem Inhalt. Wenn
+  er stört, in `RioAppBrowser.MatrixBauen` den zweiten Aufruf streichen.
+* Test auf dem Gerät.
+
 ## Movement: Gehen, Rennen, Sprinten (Bence)
 
 Stand 07.12.2026, MVP. Baut auf `BlockCharacterController` und

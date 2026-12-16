@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_Singles
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: www.solteiros-copacabana.rio
+  kurzName: Solteiros
+  symbol: App_RioNet
+  seite: {fileID: 0}
+  lesezeichen: 0
+  logo: Solteiros Copacabana
+  slogan: "Einsame Herzen in deiner N\xE4he. Sehr in deiner N\xE4he."
+  kopfBild: {fileID: 0}
+  lauftexte:
+  - 37 Singles online!
+  - "Alle lieben Strandspazierg\xE4nge"
+  - Profilbilder garantiert echt*
+  - '*von Stockfotos'
+  sticker:
+  - 37 ONLINE!
+  - GRATIS*
+  schraeg: -4
+  farben:
+    grund: {r: 1, g: 0.9411765, b: 0.9647059, a: 1}
+    flaeche: {r: 1, g: 0.8784314, b: 0.93333334, a: 1}
+    karte: {r: 1, g: 1, b: 1, a: 1}
+    karteHell: {r: 1, g: 0.96862745, b: 0.9843137, a: 1}
+    braun: {r: 1, g: 0.7607843, b: 0.8627451, a: 1}
+    braunHell: {r: 1, g: 0.6039216, b: 0.76862746, a: 1}
+    text: {r: 0.22745098, g: 0.039215688, b: 0.14117648, a: 1}
+    textLeise: {r: 0.47843137, g: 0.22745098, b: 0.36078432, a: 1}
+    gruen: {r: 0.05882353, g: 0.6313726, b: 0.29411766, a: 1}
+    rot: {r: 0.8784314, g: 0, b: 0.3019608, a: 1}
+  akzent: {r: 1, g: 0.18039216, b: 0.49411765, a: 1}
+  kopf: {r: 1, g: 0.37254903, b: 0.63529414, a: 1}
+  kopf2: {r: 1, g: 0.6039216, b: 0.23529412, a: 1}
+  logoFarbe: {r: 1, g: 1, b: 1, a: 1}
+  logoRand: {r: 0.7607843, g: 0.09411765, b: 0.35686275, a: 1}
+  sloganFarbe: {r: 1, g: 1, b: 1, a: 1}
+  lauf: {r: 1, g: 0.18039216, b: 0.49411765, a: 1}
+  laufText: {r: 1, g: 1, b: 1, a: 1}
+  musterFarbe: {r: 1, g: 0.37254903, b: 0.63529414, a: 0.2}
+  rand: {r: 1, g: 0.18039216, b: 0.49411765, a: 1}
+  schrift: 0
+  grossbuchstaben: 0
+  kursiv: 1
+  schatten: 0
+  form: 2
+  muster: 3
+  effekte: 320
+  besucher: 37
+  sterne: 4.6
+  bewertungen: 2
+  popupChance: 0.6
+  popupAbstand: {x: 8, y: 13}
+  werbung:
+  - {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
+  - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  - {fileID: 11400000, guid: 8dca4a8f831b8354c972682f8bbc8f3c, type: 2}
+  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+  bannerText: "37 SINGLES IN DEINER N\xC4HE!"
+  fakeTitel: "37 SINGLES IN DEINER N\xC4HE!"
+  fakeText: "Alle lieben lange Strandspazierg\xE4nge, Caipirinha und dein Bankkonto.\n\nKeine Sorge: Die Profilbilder sind garantiert echt*.\n*echte Stockfotos"
+  fakeKnopf: JETZT KENNENLERNEN
+  fakeZiel: {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
+  fakeMeldung: Alle 37 Singles sind gerade beim Strandspaziergang.

@@ -18,6 +18,9 @@ namespace Rio.Ui
         public bool an = true;
         public System.Action klick;
 
+        /// <summary>Textfarbe nach der Flaeche (schwarz/weiss), gesetzt von <see cref="RioUiStil"/>.</summary>
+        public bool kontrast;
+
         /// <summary>Bedienbar oder ausgegraut (bleibt sichtbar, Tippen tut nichts).</summary>
         public void An(bool wert)
         {
@@ -25,6 +28,12 @@ namespace Rio.Ui
             an = wert;
             bild.color = wert ? farbe : Color.Lerp(farbe, RioUi.T.dunkel, 0.65f);
             float a = wert ? 1f : 0.4f;
+            if (kontrast)
+            {
+                var k = RioUi.Kontrast(bild.color);
+                if (text != null) text.color = k;
+                if (icon != null) icon.color = k;
+            }
             if (text != null) text.alpha = a;
             if (icon != null) icon.color = RioUi.A(icon.color, a);
         }
@@ -130,7 +139,9 @@ namespace Rio.Ui
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(eltern, false);
             var t = go.AddComponent<TextMeshProUGUI>();
-            var font = Schrift(art);
+            var stil = RioUiStil.Von(eltern);
+            var font = stil != null && stil.Schrift(art) != null ? stil.Schrift(art) : Schrift(art);
+            if (stil != null && !stil.schatten) schatten = false;
             if (font != null) t.font = font;
             if (schatten && t.font != null) t.fontSharedMaterial = SchattenMaterial(t.font);
             t.fontSize = groesse;
@@ -142,7 +153,12 @@ namespace Rio.Ui
             t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
             t.richText = true;
-            if (art == RioSchrift.Titel) t.characterSpacing = 2f;
+            if (art == RioSchrift.Titel)
+            {
+                t.characterSpacing = stil != null ? stil.titelAbstand : 2f;
+                if (stil != null && stil.grossTitel) t.fontStyle |= FontStyles.UpperCase;
+                if (stil != null && stil.kursivTitel) t.fontStyle |= FontStyles.Italic;
+            }
             return t;
         }
 
@@ -220,12 +236,31 @@ namespace Rio.Ui
         /// </summary>
         public static Image Panel(string name, Transform eltern, Color farbe, bool kante = true, float fase = -1f)
         {
+            var stil = RioUiStil.Von(eltern);
+            if (stil != null && stil.panel != null) return StilPanel(name, eltern, farbe, kante, stil);
             var b = Bild(name, eltern, Fase, farbe);
             Faseln(b, fase);
             if (kante)
             {
                 var r = Bild("Kante", b.transform, FaseRand, new Color(T.sand.r, T.sand.g, T.sand.b, 0.22f));
                 Faseln(r, fase);
+                Strecken(r.rectTransform);
+            }
+            return b;
+        }
+
+        /// <summary>Panel in der Form eines <see cref="RioUiStil"/> (Website im Browser).</summary>
+        static Image StilPanel(string name, Transform eltern, Color farbe, bool kante, RioUiStil stil)
+        {
+            var b = Bild(name, eltern, stil.panel, farbe);
+            b.type = Image.Type.Sliced;
+            b.fillCenter = true;
+            b.pixelsPerUnitMultiplier = stil.panelPpu;
+            if (kante && stil.panelRand != null && stil.kante.a > 0.01f)
+            {
+                var r = Bild("Kante", b.transform, stil.panelRand, stil.kante);
+                r.type = Image.Type.Sliced;
+                r.pixelsPerUnitMultiplier = stil.panelPpu;
                 Strecken(r.rectTransform);
             }
             return b;
@@ -240,7 +275,8 @@ namespace Rio.Ui
         public static RioKnopf Knopf(string name, Transform eltern, Color farbe, string text, Sprite icon = null,
                                      float textGroesse = 30f, float iconGroesse = 46f)
         {
-            var k = new RioKnopf { farbe = farbe };
+            var stil = RioUiStil.Von(eltern);
+            var k = new RioKnopf { farbe = farbe, kontrast = stil != null && stil.kontrast };
             k.bild = Panel(name, eltern, farbe, true, 12f);
             k.rt = k.bild.rectTransform;
             k.glanz = Bild("Glanz", k.rt, Glanz, A(T.sandHell, 0f));
@@ -267,6 +303,12 @@ namespace Rio.Ui
                 k.text.rectTransform.offsetMin = new Vector2(icon != null ? iconGroesse + 30f : 16f, 0f);
                 k.text.rectTransform.offsetMax = new Vector2(-16f, 0f);
                 k.text.text = text;
+            }
+            if (k.kontrast)
+            {
+                var kc = Kontrast(farbe);
+                if (k.text != null) k.text.color = kc;
+                if (k.icon != null) k.icon.color = kc;
             }
             return k;
         }
@@ -298,6 +340,8 @@ namespace Rio.Ui
         /// <summary>Gefaste Flaeche ohne Struktur (Balken, Markierungen).</summary>
         public static Image Flaeche(string name, Transform eltern, Color farbe, float fase = -1f)
         {
+            var stil = RioUiStil.Von(eltern);
+            if (stil != null && stil.panel != null) return StilPanel(name, eltern, farbe, false, stil);
             var b = Bild(name, eltern, Fase, farbe);
             Faseln(b, fase);
             return b;
@@ -319,6 +363,62 @@ namespace Rio.Ui
             var b = Bild("Abdunkeln", eltern, Weiss, T.abdunkeln);
             Strecken(b.rectTransform, -4000f);
             return b;
+        }
+
+        // ------------------------------------------------ Kontrast
+
+        /// <summary>Relative Helligkeit (WCAG) einer Farbe.</summary>
+        public static float Helligkeit(Color c)
+        {
+            var l = c.linear;
+            return 0.2126f * l.r + 0.7152f * l.g + 0.0722f * l.b;
+        }
+
+        /// <summary>Kontrastverhaeltnis (1..21) zweier Farben.</summary>
+        public static float Kontrastwert(Color a, Color b)
+        {
+            float la = Helligkeit(a) + 0.05f, lb = Helligkeit(b) + 0.05f;
+            return la > lb ? la / lb : lb / la;
+        }
+
+        /// <summary>Fast schwarz oder fast weiss: was auf grund besser zu lesen ist.</summary>
+        public static Color Kontrast(Color grund)
+        {
+            var dunkel = new Color(0.07f, 0.06f, 0.06f, 1f);
+            var hell = new Color(0.99f, 0.98f, 0.95f, 1f);
+            return Kontrastwert(dunkel, grund) >= Kontrastwert(hell, grund) ? dunkel : hell;
+        }
+
+        /// <summary>
+        /// farbe so weit aufhellen oder abdunkeln (Farbton bleibt), dass sie
+        /// auf grund mindestens das Kontrastverhaeltnis mindest erreicht.
+        /// </summary>
+        public static Color Lesbar(Color farbe, Color grund, float mindest = 4.5f)
+        {
+            if (Kontrastwert(farbe, grund) >= mindest) return farbe;
+            var ziel = Kontrast(grund);
+            ziel.a = farbe.a;
+            for (int i = 1; i <= 10; i++)
+            {
+                var c = Color.Lerp(farbe, ziel, i * 0.1f);
+                if (Kontrastwert(c, grund) >= mindest) return c;
+            }
+            return ziel;
+        }
+
+        static readonly System.Text.RegularExpressions.Regex Farbtag =
+            new System.Text.RegularExpressions.Regex("<color=#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?>");
+
+        /// <summary>Alle &lt;color=#...&gt; im Rich Text auf grund lesbar machen.</summary>
+        public static string FarbenLesbar(string richText, Color grund, float mindest = 4.5f)
+        {
+            if (string.IsNullOrEmpty(richText) || richText.IndexOf("<color=#", System.StringComparison.Ordinal) < 0) return richText;
+            return Farbtag.Replace(richText, m =>
+            {
+                if (!ColorUtility.TryParseHtmlString("#" + m.Groups[1].Value, out var c)) return m.Value;
+                var l = Lesbar(c, grund, mindest);
+                return "<color=#" + ColorUtility.ToHtmlStringRGB(l) + m.Groups[2].Value + ">";
+            });
         }
 
         // ------------------------------------------------ Treffer

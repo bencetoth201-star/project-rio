@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_Gewonnen
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: www.voce-ganhou.rio
+  kurzName: "Voc\xEA Ganhou"
+  symbol: App_RioNet
+  seite: {fileID: 0}
+  lesezeichen: 0
+  logo: "VOC\xCA GANHOU!!!"
+  slogan: "Herzlichen Gl\xFCckwunsch, Besucher Nr. 1.000.000!"
+  kopfBild: {fileID: 0}
+  lauftexte:
+  - GEWINNER! GEWINNER! GEWINNER!
+  - "Jeder gewinnt! (Au\xDFer dir)"
+  - "Nur noch 1 Klick bis zum Gl\xFCck"
+  sticker:
+  - GRATIS!
+  - GEWINNER!
+  schraeg: -6
+  farben:
+    grund: {r: 1, g: 0.9764706, b: 0.8392157, a: 1}
+    flaeche: {r: 1, g: 0.9411765, b: 0.65882355, a: 1}
+    karte: {r: 1, g: 1, b: 1, a: 1}
+    karteHell: {r: 1, g: 0.9843137, b: 0.9019608, a: 1}
+    braun: {r: 1, g: 0.8235294, b: 0.3529412, a: 1}
+    braunHell: {r: 1, g: 0.6901961, b: 0, a: 1}
+    text: {r: 0.16470589, g: 0.101960786, b: 0, a: 1}
+    textLeise: {r: 0.41568628, g: 0.33333334, b: 0.1254902, a: 1}
+    gruen: {r: 0.09411765, g: 0.6431373, b: 0.22745098, a: 1}
+    rot: {r: 0.84313726, g: 0, b: 0.105882354, a: 1}
+  akzent: {r: 0.09411765, g: 0.7882353, b: 0.22745098, a: 1}
+  kopf: {r: 1, g: 0.9019608, b: 0, a: 1}
+  kopf2: {r: 1, g: 0.41568628, b: 0, a: 1}
+  logoFarbe: {r: 0.8901961, g: 0, b: 0.105882354, a: 1}
+  logoRand: {r: 1, g: 1, b: 1, a: 1}
+  sloganFarbe: {r: 0.16470589, g: 0.101960786, b: 0, a: 1}
+  lauf: {r: 0.8901961, g: 0, b: 0.105882354, a: 1}
+  laufText: {r: 1, g: 0.9490196, b: 0, a: 1}
+  musterFarbe: {r: 1, g: 0.6901961, b: 0, a: 0.3}
+  rand: {r: 0.8901961, g: 0, b: 0.105882354, a: 1}
+  schrift: 2
+  grossbuchstaben: 1
+  kursiv: 1
+  schatten: 0
+  form: 1
+  muster: 5
+  effekte: 258
+  besucher: 999999
+  sterne: 5
+  bewertungen: 1
+  popupChance: 0.7
+  popupAbstand: {x: 8, y: 12}
+  werbung:
+  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+  - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
+  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
+  - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
+  bannerText: DU HAST GEWONNEN!!!
+  fakeTitel: DU BIST DER 1.000.000. BESUCHER!
+  fakeText: "Du hast ein nagelneues MyPhone gewonnen!\nUm deinen Preis abzuholen, musst du nur noch eine kleine Bearbeitungsgeb\xFChr bezahlen.\n\nWie klein? Frag lieber nicht."
+  fakeKnopf: GEWINN ABHOLEN
+  fakeZiel: {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+  fakeMeldung: "Gewinn wird bearbeitet. Bearbeitungsgeb\xFChr: alles."

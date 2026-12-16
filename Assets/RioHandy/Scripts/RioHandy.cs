@@ -523,7 +523,7 @@ namespace Rio.Handy
             if (AnrufLaeuft) return;
             if (i >= 0 && i < Mittel.apps.Length && Mittel.apps[i].vollbild != null)
             {
-                VollbildOeffnen(Mittel.apps[i].vollbild);
+                VollbildOeffnen(Mittel.apps[i].vollbild, Mittel.apps[i].adresse);
                 return;
             }
             var app = AppHolen(i);

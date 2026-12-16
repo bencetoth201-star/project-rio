@@ -70,7 +70,8 @@ namespace Rio.Handy.EditorTools
                 if (i >= 0)
                 {
                     var a = apps[i];
-                    a.vollbild = e.vollbild;
+                    // Lesezeichen des Browsers (RioNet) bleiben Lesezeichen
+                    if (string.IsNullOrEmpty(a.adresse)) a.vollbild = e.vollbild;
                     a.prefab = null;
                     if (a.symbol == null || neu) a.symbol = e.symbol;
                     if (neu)

@@ -61,6 +61,23 @@ namespace Rio.Handy
         /// <summary>Schirm gedreht oder Fenstergroesse anders: neu anordnen.</summary>
         public virtual void GroesseGeaendert() { }
 
+        // ------------------------------------------------ Browser (RioNet)
+
+        /// <summary>Eigene Kopfleiste statt der des Vollbilds (Browser): der Inhalt reicht bis oben.</summary>
+        public virtual bool EigeneLeiste => false;
+
+        /// <summary>Ziel beim Oeffnen (Lesezeichen im Homescreen: Adresse der Website), vor <see cref="Zeigen"/>.</summary>
+        public virtual void Ziel(string adresse) { }
+
+        /// <summary>Zaehlt dieser Knopf der App gerade (Pop-up offen: nur seine)?</summary>
+        public virtual bool KnopfErlaubt(RioHandyKnopf k) => true;
+
+        /// <summary>Darf diese Liste gerade geschoben werden?</summary>
+        public virtual bool ListeErlaubt(RioHandyListe l) => true;
+
+        /// <summary>Laeuft gerade etwas, das nicht gestoert werden darf (Detailseite, Kauf)? Dann keine Pop-ups.</summary>
+        public virtual bool Beschaeftigt => false;
+
         /// <summary>
         /// Einmal beim Spielstart, am Prefab (nicht an einer Instanz): aus dem
         /// Gespeicherten wiederherstellen, was ohne offene App gilt (Marker

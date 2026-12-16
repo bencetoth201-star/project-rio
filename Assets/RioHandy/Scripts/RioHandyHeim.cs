@@ -20,6 +20,9 @@ namespace Rio.Handy
         const float ReiheHoeheEng = 124f, SpalteBreiteEng = 88f, SymbolEng = 76f, ZeichenEng = 46f;
         // Sehr eng: ab 13 Apps vier Reihen zu vier, Uhr und Hinweis ruecken zusammen
         const float RasterObenSehrEng = 268f, ReiheHoeheSehrEng = 102f, SymbolSehrEng = 68f, ZeichenSehrEng = 40f;
+        // Ab 17 Apps (Browser-Lesezeichen): fuenf je Reihe, sonst wie sehr eng
+        const int ProReiheFuenf = 5;
+        const float SpalteBreiteFuenf = 74f, SymbolFuenf = 62f, ZeichenFuenf = 36f;
 
         public Text uhr, datum, hinweisTitel, hinweisText;
         public Image hinweisSymbol;
@@ -68,7 +71,8 @@ namespace Rio.Handy
             // App-Raster
             int n = m.apps.Length;
             bool eng = n > 2 * ProReihe;
-            int proReihe = eng ? ProReiheEng : ProReihe;
+            bool fuenf = n > 4 * ProReiheEng;
+            int proReihe = fuenf ? ProReiheFuenf : eng ? ProReiheEng : ProReihe;
             float reiheHoehe = eng ? ReiheHoeheEng : ReiheHoehe, spalteBreite = eng ? SpalteBreiteEng : SpalteBreite;
             float symbol = eng ? SymbolEng : Symbol, zeichenGroesse = eng ? ZeichenEng : Zeichen, rundung = eng ? 24f : 30f;
             float rasterOben = RasterOben;
@@ -79,6 +83,13 @@ namespace Rio.Handy
                 symbol = SymbolSehrEng;
                 zeichenGroesse = ZeichenSehrEng;
                 rundung = 21f;
+            }
+            if (fuenf)
+            {
+                spalteBreite = SpalteBreiteFuenf;
+                symbol = SymbolFuenf;
+                zeichenGroesse = ZeichenFuenf;
+                rundung = 19f;
             }
             app.apps = new RioHandyKnopf[n];
             app.punkte = new GameObject[n];
@@ -109,12 +120,12 @@ namespace Rio.Handy
                 zeichen.preserveAspect = true;
                 RioHandyBau.Setzen(zeichen.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
                                    new Vector2(zeichenGroesse, zeichenGroesse));
-                var name = b.Schrift("Name", feld, sehrEng ? 17 : 19, FontStyle.Bold, TextAnchor.UpperCenter, RioHandyFarben.SandHell);
+                var name = b.Schrift("Name", feld, fuenf ? 16 : sehrEng ? 17 : 19, FontStyle.Bold, TextAnchor.UpperCenter, RioHandyFarben.SandHell);
                 name.text = e.name;
                 // Lange Namen (Einstellungen) werden etwas kleiner statt abgeschnitten
                 name.resizeTextForBestFit = true;
-                name.resizeTextMinSize = sehrEng ? 13 : 15;
-                name.resizeTextMaxSize = sehrEng ? 17 : 19;
+                name.resizeTextMinSize = fuenf ? 12 : sehrEng ? 13 : 15;
+                name.resizeTextMaxSize = fuenf ? 16 : sehrEng ? 17 : 19;
                 name.horizontalOverflow = HorizontalWrapMode.Wrap;
                 RioHandyBau.Setzen(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                                    new Vector2(0f, -symbol - (sehrEng ? 9f : 10f)), new Vector2(spalteBreite + 6f, 26f));

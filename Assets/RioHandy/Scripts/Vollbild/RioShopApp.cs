@@ -30,7 +30,12 @@ namespace Rio.Handy
 
         public override string Titel => katalog != null ? katalog.titel : name;
         public override string Unterzeile => katalog != null ? katalog.unterzeile : "";
-        public override Color Akzent => katalog != null ? katalog.akzent : base.Akzent;
+        public override Color Akzent => AkzentStil ?? (katalog != null ? katalog.akzent : base.Akzent);
+
+        /// <summary>Akzent der Website im Browser (RioNet), sonst null.</summary>
+        public Color? AkzentStil { get; set; }
+
+        public override bool Beschaeftigt => _offen != null;
 
         /// <summary>Ein Knopf der Detailseite.</summary>
         protected struct Aktion
@@ -373,6 +378,7 @@ namespace Rio.Handy
             k.zeile.text = KartenZeile(a);
             k.preis.text = PreisText(a);
             k.preis.color = PreisFarbe(a);
+            if (RioVollbild.Gestylt) k.preis.color = RioUi.Lesbar(k.preis.color, k.grund.color);
             Abzeichen(a, out string text, out Color farbe);
             bool zeigen = !string.IsNullOrEmpty(text);
             k.abzeichenGrund.gameObject.SetActive(zeigen);
@@ -380,6 +386,7 @@ namespace Rio.Handy
             {
                 k.abzeichen.text = text;
                 k.abzeichenGrund.color = farbe;
+                if (RioVollbild.Gestylt) k.abzeichen.color = RioUi.Kontrast(farbe);
                 k.abzeichenGrund.rectTransform.sizeDelta = new Vector2(k.abzeichen.GetPreferredValues(text).x + 26f, 40f);
             }
         }
@@ -495,10 +502,11 @@ namespace Rio.Handy
             _detailName.text = a.anzeigeName;
             _detailPreis.text = PreisText(a);
             _detailPreis.color = PreisFarbe(a);
+            if (RioVollbild.Gestylt) _detailPreis.color = RioUi.Lesbar(_detailPreis.color, RioVollbild.Flaeche);
 
             _sb.Clear();
             DetailText(a, _sb);
-            _detailInfo.text = _sb.ToString();
+            _detailInfo.text = RioVollbild.Gestylt ? RioUi.FarbenLesbar(_sb.ToString(), RioVollbild.Flaeche) : _sb.ToString();
 
             _aktionen.Clear();
             Aktionen(a, _aktionen);
