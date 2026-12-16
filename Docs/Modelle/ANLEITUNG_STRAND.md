@@ -4,8 +4,8 @@ Low-Poly-Strandobjekte für Copacabana/Ipanema im Stil der Rio-Häuser und -Stra
 
 ## Inhalt
 ```
-Assets/RioStrand/Modelle/*.glb   20 Objekte (glTF binär, mit Ankerpunkten)
-Assets/RioStrand/strand.json     Name, Kategorie, Fläche, Dreiecke, Anker, Farb-Slots
+Assets/Rio/Modelle/Strand/*.glb   20 Objekte (glTF binär, mit Ankerpunkten)
+Assets/Rio/Modelle/Strand/strand.json     Name, Kategorie, Fläche, Dreiecke, Anker, Farb-Slots
 Extras/OBJ/                      dieselben Objekte als .obj/.mtl (ohne Anker)
 Extras/Generator/                Python-Generator (beach.py)
 ```

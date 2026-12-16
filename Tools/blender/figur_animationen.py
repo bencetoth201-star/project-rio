@@ -42,7 +42,7 @@ import figur_waffen as W
 import figur_masse as M
 
 ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..",
-                                    "Assets", "RioFigur", "Modelle"))
+                                    "Assets", "Rio", "Modelle", "Figur"))
 
 # Die Bildnummern in den Animationen unten zaehlen in Takten, nicht in
 # ausgegebenen Bildern. DICHTE sagt, wie viele Bilder je Takt

@@ -13,15 +13,15 @@ diese löschen und durch die Dateien aus diesem Paket ersetzen (neue Namen `01_�
 
 ## Inhalt
 ```
-Assets/RioHeists/Modelle/*.glb            Casa Império (01), Yacht (02), Casa Império abgeriegelt (03) – glTF binär, Anker, bewegliche Teile, Hitboxen
-Assets/RioHeists/Scripts/RioBeute.cs      Komponente für stehlbare Teile (Art, Wert, Greifbereich, Event „Gestohlen“, Ausrüstung)
-Assets/RioHeists/Scripts/RioHeist.cs      RioHeist.Einrichten(modell): Beute-Komponenten anhängen, Werte-Tabelle, Anker-Suche
-Assets/RioHeists/Scripts/RioAbriegelung.cs  Tausch normal ↔ abgeriegelt + Rollläden/Panzertüren/Gitter fahren
-Assets/RioHeists/Editor/RioHeistPlatzierer.cs   Tools ▸ Rio Heists ▸ Platzhalter ersetzen / Abriegelung vorbereiten
-Assets/RioHeists/Kanalisation/*.glb       Maya-Kanal-Baukasten (16 Modelle)
-Assets/RioHeists/Kanalisation/Scripts/    RioKanal (Andocken/Stapeln), RioGeheimtor, RioBootslift
-Assets/RioHeists/Kanalisation/Editor/RioKanalWerkzeug.cs  Tools ▸ Rio Heists ▸ Kanal an Palast andocken / Zwei Anker verbinden / Kanal-Teile einrichten
-Assets/RioHeists/heists.json              Maße, Dreiecke, alle Anker (x, y, z, yaw), bewegliche Teile, Beute-Liste
+Assets/Rio/Modelle/Heists/*.glb            Casa Império (01), Yacht (02), Casa Império abgeriegelt (03) – glTF binär, Anker, bewegliche Teile, Hitboxen
+Assets/Rio/Scripts/Heists/RioBeute.cs      Komponente für stehlbare Teile (Art, Wert, Greifbereich, Event „Gestohlen“, Ausrüstung)
+Assets/Rio/Scripts/Heists/RioHeist.cs      RioHeist.Einrichten(modell): Beute-Komponenten anhängen, Werte-Tabelle, Anker-Suche
+Assets/Rio/Scripts/Heists/RioAbriegelung.cs  Tausch normal ↔ abgeriegelt + Rollläden/Panzertüren/Gitter fahren
+Assets/Rio/Editor/Heists/RioHeistPlatzierer.cs   Tools ▸ Rio Heists ▸ Platzhalter ersetzen / Abriegelung vorbereiten
+Assets/Rio/Modelle/Kanalisation/*.glb       Maya-Kanal-Baukasten (16 Modelle)
+Assets/Rio/Scripts/Heists/Kanalisation/    RioKanal (Andocken/Stapeln), RioGeheimtor, RioBootslift
+Assets/Rio/Editor/Heists/Kanalisation/RioKanalWerkzeug.cs  Tools ▸ Rio Heists ▸ Kanal an Palast andocken / Zwei Anker verbinden / Kanal-Teile einrichten
+Assets/Rio/Modelle/Heists/heists.json              Maße, Dreiecke, alle Anker (x, y, z, yaw), bewegliche Teile, Beute-Liste
 Assets/RioGemeinsam/                      RioKollision (Hitboxen) – identisch mit den anderen Rio-Paketen
 Extras/OBJ/  Extras/Generator/            .obj/.mtl und die Python-Generatoren (palacio.py, yacht.py, kanal.py)
 ```
@@ -35,7 +35,7 @@ Extras/OBJ/  Extras/Generator/            .obj/.mtl und die Python-Generatoren (
    Platzhalter-Unterkante (Yacht: Unterkante = Wasserlinie), dreht wie der Platzhalter, richtet Hitboxen, Static-Flags und
    Beute-Komponenten ein. Der Häuser-Platzierer überspringt diese Platzhalter jetzt.
 3. Für den Heist mit Abriegelung: Palast auswählen → **Tools ▸ Rio Heists ▸ Abriegelung vorbereiten** (siehe „Abriegelung“).
-4. Maya-Kanalisation: Teile aus `Assets/RioHeists/Kanalisation` in die Szene ziehen, mit **Kanal an Palast andocken** /
+4. Maya-Kanalisation: Teile aus `Assets/Rio/Modelle/Kanalisation` in die Szene ziehen, mit **Kanal an Palast andocken** /
    **Zwei Anker verbinden** zusammensetzen, dann **Kanal-Teile einrichten (Auswahl)** (siehe „Maya-Kanalisation“).
 5. Zur Laufzeit gespawnt: `RioKollision.Einrichten(instanz); RioHeist.Einrichten(instanz);` (Read/Write der Meshes im glTFast-Importer an).
 - 1 Einheit = 1 m, Y oben. **glTFast spiegelt X beim Import** → Ankerpositionen immer aus den Child-Transforms lesen, Drehrichtungen
