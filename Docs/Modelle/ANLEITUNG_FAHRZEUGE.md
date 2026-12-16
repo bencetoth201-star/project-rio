@@ -4,9 +4,9 @@ Fiktives Sport-Coupé (eigenes Design, keine echte Marke) im Low-Poly-Stil der R
 
 ## Inhalt
 ```
-Assets/RioFahrzeuge/Modelle/valente_gt.glb   Modell (glTF-Binary, Import über glTFast)
-Assets/RioFahrzeuge/fahrzeuge.json           Maße, Dreiecke, Farb-Slots, Anker
-Assets/RioHaeuser/Scripts/RioHausDaten.cs    AKTUALISIERTE Version (enthält jetzt die Paletten paint/rim/caliper)
+Assets/Rio/Modelle/Fahrzeuge/valente_gt.glb   Modell (glTF-Binary, Import über glTFast)
+Assets/Rio/Modelle/Fahrzeuge/fahrzeuge.json           Maße, Dreiecke, Farb-Slots, Anker
+Assets/Rio/Scripts/Haeuser/RioHausDaten.cs    AKTUALISIERTE Version (enthält jetzt die Paletten paint/rim/caliper)
                                             -> ersetzt die gleichnamige Datei aus dem Häuser-Paket
 Extras/OBJ/, Extras/Generator/               Fallback-Format und Python-Generator
 ```

@@ -13,8 +13,8 @@ Zyklen trugen 1,5 und 3,2 m/s, und die Fuesse liefen mit zweieinhalbfacher
 Geschwindigkeit durch.
 
 Die Zahlen hier gehoeren in zwei Dateien:
-  Assets/_Project/Scripts/Player/BlockCharacterController.cs  (Schub)
-  Assets/RioFigur/Editor/RioFigurController.cs                (Mischbaum)
+  Assets/Rio/Scripts/Basis/Player/BlockCharacterController.cs  (Schub)
+  Assets/Rio/Editor/Figur/RioFigurController.cs                (Mischbaum)
 
 Gemessen wird am Standfuss. Solange ein Fuss auf dem Boden steht, steht er
 in Wirklichkeit still und der Koerper zieht an ihm vorbei; im Modell, das

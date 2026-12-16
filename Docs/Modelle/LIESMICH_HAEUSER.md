@@ -103,7 +103,7 @@ Die Materialien `glass`, `glass_open`, `glass_big`, `glass_bank`, `glass_shop`, 
 
 ## Ohne glTFast
 Im Ordner `Extras/OBJ` liegen dieselben Häuser als .obj + .mtl. Unity liest sie ohne Plugin. Lege sie dann in
-`Assets/RioHaeuser/Modelle`. Die Ankerpunkte fehlen bei OBJ. In URP müssen die importierten Materialien eventuell
+`Assets/Rio/Modelle/Haeuser`. Die Ankerpunkte fehlen bei OBJ. In URP müssen die importierten Materialien eventuell
 auf URP umgestellt werden.
 
 ## Technik

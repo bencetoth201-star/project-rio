@@ -11,7 +11,7 @@ Arbeitsstand: Grundgerüst. Das Spielkonzept liegt in
 ## Nach einem frischen Clone
 
 Die Welt und die Spielfigur liegen **nicht** im Repo. Beide entstehen
-prozedural aus den Generatoren unter `Assets/_Project/Editor/`, mit festem
+prozedural aus den Generatoren unter `Assets/Rio/Editor/Basis/`, mit festem
 Seed, also jedes Mal identisch. 47 MB Mesh-Assets in der Versionsverwaltung
 wären Unsinn, wenn zwei Sekunden Rechenzeit dasselbe liefern.
 
@@ -31,33 +31,55 @@ Die Szene selbst liegt ebenfalls nicht im Repo - sie ist das Ergebnis der
 Generatoren, nicht ihre Quelle. Vor dem ersten Bau ist sie leer oder gar
 nicht da. Das ist erwartet.
 
-**Zu zweit arbeiten:** siehe `ZUSAMMENARBEIT.md`.
+**Zu zweit arbeiten:** siehe `Docs/ZUSAMMENARBEIT.md`.
 
 Beide Generatoren brechen ab, wenn der Play Mode läuft — dort gebaute
 Objekte verschwinden beim Stoppen wieder.
 
 ## Was wo liegt
 
+Alles Eigene liegt unter `Assets/Rio/`, sortiert nach **Art der Datei**.
+In jedem Art-Ordner gibt es einen Unterordner pro Bereich
+(Figur, Kampf, Waffenrad, Inventar, Handy, Ui, Heists, Haeuser, Basis, ...).
+
 | Pfad | Inhalt |
 |---|---|
-| `Assets/_Project/Editor/World/` | Weltgenerator: Kartendaten, Gelände, Hausverteilung, Wahrzeichen |
-| `Assets/_Project/Editor/Player/` | Generator für die Block-Figur |
-| `Assets/_Project/Scripts/Player/` | Steuerung, Kamera, Lauf-Rig (Laufzeitcode) |
-| `Assets/_Project/Scripts/World/` | Hausdaten und Streaming (Laufzeitcode) |
-| `Assets/RioHaeuser/` | 33 Gebäudemodelle samt Farbsystem, darunter Stadion, Nachtclub, Juwelier, Kleiderladen, Tuning-Werkstatt |
-| `Assets/RioStrassen/` | 56 Straßen-, Brücken- und Geländeteile |
-| `Assets/RioHafen/`, `Assets/RioStrand/`, `Assets/RioFahrzeuge/` | Hafen-Baukasten mit Containerschiff, 20 Strandobjekte, Valente GT |
-| `Assets/RioHeists/` | Casa Império (Banco Central), Megayacht SOBERANA, Maya-Kanalisation, Beute- und Abriegelungs-Skripte |
-| `Assets/RioOnline/` | Flughafen, Cristo, Krankenhaus, Militärbasis, Casino, Hochhäuser, Drughouse, Fahrzeuge, Waffen |
-| `Assets/RioGemeinsam/` | Hitboxen für alle Modelle (`Tools → Rio → Hitboxen einrichten`) |
-| `Docs/Modelle/` | Anleitungen zu allen Modellpaketen (Anker, bewegliche Teile, Heist-Abläufe) |
-| `Assets/_Project/Materials/` | Flache Farbmaterialien |
-| `Assets/_Project/Generated/` | Erzeugte Meshes und Hausdaten — nicht im Repo |
+| `Assets/Rio/Scripts/<Bereich>/` | Laufzeitcode (C#) |
+| `Assets/Rio/Editor/<Bereich>/` | Editor-Werkzeuge (Menü `Tools → Rio → ...`) |
+| `Assets/Rio/Modelle/<Bereich>/` | Alle 3D-Objekte (glb/fbx) samt ihrer Paket-JSONs |
+| `Assets/Rio/Animationen/<Bereich>/` | Animationen, Mixamo-Clips, `RioFigur.controller` |
+| `Assets/Rio/Prefabs/<Bereich>/` | Prefabs (Handy-Apps, Duffelbag, Props) |
+| `Assets/Rio/Materialien/<Bereich>/` | Materialien |
+| `Assets/Rio/Bilder/<Bereich>/` | Texturen, Icons, Symbole, Kontaktbilder |
+| `Assets/Rio/Klaenge/<Bereich>/` | Sounds (Waffen, Schreie, Radio) |
+| `Assets/Rio/Daten/<Bereich>/` | ScriptableObject-Daten (Waffen, Kontakte, Shops) |
+| `Assets/Rio/Resources/` | Was zur Laufzeit per `Resources.Load` geladen wird |
+| `Assets/Rio/Schriften/` | Schriften (Barlow) |
+| `Assets/Rio/Generiert/` | Erzeugte Meshes und Hausdaten — nicht im Repo |
+| `Docs/` | Übergabe (`UEBERGABE.md`), Zusammenarbeit, Anleitung für Felix, Modell-Anleitungen |
+| `Tools/` | Python-Skripte (Kataloge, Karten) und Blender-Skripte für die Figur |
+
+Wichtige Bereiche:
+
+| Pfad | Inhalt |
+|---|---|
+| `Assets/Rio/Editor/Basis/World/` | Weltgenerator: Kartendaten, Gelände, Hausverteilung, Wahrzeichen |
+| `Assets/Rio/Editor/Basis/Player/` | Generator für die Block-Figur |
+| `Assets/Rio/Scripts/Basis/Player/` | Steuerung, Kamera, Lauf-Rig |
+| `Assets/Rio/Modelle/Haeuser/` | 33 Gebäudemodelle, darunter Stadion, Nachtclub, Juwelier |
+| `Assets/Rio/Modelle/Strassen/` | 56 Straßen-, Brücken- und Geländeteile |
+| `Assets/Rio/Modelle/Hafen/`, `Strand/`, `Fahrzeuge/` | Hafen-Baukasten, 20 Strandobjekte, Valente GT |
+| `Assets/Rio/Modelle/Heists/`, `Kanalisation/` | Casa Império, Megayacht SOBERANA, Maya-Kanalisation |
+| `Assets/Rio/Modelle/Online/` | Flughafen, Cristo, Krankenhaus, Militärbasis, Casino, Hochhäuser, Waffen |
+| `Assets/Rio/Scripts/Gemeinsam/` | Hitboxen für alle Modelle (`Tools → Rio → Hitboxen einrichten`) |
+
+**Neue Dateien** bitte gleich nach diesem Schema ablegen, also nicht wieder
+einen eigenen `Assets/RioXyz/`-Ordner anlegen.
 
 ## Wahrzeichen
 
 Die Orte aus der Legende sind keine Klötze mehr, sondern echte Modelle
-(`Assets/_Project/Editor/World/RioWahrzeichen.cs`). Jedes sucht sich beim
+(`Assets/Rio/Editor/Basis/World/RioWahrzeichen.cs`). Jedes sucht sich beim
 Weltbau einen Platz nahe seinem Ort auf der Karte, nimmt seine Fläche aus
 der Stadt, ebnet das Gelände ein und wird am Ende mit Hitboxen und Farben
 gesetzt. Dazu kommen Hochhäuser, Drughouse, Tuning-Werkstatt, ein

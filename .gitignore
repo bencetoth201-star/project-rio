@@ -57,10 +57,10 @@ desktop.ini
 
 # ---- Generierte Meshes ----
 # Welt und Figur entstehen prozedural aus den Generatoren in
-# Assets/_Project/Editor. Fester Seed, also immer dasselbe Ergebnis.
+# Assets/Rio/Editor/Basis. Fester Seed, also immer dasselbe Ergebnis.
 # 47 MB Mesh-Assets gehoeren nicht in die Versionsverwaltung.
 # Nach einem frischen Clone: Tools > Rio > Welt bauen, dann Block-Figur bauen.
-/Assets/_Project/Generated/
+/Assets/Rio/Generiert/
 
 # Die Szene ist das Ergebnis der Generatoren, nicht ihre Quelle.
 # Sie enthaelt nach einem Weltbau ueber 1000 Objekte und 2,3 MB YAML, die

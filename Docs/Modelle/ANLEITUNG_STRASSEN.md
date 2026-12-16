@@ -4,8 +4,8 @@ Modularer Straßen- und Geländebaukasten im Low-Poly-Stil der Rio-Häuser (glei
 
 ## Inhalt
 ```
-Assets/RioStrassen/Modelle/*.glb   alle Teile + 00_beispiel_viertel.glb (Demo, nur zum Anschauen)
-Assets/RioStrassen/strassen.json   Größe, Dreiecke und Anker (mit Drehung) jedes Teils
+Assets/Rio/Modelle/Strassen/*.glb   alle Teile + 00_beispiel_viertel.glb (Demo, nur zum Anschauen)
+Assets/Rio/Modelle/Strassen/strassen.json   Größe, Dreiecke und Anker (mit Drehung) jedes Teils
 Extras/OBJ/                        dieselben Teile als .obj/.mtl (ohne Anker)
 Extras/Generator/                  Python-Generator (roads.py, roads2.py, roads3.py)
 ```

@@ -18,8 +18,8 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STRASSEN = os.path.join(ROOT, "Assets", "RioStrassen", "strassen.json")
-ZIEL = os.path.join(ROOT, "Assets", "_Project", "Editor", "World", "RioModelCatalog.cs")
+STRASSEN = os.path.join(ROOT, "Assets", "Rio", "Modelle", "Strassen", "strassen.json")
+ZIEL = os.path.join(ROOT, "Assets", "Rio", "Editor", "Basis", "World", "RioModelCatalog.cs")
 
 # Himmelsrichtungen als Bitmaske, in Unity-Richtungen
 N, E, S, W = 1, 2, 4, 8
@@ -147,7 +147,7 @@ ZUGRIFF = '''        public struct Entry
                 var h = RioHausDaten.Haeuser[index];
                 return new Entry
                 {
-                    path = $"Assets/RioHaeuser/Modelle/{h.slug}.glb",
+                    path = $"Assets/Rio/Modelle/Haeuser/{h.slug}.glb",
                     lot = new Vector2(h.lotBreite, h.lotTiefe),
                     height = HouseHeight[index],
                     isRoad = false,
@@ -158,7 +158,7 @@ ZUGRIFF = '''        public struct Entry
             int r = index - RoadBase;
             return new Entry
             {
-                path = $"Assets/RioStrassen/Modelle/{RoadSlugs[r]}.glb",
+                path = $"Assets/Rio/Modelle/Strassen/{RoadSlugs[r]}.glb",
                 lot = new Vector2(RoadSize[r, 0], RoadSize[r, 1]),
                 height = RoadSize[r, 2],
                 isRoad = true,

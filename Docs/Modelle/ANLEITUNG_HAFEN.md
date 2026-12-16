@@ -5,8 +5,8 @@ Containerbrücke (STS), Portalkran (RTG), Containerstapler, Container 20/40 Fuß
 
 ## Inhalt
 ```
-Assets/RioHafen/Modelle/*.glb   17 Teile (glTF binär, mit Ankern und animierbaren Unter-Nodes)
-Assets/RioHafen/hafen.json      Name, Kategorie, Maße, Dreiecke, Anker, Farb-Slots
+Assets/Rio/Modelle/Hafen/*.glb   17 Teile (glTF binär, mit Ankern und animierbaren Unter-Nodes)
+Assets/Rio/Modelle/Hafen/hafen.json      Name, Kategorie, Maße, Dreiecke, Anker, Farb-Slots
 Extras/OBJ/                     .obj/.mtl (ohne Anker)
 Extras/Generator/               Python-Generator (hafen.py)
 ```

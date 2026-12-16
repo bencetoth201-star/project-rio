@@ -32,7 +32,7 @@ import figur_masse as M
 import figur_textur as T
 
 ZIEL = os.path.abspath(os.path.join(ORDNER, "..", "..",
-                                    "Assets", "RioFigur", "Modelle"))
+                                    "Assets", "Rio", "Modelle", "Figur"))
 
 
 # ======================================================================

@@ -1,6 +1,6 @@
 """Haengt eine Waffe in die Hand der Figur.
 
-Die Waffen kommen aus Assets/RioOnline/Modelle/waffen und sind fertige
+Die Waffen kommen aus Assets/Rio/Modelle/Online/waffen und sind fertige
 Modelle; hier wird nichts modelliert, nur eingehaengt.
 
 Gehaeutet wird sie an einen einzigen Knochen, die rechte Hand, mit
@@ -30,7 +30,7 @@ from mathutils import Matrix, Vector
 
 ORDNER = os.path.dirname(os.path.abspath(__file__))
 WAFFEN = os.path.abspath(os.path.join(
-    ORDNER, "..", "..", "Assets", "RioOnline", "Modelle", "waffen"))
+    ORDNER, "..", "..", "Assets", "Rio", "Modelle", "Online", "waffen"))
 
 # Welche Waffe. Fuer den Anfang die Pistole: einhaendig zu fuehren, das
 # Nachladen ist kurz, und zu einem Siebzehnjaehrigen aus der Favela passt
