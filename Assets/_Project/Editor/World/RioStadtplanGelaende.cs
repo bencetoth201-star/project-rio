@@ -303,7 +303,7 @@ namespace Rio.WorldGen
                     _su[k] = Mathf.Min(_su[k], h);
                     _sl[k] = Mathf.Max(_sl[k], h - (d - fest) * 0.5f);
                 }
-                if (beton && d <= fest + 2.5f) Beton[k] = true;
+                if (beton && d <= fest + 4.5f) Beton[k] = true;   // 4,5 m: auf dem 4-m-Raster sicher drei Ecken
             }
 
             // Zellen, die der Belag beruehrt: alle vier Ecken hoechstens auf Belaghoehe
@@ -350,7 +350,7 @@ namespace Rio.WorldGen
                 int k = j * NX + i;
                 if (d <= fest) { _su[k] = Mathf.Min(_su[k], h); _sl[k] = Mathf.Max(_sl[k], h); _belag[k] = true; }
                 else { _su[k] = Mathf.Min(_su[k], h); _sl[k] = Mathf.Max(_sl[k], h - (d - fest) * 0.5f); }
-                if (beton && d <= fest + 2.5f) Beton[k] = true;
+                if (beton && d <= fest + 4.5f) Beton[k] = true;   // 4,5 m: auf dem 4-m-Raster sicher drei Ecken
             }
             for (int j = j0; j < j1; j++)
             for (int i = i0; i < i1; i++)
@@ -418,6 +418,40 @@ namespace Rio.WorldGen
             m = Mathf.Min(m, AbstandPunktStrecke(new Vector2(r.xMin, r.yMax), a, b));
             m = Mathf.Min(m, AbstandPunktStrecke(new Vector2(r.xMax, r.yMax), a, b));
             return m;
+        }
+
+        /// <summary>Betonboden zwischen den Punkten (Hausmitten einer Favela): ein Gitterpunkt wird Beton, wenn in
+        /// <paramref name="r"/> Metern auf zwei gegenueberliegenden Seiten ein Haus steht. So schliessen sich auch
+        /// grosse Luecken innen, ohne dass der Beton ueber den Rand der Favela hinauswaechst.</summary>
+        public int BetonZwischen(List<Vector2> punkte, float r)
+        {
+            var zellen = new Dictionary<long, List<Vector2>>();
+            long Schl(int i, int j) => ((long)i << 32) ^ (uint)j;
+            float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
+            foreach (var p in punkte)
+            {
+                var k = Schl(Mathf.FloorToInt(p.x / r), Mathf.FloorToInt(p.y / r));
+                if (!zellen.TryGetValue(k, out var l)) zellen[k] = l = new List<Vector2>();
+                l.Add(p);
+                x0 = Mathf.Min(x0, p.x); z0 = Mathf.Min(z0, p.y); x1 = Mathf.Max(x1, p.x); z1 = Mathf.Max(z1, p.y);
+            }
+            if (punkte.Count == 0) return 0;
+            Bereich(Rect.MinMaxRect(x0, z0, x1, z1), out int i0, out int i1, out int j0, out int j1);
+            int n = 0; var nah = new List<Vector2>();
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                int k = j * NX + i; if (Beton[k]) continue;
+                var q = new Vector2(X0 + i * C, Z0 + j * C);
+                int ci = Mathf.FloorToInt(q.x / r), cj = Mathf.FloorToInt(q.y / r);
+                nah.Clear();
+                for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++)
+                    if (zellen.TryGetValue(Schl(ci + di, cj + dj), out var l)) foreach (var p in l) if ((p - q).sqrMagnitude < r * r) nah.Add((p - q).normalized);
+                bool gegen = false;
+                for (int a = 0; a < nah.Count && !gegen; a++) for (int b = a + 1; b < nah.Count; b++) if (Vector2.Dot(nah[a], nah[b]) < -0.5f) { gegen = true; break; }
+                if (gegen) { Beton[k] = true; n++; }
+            }
+            return n;
         }
 
         public void BetonFlaeche(Vector2 mitte, Vector2 halb, float yaw)

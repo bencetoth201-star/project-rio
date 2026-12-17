@@ -7,8 +7,8 @@ namespace Rio.WorldGen
     /// Streamer kennt nur Nummern - hier steht, was hinter einer Nummer
     /// steckt.
     ///
-    /// 0..27   Gebaeude (Reihenfolge wie RioHausDaten)
-    /// 28..82  Strassen-, Bruecken- und Gelaendeteile
+    /// 0..37   Gebaeude (Reihenfolge wie RioHausDaten)
+    /// 38..92  Strassen-, Bruecken- und Gelaendeteile
     ///
     /// Alle Richtungen und Anker stehen in Unity-Koordinaten. glTFast
     /// spiegelt beim Import die X-Achse; das ist hier eingerechnet und
@@ -18,8 +18,8 @@ namespace Rio.WorldGen
     /// </summary>
     public static class RioModelCatalog
     {
-        public const int HouseCount = 28;
-        public const int RoadBase = 28;
+        public const int HouseCount = 38;
+        public const int RoadBase = 38;
 
         // Richtungen als Bitmaske. N = +Z, E = +X, S = -Z, W = -X.
         public const int N = 1, E = 2, S = 4, W = 8;
@@ -96,7 +96,7 @@ namespace Rio.WorldGen
         public const int MauerAbschluss2R    = RoadBase + 53;   // 54_mauerabschluss_2m_rechts
         public const int MauerAbschluss2L    = RoadBase + 54;   // 55_mauerabschluss_2m_links
 
-        static readonly float[] HouseHeight = { 3.3f, 5f, 9.2f, 9.6f, 9.1f, 7.2f, 10f, 9.1f, 8.8f, 22.5f, 8.1f, 7.2f, 9.6f, 31.5f, 8.6f, 6.1f, 10.6f, 13.7f, 16f, 139.2f, 118.2f, 22.1f, 12.2f, 8.2f, 8.6f, 22f, 6.5f, 7.6f };
+        static readonly float[] HouseHeight = { 3.3f, 5f, 9.2f, 9.6f, 9.1f, 7.2f, 10f, 9.1f, 8.8f, 22.5f, 8.1f, 7.2f, 9.6f, 31.5f, 8.6f, 6.1f, 10.6f, 13.7f, 16f, 139.2f, 118.2f, 22.1f, 12.2f, 8.2f, 8.6f, 22f, 6.5f, 7.6f, 9.96f, 15.08f, 10.35f, 13.17f, 11.05f, 12.69f, 13.84f, 9.81f, 14.81f, 10.2f };
 
         static readonly string[] RoadSlugs =
         {

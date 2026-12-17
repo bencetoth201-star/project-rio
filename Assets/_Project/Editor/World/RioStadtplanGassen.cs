@@ -288,11 +288,13 @@ namespace Rio.WorldGen
             var lw = new Vector3(-Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
             var p = new Vector3(t.X, t.Y, t.Z);
             var e0 = e.E.P;
+            float len = bt != null && bt.Laenge > 0.01f ? bt.Laenge * sk : 1f;
 
             Vector3 Welt(Vector3 v)
             {
                 var d = v - e0;
-                return p + fw * (Vector3.Dot(d, vor) * sk) + lw * (Vector3.Dot(d, links) * ls) + Vector3.up * d.y;
+                float vorn = Vector3.Dot(d, vor) * sk;
+                return p + fw * vorn + lw * (Vector3.Dot(d, links) * ls) + Vector3.up * (d.y + t.Hub * Mathf.Clamp01(vorn / len));
             }
 
             int b0 = topf.V.Count;
