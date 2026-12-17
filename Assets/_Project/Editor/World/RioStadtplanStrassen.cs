@@ -1275,7 +1275,9 @@ namespace Rio.WorldGen
                 float hw = w.Breite * 0.5f;
                 if (w.Teil >= 0 && w.Teil < _plan.Gassenteile.Length &&
                     _plan.Baukasten.TryGetValue(_plan.Gassenteile[w.Teil].Teil, out var bt)) hw = bt.Breite * 0.5f;
-                _g.Stempeln(XZ(w.A), XZ(w.B), w.A.y, w.B.y, hw + (a.Fuss ? 0.6f : 1.0f), hw + (a.Fuss ? 3f : 5.7f), hw, a.Tiefer, a.Fuss);
+                // flache Gassen: 2 m Boden auf Weghoehe neben dem Teil, sonst liegt die Gasse am Hang wie ein Damm ueber dem Gelaende
+                bool flach = a.Name == "vi" || a.Name == "bc" || a.Name == "pa";
+                _g.Stempeln(XZ(w.A), XZ(w.B), w.A.y, w.B.y, hw + (flach ? 2f : a.Fuss ? 0.6f : 1.0f), hw + (flach ? 6f : a.Fuss ? 3f : 5.7f), hw, a.Tiefer, a.Fuss);
             }
 
             // An Knicken ragt die Gehrung ueber die Abschnitte hinaus: die Spitze extra stempeln
