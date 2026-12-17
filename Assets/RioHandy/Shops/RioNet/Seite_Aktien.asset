@@ -12,20 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Aktien
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.bolsa-do-povo.rio
-  kurzName: Bolsa do Povo
+  adresse: www.peoples-exchange.rio
+  kurzName: People's Exchange
   symbol: App_Aktien
   seite: {fileID: 1714133347322875990, guid: 156ff24e656475c479e8962ad021dec9, type: 3}
   lesezeichen: 1
-  logo: BOLSA DO POVO
-  slogan: Investieren wie die Profis. Verlieren wie die Profis.
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: PEOPLE'S EXCHANGE
+  slogan: Invest like the pros. Lose like the pros.
   kopfBild: {fileID: 0}
   lauftexte:
-  - ZUM MOND!!!
-  - Kaufen! Verkaufen! Beides!
-  - "Kein Finanzrat. Nur Gef\xFChl."
+  - TO THE MOON!!!
+  - Buy! Sell! Both!
+  - Not financial advice. Just vibes.
   sticker:
-  - ZUM MOND!!!
+  - TO THE MOON!!!
   - +1000%
   schraeg: 0
   farben:
@@ -65,10 +70,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
   - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
-  - {fileID: 11400000, guid: 4804070b277da5342a77f994fbe20c38, type: 2}
-  bannerText: 'AKTIEN-TIPP: ALLES KAUFEN!'
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  bannerText: 'STOCK TIP: BUY EVERYTHING!'
   fakeTitel: 
   fakeText: 
   fakeKnopf: 
   fakeZiel: {fileID: 0}
-  fakeMeldung: "Nichts passiert. Nat\xFCrlich."
+  fakeMeldung: Nothing happened. Obviously.

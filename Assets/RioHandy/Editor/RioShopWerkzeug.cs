@@ -9,7 +9,7 @@ namespace Rio.Handy.EditorTools
 {
     /// <summary>
     /// Tools → Rio → Handy → Shop-Apps einrichten: legt die vier
-    /// Vollbild-Apps an (Clothing Store, Imóveis, Escort-Service, Armas) -
+    /// Vollbild-Apps an (Clothing Store, Imóveis, Armas) -
     /// Kataloge und Artikel als ScriptableObjects unter
     /// Assets/RioHandy/Shops/, die App-Prefabs unter
     /// Assets/RioHandy/Prefabs/Vollbild/ - und traegt sie in RioHandyMittel
@@ -53,7 +53,6 @@ namespace Rio.Handy.EditorTools
             {
                 App("Clothing", "App_Kleidung", 0x7A4E35, 0xF4EAD6, Kleidung(neu, ref dateien), ref dateien),
                 App("Imóveis", "App_Imoveis", 0x1F3A2B, 0x6DB35F, Imoveis(neu, ref dateien), ref dateien),
-                App("Escort", "App_Escort", 0x7E4A45, 0xF4EAD6, Escort(neu, ref dateien), ref dateien),
                 App("Armas", "App_Armas", 0x332820, 0xC8553D, Armas(neu, ref dateien), ref dateien),
             };
 
@@ -267,44 +266,6 @@ namespace Rio.Handy.EditorTools
                     a.ort = Ort(t.viertel, t.versatz);
                 });
             return Prefab<RioAppImoveis>("App_Imoveis", k, ref dateien);
-        }
-
-        // ------------------------------------------------ Escort-Service
-
-        static RioVollbildApp Escort(bool neu, ref int dateien)
-        {
-            var k = Katalog("Escort", "Escort-Service", "Begleitservice · diskret, Zahlung über Banco", 0xC2876F,
-                            new string[0], "", neu, ref dateien);
-            // Neutrale Profile: Begleitung fuer den Abend (Essen, Musik, Gespraeche), nichts Explizites
-            var tabelle = new (string datei, string name, string viertel, int preis, int rang, int farbe, Vector2 versatz, string text)[]
-            {
-                ("Isabela", "Isabela", "Copacabana", 800, 0, 0xC98B5B, new Vector2(-25, -10),
-                 "Kennt jede Strandbar an der Orla. Gute Laune, gute Geschichten."),
-                ("Rafael", "Rafael", "Centro", 700, 0, 0x5E9C62, new Vector2(20, -20),
-                 "Samba in der Lapa, danach noch ein Pastel. Weiß, wo was los ist."),
-                ("Camila", "Camila", "Botafogo", 950, 0, 0xB4543A, new Vector2(-10, 20),
-                 "Dinner mit Aussicht auf den Zuckerhut. Spricht vier Sprachen."),
-                ("Bianca", "Bianca", "Ipanema", 1200, 2, 0x6E8FA0, new Vector2(15, 15),
-                 "Kunstgalerien am Tag, Livemusik am Abend."),
-                ("Thiago", "Thiago", "Zona Oeste", 1500, 3, 0x8A6242, new Vector2(0, 30),
-                 "Bootsausflug und Sonnenuntergang. Nur auf Empfehlung."),
-                ("Valentina", "Valentina", "Lagoa", 2500, 4, 0x2E5E3E, new Vector2(-30, 0),
-                 "Gala, Oper, Empfang - die perfekte Begleitung für große Abende."),
-            };
-            foreach (var t in tabelle)
-                Artikel<RioEscortProfil>(k, "Escort", t.datei, neu, ref dateien, a =>
-                {
-                    a.anzeigeName = t.name;
-                    a.viertel = Anzeige(t.viertel);
-                    a.kategorie = 0;
-                    a.preis = t.preis;
-                    a.rangNoetig = t.rang;
-                    a.farbe = RioHandyFarben.Hex(t.farbe);
-                    a.beschreibung = t.text;
-                    a.treffpunkt = Ort(t.viertel, t.versatz);
-                    a.minuten = 120;
-                });
-            return Prefab<RioAppEscort>("App_Escort", k, ref dateien);
         }
 
         // ------------------------------------------------ Armas

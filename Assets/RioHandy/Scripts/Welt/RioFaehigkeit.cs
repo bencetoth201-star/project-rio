@@ -20,7 +20,7 @@ namespace Rio.Handy
         public RioFaehigkeitArt art;
 
         [Tooltip("Name auf dem Knopf, z. B. Kameras aus.")]
-        public string titel = "Fähigkeit";
+        public string titel = "Service";
 
         [TextArea(1, 3)] public string beschreibung = "";
 

@@ -43,7 +43,7 @@ namespace Rio.Handy
             return _formen.TryGetValue(f, out s) ? s : null;
         }
 
-        /// <summary>Name in Resources: vom Werkzeug (RioNet einrichten) gebacken, spart das Rechnen beim ersten Oeffnen.</summary>
+        /// <summary>Name in Resources: vom Werkzeug (Browser einrichten) gebacken, spart das Rechnen beim ersten Oeffnen.</summary>
         public const string AtlasName = "RioNetAtlas";
 
         /// <summary>Alle Formen in eine neue Textur rechnen (lesbar; fuers Werkzeug).</summary>

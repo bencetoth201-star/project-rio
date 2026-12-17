@@ -32,8 +32,8 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppKontakte>("App_Kontakte", "Kontakte");
-            app.kopfTitel = b.Kopf(app.Rt, "Kontakte", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppKontakte>("App_Kontakte", "Contacts");
+            app.kopfTitel = b.Kopf(app.Rt, "Contacts", out app.zurueckKnopf);
             app.liste = b.Liste("Liste", app.Rt);
             RioHandyBau.Fuellen(app.liste.Rt, 0f, RioHandyBau.KopfHoehe, 0f, 0f);
 
@@ -56,10 +56,10 @@ namespace Rio.Handy
             RioHandyBau.Oben(app.detailNummer.rectTransform, 272f, 28f);
 
             // Zwei breite Knoepfe untereinander: gross genug fuer den Daumen
-            app.anrufen = b.Knopf("Anrufen", d, new Vector2(300f, 70f), RioHandyFarben.Blattgruen, "ANRUFEN", "Hoerer",
+            app.anrufen = b.Knopf("Anrufen", d, new Vector2(300f, 70f), RioHandyFarben.Blattgruen, "CALL", "Hoerer",
                                   RioHandyFarben.SandHell, 23, 20f);
             RioHandyBau.Oben(app.anrufen.Rt, 324f, 70f, 24f, 24f);
-            app.schreiben = b.Knopf("Schreiben", d, new Vector2(300f, 70f), RioHandyFarben.Holz, "SCHREIBEN", "App_Nachrichten",
+            app.schreiben = b.Knopf("Schreiben", d, new Vector2(300f, 70f), RioHandyFarben.Holz, "MESSAGE", "App_Nachrichten",
                                     RioHandyFarben.SandHell, 23, 20f);
             RioHandyBau.Oben(app.schreiben.Rt, 406f, 70f, 24f, 24f);
             FaehigkeitBauen(b, app);
@@ -73,7 +73,7 @@ namespace Rio.Handy
             var d = app.detail;
             if (app.faehigkeitKnopf == null)
             {
-                app.faehigkeitKnopf = b.Knopf("Faehigkeit", d, new Vector2(300f, KnopfHoehe), RioHandyFarben.Holz, "FÄHIGKEIT",
+                app.faehigkeitKnopf = b.Knopf("Faehigkeit", d, new Vector2(300f, KnopfHoehe), RioHandyFarben.Holz, "SERVICE",
                                               null, RioHandyFarben.SandHell, 21, 20f);
                 app.faehigkeitText = app.faehigkeitKnopf.GetComponentInChildren<Text>(true);
                 app.faehigkeitInfo = b.Schrift("FaehigkeitInfo", d, 18, FontStyle.Normal, TextAnchor.UpperCenter,
@@ -179,17 +179,17 @@ namespace Rio.Handy
             bool bereit = zustand == RioKontaktDienste.Zustand.Bereit;
             string titel = f.titel.ToUpperInvariant();
             faehigkeitText.text = zustand == RioKontaktDienste.Zustand.Wartet ? titel + " · " + RioKontaktDienste.Dauer(rest)
-                                : zustand == RioKontaktDienste.Zustand.Rang ? titel + " · AB " + RangName(f.rangNoetig)
+                                : zustand == RioKontaktDienste.Zustand.Rang ? titel + " · FROM " + RangName(f.rangNoetig)
                                 : titel + " · " + RioGeld.Text(f.preis);
             var flaeche = (Graphic)faehigkeitKnopf.flaeche;
             flaeche.color = bereit ? RioHandyFarben.Holz : Color.Lerp(RioHandyFarben.Holz, RioHandyFarben.Nachtgruen, 0.6f);
             faehigkeitText.color = RioHandyFarben.A(RioHandyFarben.SandHell, bereit ? 1f : 0.55f);
 
             string zeile = ArtName(f.art) + ": " + f.beschreibung;
-            if (f.art == RioFaehigkeitArt.Anwalt) zeile += "  Fahndung: " + RioFahndung.Text(RioFahndung.Sterne);
+            if (f.art == RioFaehigkeitArt.Anwalt) zeile += "  Wanted: " + RioFahndung.Text(RioFahndung.Sterne);
             if (!bereit && zustand != RioKontaktDienste.Zustand.Rang) zeile = grund;
-            else if (zustand == RioKontaktDienste.Zustand.Rang) zeile = grund + " Du: " + RioRang.Name + ".";
-            else zeile += "  Wartezeit danach " + RioKontaktDienste.Dauer(f.abklingzeit) + ".";
+            else if (zustand == RioKontaktDienste.Zustand.Rang) zeile = grund + " You: " + RioRang.Name + ".";
+            else zeile += "  Cooldown " + RioKontaktDienste.Dauer(f.abklingzeit) + ".";
             faehigkeitInfo.text = zeile;
         }
 
@@ -208,8 +208,8 @@ namespace Rio.Handy
         }
 
         static string ArtName(RioFaehigkeitArt a) =>
-            a == RioFaehigkeitArt.Hacker ? "Hacker" : a == RioFaehigkeitArt.Fahrer ? "Fahrer"
-            : a == RioFaehigkeitArt.Arzt ? "Arzt" : "Anwalt";
+            a == RioFaehigkeitArt.Hacker ? "Hacker" : a == RioFaehigkeitArt.Fahrer ? "Driver"
+            : a == RioFaehigkeitArt.Arzt ? "Doctor" : "Lawyer";
 
         static string RangName(int stufe) =>
             RioRang.Namen[Mathf.Clamp(stufe, 0, RioRang.Namen.Length - 1)].ToUpperInvariant();

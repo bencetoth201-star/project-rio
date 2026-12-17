@@ -48,8 +48,11 @@ namespace Rio.Handy
             public TextMeshProUGUI titel, zeile, ausgang, betrag;
         }
 
-        public override string Titel => "Wetten";
-        public override string Unterzeile => "Höchsteinsatz " + RioGeld.Text(RioWettbuero.MaxEinsatz) + " · Rang " + RioRang.Name;
+        public override string Titel => "GoalGamble";
+        public override string Unterzeile => "Max stake " + RioGeld.Text(RioWettbuero.MaxEinsatz) + " · Rank " + (RioRang.Stufe + 1);
+
+        /// <summary>Womit man setzt (setzt der Browser je Website): Banco und/oder Bargeld-Einzahlung.</summary>
+        [System.NonSerialized] public RioZahlart zahlarten = RioZahlart.Banco;
         public override Color Akzent => RioHandyFarben.Hex(0xE0B84C);
         public override RioHandyKnopf StartFokus
         {
@@ -71,7 +74,7 @@ namespace Rio.Handy
         {
             RioWettbuero.Einrichten(daten);
             _reiterLeiste = RioUi.Kind("Reiter", Rt);
-            string[] namen = { "SPIELE", "MEINE WETTEN" };
+            string[] namen = { "MATCHES", "MY BETS" };
             for (int i = 0; i < namen.Length; i++)
             {
                 int n = i;
@@ -82,7 +85,7 @@ namespace Rio.Handy
 
             _einsatzLeiste = RioUi.Kind("Einsatz", Rt);
             _einsatzTitel = RioUi.Text("Titel", _einsatzLeiste, 28f, RioSchrift.Titel, RioVollbild.TextLeise, TextAlignmentOptions.Left);
-            _einsatzTitel.text = "EINSATZ";
+            _einsatzTitel.text = "STAKE";
             var e = daten != null ? daten.einsaetze : new[] { 100, 500, 1000 };
             for (int i = 0; i < e.Length; i++)
             {
@@ -253,9 +256,9 @@ namespace Rio.Handy
                 y += SpielH + Abstand;
 
                 bool offen = jetzt < s.anpfiff, laeuft = !offen && s.ergebnis < 0;
-                k.status.text = offen ? "ANPFIFF " + RioUhr.Text(s.anpfiff % 1440) + " · IN " + (s.anpfiff - jetzt) + " MIN"
-                              : laeuft ? "LÄUFT · " + Mathf.Clamp((jetzt - s.anpfiff) * 90 / Mathf.Max(1, s.abpfiff - s.anpfiff), 1, 90) + "'"
-                              : "ENDE";
+                k.status.text = offen ? "KICK-OFF " + RioUhr.Text(s.anpfiff % 1440) + " · IN " + (s.anpfiff - jetzt) + " MIN"
+                              : laeuft ? "LIVE · " + Mathf.Clamp((jetzt - s.anpfiff) * 90 / Mathf.Max(1, s.abpfiff - s.anpfiff), 1, 90) + "'"
+                              : "FULL TIME";
                 k.status.color = laeuft ? RioVollbild.Gruen : RioVollbild.TextLeise;
                 k.heim.text = h != null ? h.name : "?";
                 k.gast.text = g != null ? g.name : "?";
@@ -264,8 +267,8 @@ namespace Rio.Handy
                 k.mitte.text = s.ergebnis >= 0 ? s.toreHeim + " : " + s.toreGast : laeuft ? "– : –" : "vs";
                 var wette = RioWettbuero.WetteAuf(s.id);
                 var alt = wette == null && s.ergebnis >= 0 ? EntschiedeneWette(s.id) : null;
-                k.tipp.text = wette != null ? "DEIN TIPP " + RioWettbuero.TippName(wette.tipp) + " · " + RioGeld.Text(wette.einsatz)
-                            : alt != null ? (alt.ausgang == 1 ? "GEWONNEN " + RioGeld.Text(alt.gewinn, true) : "VERLOREN")
+                k.tipp.text = wette != null ? "YOUR PICK " + RioWettbuero.TippName(wette.tipp) + " · " + RioGeld.Text(wette.einsatz)
+                            : alt != null ? (alt.ausgang == 1 ? "WON " + RioGeld.Text(alt.gewinn, true) : "LOST")
                             : "";
                 k.tipp.color = alt != null && alt.ausgang == 2 ? RioVollbild.Rot : Akzent;
 
@@ -282,7 +285,7 @@ namespace Rio.Handy
                 {
                     var knopf = k.quoten[q];
                     Platz(knopf.rt, innen + q * (qb + 16f), 138f, qb, 108f);
-                    string wer = q == 0 ? (h != null ? h.kurz : "1") : q == 2 ? (g != null ? g.kurz : "2") : "REMIS";
+                    string wer = q == 0 ? (h != null ? h.kurz : "1") : q == 2 ? (g != null ? g.kurz : "2") : "DRAW";
                     knopf.text.text = RioWettbuero.TippName(q) + " · " + RioWettbuero.QuoteText(s.quoten[q]) + "\n<size=70%>" + wer + "</size>";
                     bool getippt = wette != null && wette.tipp == q;
                     bool sieger = s.ergebnis == q;
@@ -296,7 +299,7 @@ namespace Rio.Handy
             _leer.gameObject.SetActive(spiele.Count == 0);
             if (spiele.Count == 0)
             {
-                _leer.text = "Gerade keine Spiele.";
+                _leer.text = "No matches right now.";
                 Platz(_leer.rectTransform, 0f, 40f, w, 100f);
             }
             return y;
@@ -319,7 +322,7 @@ namespace Rio.Handy
                 if (x.ausgang == 0) offen++;
                 else bilanz += x.gewinn - x.einsatz;
             }
-            _summe.text = "Offen: " + offen + " · Bilanz der letzten Wetten: " + RioGeld.Text(bilanz, true);
+            _summe.text = "Open: " + offen + " · Balance of recent bets: " + RioGeld.Text(bilanz, true);
             Platz(_summe.rectTransform, 6f, y, w, 40f);
             y += 54f;
 
@@ -334,11 +337,11 @@ namespace Rio.Handy
                 Platz(k.rt, 0f, y, w, WetteH);
                 y += WetteH + Abstand;
                 k.titel.text = x.heim + " – " + x.gast;
-                k.zeile.text = "Tipp " + RioWettbuero.TippName(x.tipp) + " · Quote " + RioWettbuero.QuoteText(x.quote) + " · Einsatz "
+                k.zeile.text = "Pick " + RioWettbuero.TippName(x.tipp) + " · Odds " + RioWettbuero.QuoteText(x.quote) + " · Stake "
                              + RioGeld.Text(x.einsatz) + (string.IsNullOrEmpty(x.ergebnis) ? "" : " · " + x.ergebnis);
-                k.ausgang.text = x.ausgang == 0 ? "OFFEN" : x.ausgang == 1 ? "GEWONNEN" : "VERLOREN";
+                k.ausgang.text = x.ausgang == 0 ? "OPEN" : x.ausgang == 1 ? "WON" : "LOST";
                 k.ausgang.color = x.ausgang == 0 ? Akzent : x.ausgang == 1 ? RioVollbild.Gruen : RioVollbild.Rot;
-                k.betrag.text = x.ausgang == 0 ? "möglich " + RioGeld.Text(Mathf.RoundToInt(x.einsatz * x.quote))
+                k.betrag.text = x.ausgang == 0 ? "to win " + RioGeld.Text(Mathf.RoundToInt(x.einsatz * x.quote))
                               : x.ausgang == 1 ? RioGeld.Text(x.gewinn, true) : RioGeld.Text(-x.einsatz, true);
                 k.betrag.color = x.ausgang == 2 ? RioHandyFarben.Hex(0xE7A57E) : x.ausgang == 1 ? RioHandyFarben.Hex(0x8FD37F) : RioVollbild.Text;
                 k.grund.color = x.ausgang == 0 ? RioVollbild.KarteHell : RioVollbild.Karte;
@@ -350,7 +353,7 @@ namespace Rio.Handy
             _leer.gameObject.SetActive(wetten.Count == 0);
             if (wetten.Count == 0)
             {
-                _leer.text = "Noch keine Wetten.\nTipp auf ein Spiel unter SPIELE.";
+                _leer.text = "No bets yet.\nPick a match under MATCHES.";
                 Platz(_leer.rectTransform, 0f, y + 20f, w, 120f);
             }
             return y;
@@ -370,20 +373,23 @@ namespace Rio.Handy
         void Fragen(RioWettbuero.Spiel s, int tipp)
         {
             if (s == null) return;
-            var grund = RioWettbuero.Pruefen(s, _einsatz);
+            var arten = RioZahlung.Einzeln(zahlarten == RioZahlart.Keine ? RioZahlart.Banco : zahlarten);
+            // Geld wird erst beim Bestaetigen geprueft (je Zahlart); hier nur Spiel und Hoechsteinsatz
+            var grund = RioWettbuero.Pruefen(s, _einsatz, arten.Count == 1 ? arten[0] : RioZahlart.Banco);
+            if (arten.Count > 1 && grund == RioWettbuero.Grund.ZuWenigGeld) grund = RioWettbuero.Grund.Ok;
             switch (grund)
             {
                 case RioWettbuero.Grund.Angepfiffen:
-                    Host.Meldung("Schon angepfiffen - keine Wetten mehr.", true);
+                    Host.Meldung("Already kicked off. No more bets.", true);
                     return;
                 case RioWettbuero.Grund.SchonGesetzt:
-                    Host.Meldung("Auf dieses Spiel hast du schon gesetzt.", true);
+                    Host.Meldung("You already bet on this match.", true);
                     return;
                 case RioWettbuero.Grund.UeberMax:
-                    Host.Meldung("Höchsteinsatz bei Rang " + RioRang.Name + ": " + RioGeld.Text(RioWettbuero.MaxEinsatz) + ".", true);
+                    Host.Meldung("Max stake at rank " + (RioRang.Stufe + 1) + ": " + RioGeld.Text(RioWettbuero.MaxEinsatz) + ".", true);
                     return;
                 case RioWettbuero.Grund.ZuWenigGeld:
-                    Host.Meldung("Nicht genug auf dem Konto.", true);
+                    Host.Meldung("Not enough " + RioZahlung.Name(arten[0]).ToLowerInvariant() + ".", true);
                     return;
                 case RioWettbuero.Grund.Ungueltig:
                     return;
@@ -391,17 +397,33 @@ namespace Rio.Handy
             var h = RioWettbuero.Team(s.heim);
             var g = RioWettbuero.Team(s.gast);
             float q = s.quoten[tipp];
-            string worauf = tipp == 0 ? "Sieg " + h.name : tipp == 2 ? "Sieg " + g.name : "Unentschieden";
+            string worauf = tipp == 0 ? h.name + " to win" : tipp == 2 ? g.name + " to win" : "a draw";
             int einsatz = _einsatz;
-            Host.Frage("WETTEN?", RioGeld.Text(einsatz) + " auf " + worauf + " (Quote " + RioWettbuero.QuoteText(q) + ")?\n"
-                       + h.name + " – " + g.name + ", Anpfiff " + RioUhr.Text(s.anpfiff % 1440) + ".\nMöglicher Gewinn: "
-                       + RioGeld.Text(Mathf.RoundToInt(einsatz * q)),
-                       "SETZEN · " + RioGeld.Text(einsatz), Akzent, () =>
-                       {
-                           if (RioWettbuero.Setzen(s, tipp, einsatz)) Host.Meldung("Wette gesetzt: " + RioWettbuero.TippName(tipp) + " · " + RioGeld.Text(einsatz));
-                           else Host.Meldung("Wette ging nicht durch.", true);
-                           _stand = int.MinValue;
-                       });
+            string text = RioGeld.Text(einsatz) + " on " + worauf + " (odds " + RioWettbuero.QuoteText(q) + ")?\n"
+                          + h.name + " – " + g.name + ", kick-off " + RioUhr.Text(s.anpfiff % 1440) + ".\nPossible win: "
+                          + RioGeld.Text(Mathf.RoundToInt(einsatz * q));
+            void Setzen(RioZahlart art)
+            {
+                if (RioWettbuero.Setzen(s, tipp, einsatz, art)) Host.Meldung("Bet placed: " + RioWettbuero.TippName(tipp) + " · " + RioGeld.Text(einsatz) + " · " + RioZahlung.Name(art));
+                else Host.Meldung("Bet declined. Not enough " + RioZahlung.Name(art).ToLowerInvariant() + "?", true);
+                _stand = int.MinValue;
+            }
+            if (arten.Count == 1)
+            {
+                Host.Frage("PLACE BET?", text, "BET · " + RioGeld.Text(einsatz), Akzent, () => Setzen(arten[0]), "CANCEL");
+                return;
+            }
+            var namen = new string[arten.Count];
+            var farben = new Color[arten.Count];
+            var an = new bool[arten.Count];
+            for (int i = 0; i < arten.Count; i++)
+            {
+                namen[i] = (arten[i] == RioZahlart.Bargeld ? "CASH DEPOSIT" : RioZahlung.Name(arten[i]).ToUpperInvariant())
+                           + "\n<size=70%>" + RioGeld.Real(RioZahlung.Stand(arten[i])) + "</size>";
+                farben[i] = RioShopApp.ZahlFarbe(arten[i]);
+                an[i] = RioZahlung.Reicht(arten[i], einsatz);
+            }
+            Host.Wahl("PLACE BET?", text + "\nPay the stake with:", namen, farben, an, i => Setzen(arten[i]), "CANCEL");
         }
     }
 }

@@ -38,7 +38,7 @@ namespace Rio.Handy
         /// <summary>Klingeltoene: Anzeige und Datei (Klaenge/*.wav); 0 ist „Klingelton".</summary>
         public static readonly (string name, string datei)[] Klingeltoene =
         {
-            ("Marimba", "Klingelton"), ("Glocken", "Klingelton_Glocken"), ("Agogô", "Klingelton_Agogo"),
+            ("Marimba", "Klingelton"), ("Bells", "Klingelton_Glocken"), ("Agogô", "Klingelton_Agogo"),
         };
 
         // ------------------------------------------------ Apps
@@ -94,87 +94,87 @@ namespace Rio.Handy
         {
             new KontaktVorlage
             {
-                datei = "TioBeto", name = "Tio Beto", beschreibung = "Onkel, Werkstatt Ilha",
+                datei = "TioBeto", name = "Tio Beto", beschreibung = "Uncle, Ilha garage",
                 nummer = "+55 21 9 8412-3307", art = 0,
                 hinten = RioHandyFarben.Hex(0x2E5E3E), haut = RioHandyFarben.Hex(0xA8714A),
                 haar = RioHandyFarben.Hex(0x4A4440), hemd = RioHandyFarben.Hex(0x5A3E2B),
-                verlauf = new[] { "Junge, die Werkstatt braucht dich Montag früh.", "> Bin da, Tio.",
-                                  "Und bring den Schlüssel vom Valente mit." },
-                anruf = new[] { "Alô? Ah, du bist's.", "> Alles gut bei dir?",
-                                "Viel Arbeit. Der Valente steht wieder hier, Getriebe.",
-                                "Komm vorbei, wenn du Zeit hast. Und pass auf dich auf." },
-                eingehend = new[] { "Hör zu, ich hab was gehört.", "Da fragen Leute nach dir. Unten am Hafen.",
-                                    "> Wer?", "Weiß ich nicht. Halt dich heute Nacht da fern." },
+                verlauf = new[] { "Kid, the garage needs you Monday morning.", "> I'll be there, Tio.",
+                                  "And bring the Valente's key." },
+                anruf = new[] { "Alô? Ah, it's you.", "> You doing okay?",
+                                "Lots of work. The Valente is back again. Gearbox.",
+                                "Drop by when you have time. And take care of yourself." },
+                eingehend = new[] { "Listen, I heard something.", "People are asking about you. Down at the harbor.",
+                                    "> Who?", "No idea. Stay away from there tonight." },
             },
             new KontaktVorlage
             {
-                datei = "Luana", name = "Luana", beschreibung = "Freundin, Copacabana",
+                datei = "Luana", name = "Luana", beschreibung = "Friend, Copacabana",
                 nummer = "+55 21 9 9730-1145", art = 1,
                 hinten = RioHandyFarben.Hex(0x5A3E2B), haut = RioHandyFarben.Hex(0x7A4B2E),
                 haar = RioHandyFarben.Hex(0x1E1714), hemd = RioHandyFarben.Hex(0xD8C3A0),
-                verlauf = new[] { "Kommst du heute an den Strand?", "> Später, muss noch was erledigen.",
-                                  "Immer dasselbe mit dir..." },
-                anruf = new[] { "Oi! Endlich rufst du mal an.", "> Hatte viel um die Ohren.",
-                                "Das sagst du jedes Mal.", "Heute Abend Lapa? Die anderen kommen auch." },
-                eingehend = new[] { "Wo steckst du? Wir warten am Posto 6.", "> Bin gleich da.",
-                                    "Beeil dich, die Sonne geht gleich unter." },
+                verlauf = new[] { "Coming to the beach today?", "> Later, got something to take care of.",
+                                  "Always the same with you..." },
+                anruf = new[] { "Oi! Finally you call.", "> Had a lot going on.",
+                                "You say that every time.", "Lapa tonight? The others are coming too." },
+                eingehend = new[] { "Where are you? We're waiting at Posto 6.", "> Almost there.",
+                                    "Hurry up, the sun is about to set." },
             },
             new KontaktVorlage
             {
-                datei = "Dente", name = "Dente", beschreibung = "Kontakt, Jacarezinho",
+                datei = "Dente", name = "Dente", beschreibung = "Contact, Jacarezinho",
                 nummer = "+55 21 9 6650-0912", art = 2,
                 hinten = RioHandyFarben.Hex(0x8A6242), haut = RioHandyFarben.Hex(0x93603D),
                 haar = RioHandyFarben.Hex(0x2E5E3E), hemd = RioHandyFarben.Hex(0x1F3A2B),
-                verlauf = new[] { "Hab einen Job für dich. Gutes Geld.", "> Was für ein Job?",
-                                  "Nicht am Telefon. Ruf an, wenn du so weit bist." },
-                anruf = new[] { "Ja?", "> Ich bin's. Wegen dem Job.", "Gut. Morgen, wenn es dunkel ist.",
-                                "Ich schick dir den Ort. Komm allein." },
-                eingehend = new[] { "Planänderung.", "Treffpunkt ist jetzt am Hafen, Lagerhalle drei.",
-                                    "> Verstanden.", "Und lass das Handy aus, wenn du da bist." },
+                verlauf = new[] { "Got a job for you. Good money.", "> What kind of job?",
+                                  "Not in writing. Call me when you're ready." },
+                anruf = new[] { "Yeah?", "> It's me. About the job.", "Good. Tomorrow, after dark.",
+                                "I'll send you the place. Come alone." },
+                eingehend = new[] { "Change of plans.", "Meeting point is now at the harbor, warehouse three.",
+                                    "> Got it.", "And keep your phone off when you're there." },
             },
             // Dezember: Kontakte mit Faehigkeiten (Arzt, Anwalt); Hacker ist Dente, Fahrer Tio Beto
             new KontaktVorlage
             {
-                datei = "Helena", name = "Dra. Helena", beschreibung = "Ärztin, Botafogo",
+                datei = "Helena", name = "Dra. Helena", beschreibung = "Doctor, Botafogo",
                 nummer = "+55 21 9 7781-2290", art = 1,
                 hinten = RioHandyFarben.Hex(0x1F3A2B), haut = RioHandyFarben.Hex(0xC08A62),
                 haar = RioHandyFarben.Hex(0x3A2418), hemd = RioHandyFarben.Hex(0xF4EAD6),
-                verlauf = new[] { "Wenn wieder was ist: ruf an, nicht ins Krankenhaus.", "> Danke, Doutora.",
-                                  "Und bar, wie immer." },
-                anruf = new[] { "Praxis Helena.", "> Ich bin's.", "Bist du verletzt?",
-                                "Wenn ja, nutz das Profil im Handy. Ich komme." },
-                eingehend = new[] { "Ich hab gehört, es gab Ärger in Lapa.", "> Alles gut.",
-                                    "Gut. Ich hab meine Tasche trotzdem gepackt." },
+                verlauf = new[] { "If anything happens again: call me, no hospital.", "> Thanks, Doutora.",
+                                  "And cash, as always." },
+                anruf = new[] { "Helena's practice.", "> It's me.", "Are you hurt?",
+                                "If you are, use my contact in your phone. I'll come." },
+                eingehend = new[] { "I heard there was trouble in Lapa.", "> All good.",
+                                    "Good. I packed my bag anyway." },
             },
             new KontaktVorlage
             {
-                datei = "Saulo", name = "Dr. Saulo", beschreibung = "Anwalt, Centro",
+                datei = "Saulo", name = "Dr. Saulo", beschreibung = "Lawyer, Centro",
                 nummer = "+55 21 9 3304-8817", art = 0,
                 hinten = RioHandyFarben.Hex(0x332820), haut = RioHandyFarben.Hex(0xB98159),
                 haar = RioHandyFarben.Hex(0x9A9A96), hemd = RioHandyFarben.Hex(0x13261C),
-                verlauf = new[] { "Meine Karte, falls die Polizei fragt.", "> Hoffentlich nie.",
-                                  "Das sagen alle meine Mandanten." },
-                anruf = new[] { "Kanzlei Saulo, bom dia.", "> Ich brauch vielleicht Hilfe.",
-                                "Mit der Polizei? Dann rede mit niemandem außer mir." },
-                eingehend = new[] { "Ein Freund bei der Polizei sagt, sie suchen jemanden wie dich.",
-                                    "> Was soll ich tun?", "Ruhig bleiben. Und mich bezahlen." },
+                verlauf = new[] { "My card, in case the police ask.", "> Hopefully never.",
+                                  "All my clients say that." },
+                anruf = new[] { "Saulo Law Office, bom dia.", "> I might need help.",
+                                "With the police? Then talk to nobody but me." },
+                eingehend = new[] { "A friend on the force says they're looking for someone like you.",
+                                    "> What should I do?", "Stay calm. And pay me." },
             },
         };
 
         /// <summary>Testnachrichten fuer die Debug-Taste: Kontakt (Index) und Text.</summary>
         public static readonly (int kontakt, string text)[] TestNachrichten =
         {
-            (0, "Vergiss nicht: Montag, sieben Uhr."),
-            (1, "Hast du meine Sonnenbrille gesehen?"),
-            (2, "Bist du in der Nähe vom Hafen?"),
-            (1, "Der Sonnenuntergang heute! Wo bist du?"),
-            (2, "Die Sache steigt bald. Halt dich bereit."),
-            (0, "Ruf mal deine Mãe an, sie macht sich Sorgen."),
+            (0, "Don't forget: Monday, seven o'clock."),
+            (1, "Have you seen my sunglasses?"),
+            (2, "Are you near the harbor?"),
+            (1, "That sunset today! Where are you?"),
+            (2, "It goes down soon. Be ready."),
+            (0, "Call your mãe, she's worried."),
         };
 
         /// <summary>Schnellantworten im Chat und was der Kontakt darauf schreibt.</summary>
-        public static readonly string[] Antworten = { "Ok", "Bin unterwegs", "Später" };
-        public static readonly string[] Rueckantworten = { "Gut.", "Alles klar, bis gleich.", "Wie immer..." };
+        public static readonly string[] Antworten = { "Ok", "On my way", "Later" };
+        public static readonly string[] Rueckantworten = { "Good.", "Alright, see you soon.", "As always..." };
 
         // ------------------------------------------------ Bauen
 

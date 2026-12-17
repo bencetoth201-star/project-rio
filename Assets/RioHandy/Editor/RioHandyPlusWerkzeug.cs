@@ -228,14 +228,14 @@ namespace Rio.Handy.EditorTools
             // Kontakt-Datei, Art, Titel, Text, Preis, Abklingzeit (s), Rang, Dauer (s)
             var tabelle = new (string kontakt, RioFaehigkeitArt art, string titel, string text, int preis, float ab, int rang, float dauer)[]
             {
-                ("Dente", RioFaehigkeitArt.Hacker, "Kameras aus",
-                 "Dente legt Kameras und Alarmanlagen in der Nähe für 90 Sekunden lahm.", 2500, 240f, 2, 90f),
-                ("TioBeto", RioFaehigkeitArt.Fahrer, "Fluchtwagen",
-                 "Tio Beto stellt dir in 20 Sekunden einen Wagen hin. Marker auf der Karte.", 1500, 300f, 0, 20f),
-                ("Helena", RioFaehigkeitArt.Arzt, "Zusammenflicken",
-                 "Dra. Helena kommt vorbei und flickt dich zusammen: volle Gesundheit.", 1200, 180f, 0, 0f),
-                ("Saulo", RioFaehigkeitArt.Anwalt, "Fahndung senken",
-                 "Dr. Saulo spricht mit den richtigen Leuten: ein Fahndungsstern weniger.", 5000, 600f, 3, 0f),
+                ("Dente", RioFaehigkeitArt.Hacker, "Cameras off",
+                 "Dente shuts down nearby cameras and alarms for 90 seconds.", 2500, 240f, 2, 90f),
+                ("TioBeto", RioFaehigkeitArt.Fahrer, "Getaway car",
+                 "Tio Beto drops off a car for you in 20 seconds. Marker on the map.", 1500, 300f, 0, 20f),
+                ("Helena", RioFaehigkeitArt.Arzt, "Patch up",
+                 "Dra. Helena comes by and patches you up: full health.", 1200, 180f, 0, 0f),
+                ("Saulo", RioFaehigkeitArt.Anwalt, "Lower wanted level",
+                 "Dr. Saulo talks to the right people: one wanted star less.", 5000, 600f, 3, 0f),
             };
             foreach (var t in tabelle)
             {
@@ -414,21 +414,21 @@ namespace Rio.Handy.EditorTools
                                float fall, int farbe, string text)[]
             {
                 ("IMPR", "Grupo Império", "IMPR", 0, 84.5f, 1.1f, 0.1f, "casa_imperio", 1.5f, 0xC9A86E,
-                 "Holding der Familie Império: Immobilien, Kunsthandel, Sicherheit. Fällt, wenn in der Casa Império etwas passiert."),
+                 "Holding of the Império family: real estate, art trade, security. Drops when something happens at the Casa Império."),
                 ("SOBR", "Soberana Náutica", "SOBR", 0, 46.2f, 1.3f, 0.05f, "yacht_soberana", 2f, 0x6FA8C8,
-                 "Werft und Yachtcharter. Ein Überfall auf die Soberana drückt den Kurs."),
+                 "Shipyard and yacht charter. A robbery on the Soberana pushes the price down."),
                 ("GNBR", "Banco Guanabara", "GNBR", 0, 31.8f, 0.8f, 0.15f, "", 0f, 0x3C7A45,
-                 "Solide Bank mit Filialen in Rio und Niterói."),
+                 "Solid bank with branches in Rio and Niterói."),
                 ("PATL", "Petro Atlântica", "PATL", 0, 22.4f, 1.6f, 0f, "", 0f, 0x332820,
-                 "Ölförderung vor der Küste. Schwankt mit dem Ölpreis."),
+                 "Offshore oil drilling. Moves with the oil price."),
                 ("MRTL", "Morro Telecom", "MRTL", 0, 12.9f, 1.9f, 0.2f, "", 0f, 0xE07A5F,
-                 "Handynetz für die Morros. Wächst schnell, wackelt stark."),
+                 "Mobile network for the morros. Grows fast, wobbles hard."),
                 ("RIOC", "RioCoin", "RIOC", 1, 380f, 3.2f, 0.2f, "", 0f, 0xE0B84C,
-                 "Die Krypto-Währung der Stadt. Beliebt bei allen, die nicht gern Fragen beantworten."),
+                 "The city's crypto. Popular with everyone who doesn't like answering questions."),
                 ("SMBT", "SambaToken", "SMBT", 1, 4.75f, 4.5f, 0f, "", 0f, 0x7FCB6E,
-                 "Token aus der Karnevalsszene. Steigt und fällt mit dem Hype."),
+                 "Token from the carnival scene. Rises and falls with the hype."),
                 ("CRNV", "Carnaval Cash", "CRNV", 1, 0.92f, 6f, -0.1f, "", 0f, 0xB4543A,
-                 "Billig, laut und sehr riskant."),
+                 "Cheap, loud and very risky."),
             };
             foreach (var t in tabelle)
                 Artikel<RioBoersenWert>(k, "Aktien", t.datei, neu, ref dateien, a =>
@@ -491,13 +491,13 @@ namespace Rio.Handy.EditorTools
             var tabelle = new (string datei, string name, string frequenz, string genre, int farbe, string text,
                                (string datei, string name, Func<int, float[]> rechnen)[] titel)[]
             {
-                ("BaileFunk", "Baile 103", "103,1 FM", "Baile Funk", 0xE07A5F, "Tamborzão aus den Morros, rund um die Uhr.",
+                ("BaileFunk", "Baile 103", "103,1 FM", "Baile Funk", 0xE07A5F, "Tamborzão from the morros, around the clock.",
                  new (string, string, Func<int, float[]>)[] { ("Baile_1", "Tamborzão da Maré", s => BaileFunk(s, 0)), ("Baile_2", "Passinho Noturno", s => BaileFunk(s, 1)) }),
-                ("Samba", "Samba Rio", "94,5 FM", "Samba & Pagode", 0xE0B84C, "Roda de samba aus Lapa und Madureira.",
+                ("Samba", "Samba Rio", "94,5 FM", "Samba & Pagode", 0xE0B84C, "Roda de samba from Lapa and Madureira.",
                  new (string, string, Func<int, float[]>)[] { ("Samba_1", "Roda de Botafogo", s => Samba(s, 0)), ("Samba_2", "Pandeiro na Lapa", s => Samba(s, 1)) }),
-                ("HipHop", "Morro FM", "99,9 FM", "Hip-Hop", 0x7FCB6E, "Rap aus der Zona Norte.",
+                ("HipHop", "Morro FM", "99,9 FM", "Hip-Hop", 0x7FCB6E, "Rap from the Zona Norte.",
                  new (string, string, Func<int, float[]>)[] { ("HipHop_1", "Laje 88", s => HipHop(s, 0)), ("HipHop_2", "Linha Vermelha", s => HipHop(s, 1)) }),
-                ("Talk", "Fala Rio", "88,3 FM", "Talk & News", 0x6FA8C8, "Nachrichten, Verkehr und Gerüchte aus der Stadt.",
+                ("Talk", "Fala Rio", "88,3 FM", "Talk & News", 0x6FA8C8, "News, traffic and rumors from the city.",
                  new (string, string, Func<int, float[]>)[] { ("Talk_1", "Bom dia, Rio", s => Talk(s, 0)), ("Talk_2", "Trânsito e tempo", s => Talk(s, 1)) }),
             };
             var sender = new List<RioRadioSender>();

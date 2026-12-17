@@ -116,7 +116,7 @@ namespace Rio.Handy
         /// <summary>Lage fuer einen Reiter (0 Beute, 1 Drogen, 2 Wertsachen) am Ort der Figur, jetzt.</summary>
         public static Lage LageFuer(int kategorie)
         {
-            var l = new Lage { viertelFaktor = 1f, zeitFaktor = 1f, regenFaktor = 1f, viertel = "Unterwegs" };
+            var l = new Lage { viertelFaktor = 1f, zeitFaktor = 1f, regenFaktor = 1f, viertel = "On the road" };
             var k = _katalog;
             var f = k != null && k.faktoren != null && kategorie >= 0 && kategorie < k.faktoren.Length ? k.faktoren[kategorie] : null;
 
@@ -133,17 +133,17 @@ namespace Rio.Handy
             int h = RioUhr.Stunde;
             if (h >= 6 && h < 18)
             {
-                l.zeit = "Tag";
+                l.zeit = "Day";
                 l.zeitFaktor = f != null ? f.tag : 1f;
             }
             else if (h >= 18 && h < 22)
             {
-                l.zeit = "Abend";
+                l.zeit = "Evening";
                 l.zeitFaktor = f != null ? f.abend : 1f;
             }
             else
             {
-                l.zeit = "Nacht";
+                l.zeit = "Night";
                 l.zeitFaktor = f != null ? f.nacht : 1f;
             }
             l.regen = RioWetter.Jetzt == RioWetterArt.Regen;
@@ -172,14 +172,25 @@ namespace Rio.Handy
 
         // ------------------------------------------------ Verkaufen
 
-        /// <summary>Sofort verkaufen: Ware weg, Geld aufs Konto. Gibt den Betrag zurueck (0: nichts).</summary>
+        /// <summary>
+        /// Wie der Hehler zahlt (Submundo: Bargeld oder Krypto, nie Banco). Gilt fuer
+        /// Sofortverkauf und Uebergabe; die App setzt es vor dem Verkauf.
+        /// </summary>
+        public static RioZahlart Auszahlung = RioZahlart.Bargeld;
+
+        static void Auszahlen(int betrag, string text)
+        {
+            if (!RioZahlung.Gutschreiben(Auszahlung, betrag, text)) RioZahlung.Gutschreiben(RioZahlart.Bargeld, betrag, text);
+        }
+
+        /// <summary>Sofort verkaufen: Ware weg, Geld bar oder als Krypto (<see cref="Auszahlung"/>). Gibt den Betrag zurueck (0: nichts).</summary>
         public static int Verkaufen(RioHehlerWare w, int menge)
         {
             menge = Mathf.Min(menge, Bestand(w));
             if (w == null || menge <= 0) return 0;
             int betrag = Preis(w) * menge;
             Dazu(w, -menge);
-            RioGeld.Buchen(betrag, "Hehler: " + menge + "× " + w.anzeigeName);
+            Auszahlen(betrag, "Fence: " + menge + "× " + RioShopText.English(w).name);
             Verkauft?.Invoke(w, menge, betrag);
             return betrag;
         }
@@ -213,7 +224,7 @@ namespace Rio.Handy
             _uBetrag = betrag;
             _uOrt = Treffpunkt();
             UebergabeSpeichern();
-            RioKartenMarker.Setzen(Marker, _uOrt, RioMarkerArt.Treffpunkt, "Hehler: Übergabe");
+            RioKartenMarker.Setzen(Marker, _uOrt, RioMarkerArt.Treffpunkt, "Fence: handover");
             RioWegpunkt.Setzen(_uOrt);
             Stand++;
             return true;
@@ -250,9 +261,9 @@ namespace Rio.Handy
             var w = _uWare;
             int n = _uMenge, betrag = _uBetrag;
             UebergabeEnde();
-            RioGeld.Buchen(betrag, "Hehler (Übergabe): " + n + "× " + w.anzeigeName);
+            Auszahlen(betrag, "Fence (handover): " + n + "× " + RioShopText.English(w).name);
             Verkauft?.Invoke(w, n, betrag);
-            RioInventar.Melden("Übergabe erledigt: " + RioGeld.Text(betrag, true));
+            RioInventar.Melden("Handover done: " + RioGeld.Text(betrag, true) + " · " + RioZahlung.Name(Auszahlung));
         }
 
         /// <summary>Treffpunkt: der naechste, der mindestens 80 m weg ist (sonst der naechste).</summary>
@@ -304,7 +315,7 @@ namespace Rio.Handy
             float.TryParse(t[3], NumberStyles.Float, c, out _uOrt.x);
             float.TryParse(t[4], NumberStyles.Float, c, out _uOrt.y);
             float.TryParse(t[5], NumberStyles.Float, c, out _uOrt.z);
-            RioKartenMarker.Setzen(Marker, _uOrt, RioMarkerArt.Treffpunkt, "Hehler: Übergabe");
+            RioKartenMarker.Setzen(Marker, _uOrt, RioMarkerArt.Treffpunkt, "Fence: handover");
         }
 
         /// <summary>Gespeichertes loeschen (Test, neuer Spielstand).</summary>

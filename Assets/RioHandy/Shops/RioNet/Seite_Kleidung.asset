@@ -12,23 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Kleidung
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.moda-mega-liquida.rio
-  kurzName: Moda Mega
+  adresse: www.megasale-wear.rio
+  kurzName: Mega Sale Wear
   symbol: App_Kleidung
   seite: {fileID: 8517510059161434075, guid: 36e1fcce721912b40a7c3f573b416049, type: 3}
   lesezeichen: 1
-  logo: MODA MEGA LIQUIDA
-  slogan: Alles muss raus! Seit 2009.
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: MEGA SALE WEAR
+  slogan: Everything must go! Since 2009.
   kopfBild: {fileID: 0}
   lauftexte:
-  - MEGA-RABATT -90%*
-  - '*auf den doppelten Preis'
-  - Nur heute! (Jeden Tag)
-  - Gratis-Versand ab R$ 999.999
-  - Passt immer. Umtausch nie.
+  - MEGA DISCOUNT -90%*
+  - '*on double the price'
+  - Today only! (Every day)
+  - Free shipping from R$ 999.999
+  - Always fits. Never returns.
   sticker:
   - -90%!!!
-  - NUR HEUTE!
+  - TODAY ONLY!
   schraeg: -5
   farben:
     grund: {r: 1, g: 0.8901961, b: 0.94509804, a: 1}
@@ -64,13 +69,13 @@ MonoBehaviour:
   popupChance: 0.5
   popupAbstand: {x: 8, y: 15}
   werbung:
-  - {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
+  - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
   - {fileID: 11400000, guid: b9f5f74a474c2ac4da65c1c135f76ae9, type: 2}
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
-  bannerText: -90% AUF ALLES (FAST)
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  bannerText: -90% ON EVERYTHING (ALMOST)
   fakeTitel: 
   fakeText: 
   fakeKnopf: 
   fakeZiel: {fileID: 0}
-  fakeMeldung: "Nichts passiert. Nat\xFCrlich."
+  fakeMeldung: Nothing happened. Obviously.

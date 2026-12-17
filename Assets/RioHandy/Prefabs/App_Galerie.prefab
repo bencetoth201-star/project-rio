@@ -331,9 +331,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: 'Noch keine Fotos.
+  m_Text: 'No photos yet.
 
-    Mach welche mit der Kamera.'
+    Take some with the camera.'
 --- !u!1 &5169931295083930255
 GameObject:
   m_ObjectHideFlags: 0
@@ -657,7 +657,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c6cd307b6f6fb4641bc1afb722656c51, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioAppGalerie
-  titel: Galerie
+  titel: Gallery
   zurueckKnopf: {fileID: 6071192617381889554}
   kopfTitel: {fileID: 208684226786975291}
   liste: {fileID: 4647006489346962414}
@@ -844,4 +844,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1.05
-  m_Text: Galerie
+  m_Text: Gallery

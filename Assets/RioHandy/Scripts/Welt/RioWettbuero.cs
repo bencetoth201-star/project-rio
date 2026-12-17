@@ -146,23 +146,23 @@ namespace Rio.Handy
 
         public enum Grund { Ok, Angepfiffen, SchonGesetzt, UeberMax, ZuWenigGeld, Ungueltig }
 
-        public static Grund Pruefen(Spiel s, int einsatz)
+        public static Grund Pruefen(Spiel s, int einsatz, RioZahlart art = RioZahlart.Banco)
         {
             if (s == null || einsatz <= 0) return Grund.Ungueltig;
             if (RioUhr.Gesamtminuten >= s.anpfiff) return Grund.Angepfiffen;
             if (WetteAuf(s.id) != null) return Grund.SchonGesetzt;
             if (einsatz > MaxEinsatz) return Grund.UeberMax;
-            if (RioGeld.Kontostand < einsatz) return Grund.ZuWenigGeld;
+            if (!RioZahlung.Reicht(art, einsatz)) return Grund.ZuWenigGeld;
             return Grund.Ok;
         }
 
-        /// <summary>Setzen: Einsatz geht vom Konto ab.</summary>
-        public static bool Setzen(Spiel s, int tipp, int einsatz)
+        /// <summary>Setzen: Einsatz geht von der gewaehlten Zahlart ab (Banco oder Bargeld-Einzahlung).</summary>
+        public static bool Setzen(Spiel s, int tipp, int einsatz, RioZahlart art = RioZahlart.Banco)
         {
-            if (Pruefen(s, einsatz) != Grund.Ok || tipp < 0 || tipp > 2) return false;
+            if (Pruefen(s, einsatz, art) != Grund.Ok || tipp < 0 || tipp > 2) return false;
             var h = Team(s.heim);
             var g = Team(s.gast);
-            if (!RioGeld.Bezahlen(einsatz, "Wette: " + h.name + " – " + g.name)) return false;
+            if (!RioZahlung.Abbuchen(art, einsatz, "Bet: " + h.name + " – " + g.name, out _)) return false;
             S.wetten.Insert(0, new Wette
             {
                 spiel = s.id,
@@ -290,10 +290,10 @@ namespace Rio.Handy
             w.gewinn = gewonnen ? Mathf.RoundToInt(w.einsatz * w.quote) : 0;
             if (gewonnen)
             {
-                RioGeld.Buchen(w.gewinn, "Wettgewinn: " + w.heim + " – " + w.gast);
-                RioInventar.Melden("Wette gewonnen: " + RioGeld.Text(w.gewinn, true));
+                RioGeld.Buchen(w.gewinn, "Bet won: " + w.heim + " – " + w.gast);
+                RioInventar.Melden("Bet won: " + RioGeld.Text(w.gewinn, true));
             }
-            else RioInventar.Melden("Wette verloren: " + w.heim + " – " + w.gast + " " + text);
+            else RioInventar.Melden("Bet lost: " + w.heim + " – " + w.gast + " " + text);
             Stand++;
             Ausgewertet?.Invoke(w);
         }

@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: "Plan\xE4nderung."
+    text: Change of plans.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Treffpunkt ist jetzt am Hafen, Lagerhalle drei.
+    text: Meeting point is now at the harbor, warehouse three.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Verstanden.
+    text: Got it.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Und lass das Handy aus, wenn du da bist.
+    text: And keep your phone off when you're there.
     dauer: 0
     ton: {fileID: 0}

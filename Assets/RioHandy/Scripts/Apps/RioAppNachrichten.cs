@@ -31,8 +31,8 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppNachrichten>("App_Nachrichten", "Nachrichten");
-            app.kopfTitel = b.Kopf(app.Rt, "Nachrichten", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppNachrichten>("App_Nachrichten", "Messages");
+            app.kopfTitel = b.Kopf(app.Rt, "Messages", out app.zurueckKnopf);
             app.chats = b.Liste("Chats", app.Rt);
             RioHandyBau.Fuellen(app.chats.Rt, 0f, RioHandyBau.KopfHoehe, 0f, 0f);
 
@@ -170,10 +170,10 @@ namespace Rio.Handy
                 var vorschau = b.Schrift("Vorschau", karte.rectTransform, 20, neu > 0 ? FontStyle.Bold : FontStyle.Normal,
                                          TextAnchor.UpperLeft, neu > 0 ? RioHandyFarben.SandHell : RioHandyFarben.Sand, true);
                 vorschau.verticalOverflow = VerticalWrapMode.Truncate;
-                vorschau.text = letzte.text == null ? "" : (letzte.ich ? "Du: " : "") + letzte.text;
+                vorschau.text = letzte.text == null ? "" : (letzte.ich ? "You: " : "") + letzte.text;
                 RioHandyBau.Oben(vorschau.rectTransform, 50f, 28f, 92f, neu > 0 ? 56f : 16f);
                 var zeit = b.Schrift("Zeit", karte.rectTransform, 18, FontStyle.Normal, TextAnchor.UpperRight, RioHandyFarben.Sand);
-                zeit.text = letzte.minute >= 0 ? RioUhr.Text(letzte.minute) : "gestern";
+                zeit.text = letzte.minute >= 0 ? RioUhr.Text(letzte.minute) : "yesterday";
                 RioHandyBau.Oben(zeit.rectTransform, 18f, 24f, 250f, 16f);
                 if (neu > 0)
                 {
@@ -193,7 +193,7 @@ namespace Rio.Handy
             if (liste.Count == 0)
             {
                 var leer = b.Schrift("Leer", chats.inhalt, 22, FontStyle.Normal, TextAnchor.MiddleCenter, RioHandyFarben.Sand);
-                leer.text = "Noch keine Nachrichten.";
+                leer.text = "No messages yet.";
                 RioHandyBau.Oben(leer.rectTransform, 40f, 30f);
                 y = 80f;
             }

@@ -12,22 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Kredit
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.credito-na-hora.rio
-  kurzName: "Cr\xE9dito na Hora"
+  adresse: www.cash-in-a-flash.rio
+  kurzName: Cash in a Flash
   symbol: App_RioNet
   seite: {fileID: 0}
   lesezeichen: 0
-  logo: "CR\xC9DITO NA HORA"
-  slogan: "Geld sofort. Zinsen sp\xE4ter. Viel sp\xE4ter. F\xFCr immer."
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: CASH IN A FLASH
+  slogan: Money now. Interest later. Much later. Forever.
   kopfBild: {fileID: 0}
   lauftexte:
-  - "Ohne Pr\xFCfung!"
-  - Ohne Fragen!
-  - Ohne Ausweg!
-  - 'Zinssatz: ja.'
+  - No checks!
+  - No questions!
+  - No way out!
+  - 'Interest rate: yes.'
   sticker:
-  - SOFORT!
-  - 0% FRAGEN
+  - INSTANT!
+  - 0% QUESTIONS
   schraeg: 0
   farben:
     grund: {r: 0.91764706, g: 0.9490196, b: 1, a: 1}
@@ -61,15 +66,22 @@ MonoBehaviour:
   sterne: 4.9
   bewertungen: 4
   popupChance: 0.55
-  popupAbstand: {x: 8, y: 14}
+  popupAbstand: {x: 8, y: 15}
   werbung:
   - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
-  - {fileID: 11400000, guid: b9f5f74a474c2ac4da65c1c135f76ae9, type: 2}
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
   - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
-  - {fileID: 11400000, guid: b878e0f2bc6dfed49ab5f1a2b31a5b30, type: 2}
-  bannerText: R$ 50.000 IN 5 MINUTEN!
-  fakeTitel: R$ 50.000 IN 5 MINUTEN!
-  fakeText: "Ohne Bonit\xE4tspr\xFCfung, ohne Fragen, ohne Ausweg.\nZinssatz: ja.\nLaufzeit: bis du alt bist.\n\nUnser Inkasso-Team freut sich schon auf dich."
-  fakeKnopf: JETZT GELD HOLEN
+  - {fileID: 11400000, guid: f097da72006cee94f8fc3803937220ca, type: 2}
+  bannerText: R$ 50.000 IN 5 MINUTES!
+  fakeTitel: R$ 50.000 IN 5 MINUTES!
+  fakeText: 'No credit check, no questions, no way out.
+
+    Interest rate: yes.
+
+    Term: until you are old.
+
+
+    Our collection team is already looking forward to meeting you.'
+  fakeKnopf: GET MONEY NOW
   fakeZiel: {fileID: 0}
-  fakeMeldung: 'Antrag abgelehnt. Grund: Du hast gefragt.'
+  fakeMeldung: 'Application declined. Reason: you asked.'

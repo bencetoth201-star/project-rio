@@ -78,5 +78,20 @@ namespace Rio.Handy
         }
 
         static string[] _faktor;
+
+        /// <summary>
+        /// Anzeigename einer Handy-App. Die Namen im Asset bleiben deutsch, weil
+        /// Werkzeuge und Prefab-Pfade sie als Schluessel nutzen; im Spiel steht Englisch.
+        /// </summary>
+        public static string App(string name) => name switch
+        {
+            "Nachrichten" => "Messages",
+            "Kontakte" => "Contacts",
+            "Karte" => "Map",
+            "Kamera" => "Camera",
+            "Galerie" => "Gallery",
+            "Einstellungen" => "Settings",
+            _ => name
+        };
     }
 }

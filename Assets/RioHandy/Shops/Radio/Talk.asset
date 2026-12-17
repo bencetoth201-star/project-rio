@@ -15,7 +15,7 @@ MonoBehaviour:
   anzeigeName: Fala Rio
   frequenz: 88,3 FM
   genre: Talk & News
-  beschreibung: "Nachrichten, Verkehr und Ger\xFCchte aus der Stadt."
+  beschreibung: News, traffic and rumors from the city.
   farbe: {r: 0.43529412, g: 0.65882355, b: 0.78431374, a: 1}
   titel:
   - {fileID: 8300000, guid: ca2fd96bae2f24740996e05950ab0b5d, type: 3}

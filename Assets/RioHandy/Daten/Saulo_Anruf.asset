@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: Kanzlei Saulo, bom dia.
+    text: Saulo Law Office, bom dia.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Ich brauch vielleicht Hilfe.
+    text: I might need help.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: "Mit der Polizei? Dann rede mit niemandem au\xDFer mir."
+    text: With the police? Then talk to nobody but me.
     dauer: 0
     ton: {fileID: 0}

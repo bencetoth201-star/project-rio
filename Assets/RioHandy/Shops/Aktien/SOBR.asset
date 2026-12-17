@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.43529412, g: 0.65882355, b: 0.78431374, a: 1}
   kategorie: 0
   rangNoetig: 0
-  beschreibung: "Werft und Yachtcharter. Ein \xDCberfall auf die Soberana dr\xFCckt den Kurs."
+  beschreibung: Shipyard and yacht charter. A robbery on the Soberana pushes the price down.
   kuerzel: SOBR
   startKurs: 46.2
   schwankung: 1.3

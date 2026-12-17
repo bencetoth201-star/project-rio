@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 246686daa2a2a3e4bbe127d76e8a3d38, type: 3}
+  m_Name: RioKrypto
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKryptoDaten
+  coins:
+  - name: Piece1Coin
+    kuerzel: P1C
+    farbe: {r: 0.96, g: 0.72, b: 0.23, a: 1}
+    startKurs: 21500
+    schwankung: 3
+  - name: Etheon
+    kuerzel: ETN
+    farbe: {r: 0.62, g: 0.66, b: 0.95, a: 1}
+    startKurs: 1380
+    schwankung: 5
+  - name: PuppyCoin
+    kuerzel: PUP
+    farbe: {r: 0.95, g: 0.55, b: 0.35, a: 1}
+    startKurs: 4.2
+    schwankung: 9
+  - name: Solvex
+    kuerzel: SVX
+    farbe: {r: 0.35, g: 0.86, b: 0.72, a: 1}
+    startKurs: 0.35
+    schwankung: 7
+  wocheMinuten: 10080
+  verlaufPunkte: 16
+  pumpChance: 0.08
+  pumpFaktor: {x: 1.6, y: 3.2}
+  rugpullChance: 0.03
+  rugpullFaktor: {x: 0.01, y: 0.06}
+  crashChance: 0.05
+  crashFaktor: {x: 0.45, y: 0.7}
+  yafwChance: 0.015
+  yafwFaktor: {x: 0.04, y: 0.12}

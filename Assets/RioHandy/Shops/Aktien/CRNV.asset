@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.7058824, g: 0.32941177, b: 0.22745098, a: 1}
   kategorie: 1
   rangNoetig: 0
-  beschreibung: Billig, laut und sehr riskant.
+  beschreibung: Cheap, loud and very risky.
   kuerzel: CRNV
   startKurs: 0.92
   schwankung: 6

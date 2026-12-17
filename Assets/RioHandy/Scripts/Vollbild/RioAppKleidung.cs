@@ -24,13 +24,13 @@ namespace Rio.Handy
         {
             if (a is RioKleidungArtikel k && RioKleiderschrank.Traegt(k))
             {
-                text = "GETRAGEN";
+                text = "EQUIPPED";
                 farbe = Getragen;
                 return;
             }
             if (Besitzt(a) && !Gesperrt(a))
             {
-                text = "IM SCHRANK";
+                text = "OWNED";
                 farbe = RioVollbild.BraunHell;
                 return;
             }
@@ -39,12 +39,11 @@ namespace Rio.Handy
 
         protected override string KartenZeile(RioShopArtikel a)
         {
-            string platz = RioKleidungArtikel.Plaetze[Mathf.Clamp(a.kategorie, 0, RioKleidungArtikel.Plaetze.Length - 1)];
-            return string.IsNullOrEmpty(a.beschreibung) ? platz : platz + " · " + a.beschreibung.Split('\n')[0];
+            return Copy(a);
         }
 
         protected override string LeerText(int reiter) =>
-            IstMeineReiter(reiter) ? "Dein Kleiderschrank ist leer.\nKauf etwas in den anderen Reitern." : base.LeerText(reiter);
+            IstMeineReiter(reiter) ? "Your wardrobe is empty.\nChoose an item from the store." : base.LeerText(reiter);
 
         protected override void DetailGeoeffnet(RioShopArtikel a) => _anprobe = false;
 
@@ -63,11 +62,11 @@ namespace Rio.Handy
         {
             base.DetailText(a, sb);
             sb.Append("\n\n<color=#D8C3A0>");
-            if (a is RioKleidungArtikel k && RioKleiderschrank.Traegt(k)) sb.Append("Du trägst es gerade.");
-            else if (Besitzt(a)) sb.Append("Liegt in deinem Kleiderschrank.");
-            else sb.Append("Lieferung direkt in den Kleiderschrank.");
+            if (a is RioKleidungArtikel k && RioKleiderschrank.Traegt(k)) sb.Append("You're wearing this.");
+            else if (Besitzt(a)) sb.Append("In your wardrobe.");
+            else sb.Append("Delivered to your wardrobe.");
             sb.Append("</color>");
-            if (_anprobe) sb.Append("\n<size=80%><color=#A89A82>Anprobe an einer Platzhalter-Figur.</color></size>");
+            if (_anprobe) sb.Append("\n<size=80%><color=#A89A82>Preview on a mannequin.</color></size>");
         }
 
         protected override void Aktionen(RioShopArtikel a, List<Aktion> l)
@@ -76,12 +75,12 @@ namespace Rio.Handy
             if (k != null && Besitzt(a))
             {
                 if (RioKleiderschrank.Traegt(k))
-                    l.Add(new Aktion("AUSZIEHEN", RioVollbild.BraunHell, () => Ausziehen(k)));
+                    l.Add(new Aktion("TAKE OFF", RioVollbild.BraunHell, () => Ausziehen(k)));
                 else
-                    l.Add(new Aktion("ANZIEHEN", Akzent, () => Anziehen(k)));
+                    l.Add(new Aktion("WEAR", Akzent, () => Anziehen(k)));
             }
             else base.Aktionen(a, l);
-            l.Add(new Aktion(_anprobe ? "PRODUKTBILD" : "ANPROBIEREN", RioVollbild.KarteHell, AnprobeUmschalten));
+            l.Add(new Aktion(_anprobe ? "PRODUCT" : "TRY ON", RioVollbild.KarteHell, AnprobeUmschalten));
         }
 
         void AnprobeUmschalten()
@@ -93,18 +92,18 @@ namespace Rio.Handy
         void Anziehen(RioKleidungArtikel k)
         {
             RioKleiderschrank.Anziehen(k);
-            Host.Meldung("Angezogen: " + k.anzeigeName);
+            Host.Meldung("Wearing · " + Label(k));
         }
 
         void Ausziehen(RioKleidungArtikel k)
         {
             RioKleiderschrank.Ausziehen(k.kategorie);
-            Host.Meldung("Ausgezogen: " + k.anzeigeName);
+            Host.Meldung("Removed · " + Label(k));
         }
 
         protected override string KaufText(RioShopArtikel a) =>
-            a.anzeigeName + " für " + RioGeld.Text(a.preis) + " kaufen?\nEs kommt in deinen Kleiderschrank.";
+            "Buy " + Label(a) + " for " + RioGeld.Text(a.preis) + "?\nIt will appear in your wardrobe.";
 
-        protected override string GekauftMeldung(RioShopArtikel a) => "Im Kleiderschrank: " + a.anzeigeName;
+        protected override string GekauftMeldung(RioShopArtikel a) => "Added to wardrobe · " + Label(a);
     }
 }

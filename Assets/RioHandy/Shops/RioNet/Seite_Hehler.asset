@@ -12,65 +12,59 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Hehler
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.sem-perguntas.rio
+  adresse: sem-perguntas.sub
   kurzName: Sem Perguntas
   symbol: App_Hehler
   seite: {fileID: 4365765797015009375, guid: fc32ff597a73a0440ba7cfd28d1720da, type: 3}
   lesezeichen: 1
-  logo: '> SEM_PERGUNTAS_'
-  slogan: Wir kaufen alles. Wir fragen nichts. Wir vergessen schnell.
+  eigen: 0
+  zahlarten: 5
+  sauber: 0
+  kategorie: Drugs
+  beschreibung: Sell loot and product. No questions. Paid in cash or crypto.
+  logo: SEM PERGUNTAS
+  slogan: Sell loot and product. No questions. Paid in cash or crypto.
   kopfBild: {fileID: 0}
-  lauftexte:
-  - "Verbindung verschl\xFCsselt (glauben wir)"
-  - Ankauf rund um die Uhr
-  - "Seriennummern? Nie geh\xF6rt."
-  - Diese Seite existiert nicht.
-  - Wer fragt, zahlt doppelt.
-  sticker:
-  - ANONYM*
-  - 0 FRAGEN
+  lauftexte: []
+  sticker: []
   schraeg: 0
   farben:
-    grund: {r: 0.015686275, g: 0.02745098, b: 0.015686275, a: 1}
-    flaeche: {r: 0.039215688, g: 0.07058824, b: 0.043137256, a: 1}
-    karte: {r: 0.05490196, g: 0.105882354, b: 0.0627451, a: 1}
-    karteHell: {r: 0.078431375, g: 0.15686275, b: 0.09019608, a: 1}
-    braun: {r: 0.0627451, g: 0.21176471, b: 0.101960786, a: 1}
-    braunHell: {r: 0.101960786, g: 0.32156864, b: 0.14901961, a: 1}
-    text: {r: 0.49019608, g: 1, b: 0.61960787, a: 1}
-    textLeise: {r: 0.24705882, g: 0.79607844, b: 0.4, a: 1}
-    gruen: {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
-    rot: {r: 1, g: 0.26666668, b: 0.4, a: 1}
-  akzent: {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
-  kopf: {r: 0, g: 0, b: 0, a: 0.55}
-  kopf2: {r: 0, g: 0.101960786, b: 0.023529412, a: 0.8}
-  logoFarbe: {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
-  logoRand: {r: 0.05882353, g: 0.41960785, b: 0.14117648, a: 1}
-  sloganFarbe: {r: 0.6117647, g: 1, b: 0.70980394, a: 1}
-  lauf: {r: 0.039215688, g: 0.07058824, b: 0.043137256, a: 1}
-  laufText: {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
-  musterFarbe: {r: 0.22352941, g: 1, b: 0.41568628, a: 0.1}
-  rand: {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
-  schrift: 2
+    grund: {r: 0.047058824, g: 0.043137256, b: 0.05882353, a: 1}
+    flaeche: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+    karte: {r: 0.11372549, g: 0.105882354, b: 0.13725491, a: 1}
+    karteHell: {r: 0.14901961, g: 0.13725491, b: 0.1764706, a: 1}
+    braun: {r: 0.22745098, g: 0.08235294, b: 0.1254902, a: 1}
+    braunHell: {r: 0.3372549, g: 0.1254902, b: 0.18431373, a: 1}
+    text: {r: 0.93333334, g: 0.91764706, b: 0.9490196, a: 1}
+    textLeise: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+    gruen: {r: 0.18431373, g: 0.56078434, b: 0.35686275, a: 1}
+    rot: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  akzent: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  kopf: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+  kopf2: {r: 0.047058824, g: 0.043137256, b: 0.05882353, a: 1}
+  logoFarbe: {r: 0.93333334, g: 0.91764706, b: 0.9490196, a: 1}
+  logoRand: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  sloganFarbe: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+  lauf: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+  laufText: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+  musterFarbe: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 0.06}
+  rand: {r: 0, g: 0, b: 0, a: 0}
+  schrift: 0
   grossbuchstaben: 0
   kursiv: 0
   schatten: 0
-  form: 1
+  form: 0
   muster: 0
-  effekte: 280
-  besucher: 1337
-  sterne: 5
+  effekte: 0
+  besucher: 0
+  sterne: 0
   bewertungen: 0
-  popupChance: 0.45
-  popupAbstand: {x: 9, y: 15}
-  werbung:
-  - {fileID: 11400000, guid: fae5607844f8e8342aed3809538c5e8c, type: 2}
-  - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
-  - {fileID: 11400000, guid: b878e0f2bc6dfed49ab5f1a2b31a5b30, type: 2}
-  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  bannerText: VERKAUF DEINE BEUTE. ANONYM.
+  popupChance: 0
+  popupAbstand: {x: 8, y: 15}
+  werbung: []
+  bannerText: 
   fakeTitel: 
   fakeText: 
   fakeKnopf: 
   fakeZiel: {fileID: 0}
-  fakeMeldung: "Nichts passiert. Nat\xFCrlich."
+  fakeMeldung: Nothing happened. Obviously.

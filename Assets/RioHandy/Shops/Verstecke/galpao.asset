@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba2dc656f2448a4da23658a8e13a85a, type: 3}
+  m_Name: galpao
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKatalogArtikel
+  id: verstecke_galpao
+  anzeigeName: Warehouse Lab
+  preis: 180000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.18431373, g: 0.56078434, b: 0.35686275, a: 1}
+  kategorie: 2
+  rangNoetig: 3
+  beschreibung: Industrial ventilation and a very loud fan as cover.
+  bildArt: 4
+  zeile: "Drug lab \xB7 Large"

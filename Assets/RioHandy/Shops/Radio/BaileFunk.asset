@@ -15,7 +15,7 @@ MonoBehaviour:
   anzeigeName: Baile 103
   frequenz: 103,1 FM
   genre: Baile Funk
-  beschreibung: "Tamborz\xE3o aus den Morros, rund um die Uhr."
+  beschreibung: "Tamborz\xE3o from the morros, around the clock."
   farbe: {r: 0.8784314, g: 0.47843137, b: 0.37254903, a: 1}
   titel:
   - {fileID: 8300000, guid: 46290f66ff0178244ac8085a7c352a7f, type: 3}

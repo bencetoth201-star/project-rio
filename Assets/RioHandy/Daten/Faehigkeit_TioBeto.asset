@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Faehigkeit_TioBeto
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioFaehigkeit
   art: 1
-  titel: Fluchtwagen
-  beschreibung: Tio Beto stellt dir in 20 Sekunden einen Wagen hin. Marker auf der Karte.
+  titel: Getaway car
+  beschreibung: Tio Beto drops off a car for you in 20 seconds. Marker on the map.
   preis: 1500
   abklingzeit: 300
   rangNoetig: 0

@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06fc0a8c33e5e6c479f0d919679b5855, type: 3}
+  m_Name: RioWave
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioNetDaten
+  profil: 1
+  marke: {fileID: 21300000, guid: 12a1dc6a941051b40b1531cd4994606e, type: 3}
+  suchmaschine: RioWave
+  startAdresse: www.riowave.rio
+  startSlogan: The search engine that finds stuff. Sometimes even the right stuff.
+  logoFarben:
+  - {r: 1, g: 0.9019608, b: 0, a: 1}
+  - {r: 0, g: 0.8980392, b: 1, a: 1}
+  - {r: 0.22352941, g: 1, b: 0.41568628, a: 1}
+  - {r: 1, g: 0.5411765, b: 0, a: 1}
+  - {r: 1, g: 1, b: 1, a: 1}
+  suchVorschlaege:
+  - cheap clothes -90% only today|www.megasale-wear.rio
+  - house with sea view cheap right now|www.dreamhomes-top10.rio
+  - safe bet today really really safe|www.goalgamble.rio
+  - which stock goes to the moon|www.peoples-exchange.rio
+  - check my bank balance|www.banco.rio
+  - free spins no deposit cats|www.lucky-lagoon.rio
+  - is it raining in rio right now|www.weathernow.rio
+  - real car for R$ 49,99 not a scam|www.turbo-tonys.rio
+  - money now no questions|www.cash-in-a-flash.rio
+  - phone makes weird noises virus|www.free-antivirus.rio
+  seiten:
+  - {fileID: 11400000, guid: 8dca4a8f831b8354c972682f8bbc8f3c, type: 2}
+  - {fileID: 11400000, guid: b9f5f74a474c2ac4da65c1c135f76ae9, type: 2}
+  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
+  - {fileID: 11400000, guid: b878e0f2bc6dfed49ab5f1a2b31a5b30, type: 2}
+  - {fileID: 11400000, guid: 35f3a02af86e5bd41b2ea9415e053dfb, type: 2}
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  - {fileID: 11400000, guid: b258c60d65fa09f47b1d3efb160dfb5a, type: 2}
+  - {fileID: 11400000, guid: f097da72006cee94f8fc3803937220ca, type: 2}
+  - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+  - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
+  - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
+  popups:
+  - titel: SYSTEM WARNING
+    text: 'YOUR PHONE HAS 3 VIRUSES!
+
+      Clean now, before it starts to samba.'
+    knopf: CLEAN NOW
+    ziel: {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
+    farbe: {r: 1, g: 1, b: 1, a: 1}
+    farbe2: {r: 1, g: 0.7019608, b: 0.7019608, a: 1}
+    kopf: {r: 0.76862746, g: 0, b: 0, a: 1}
+    textFarbe: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    wackeln: 1
+    trick: 3
+  - titel: CONGRATULATIONS!!!
+    text: 'You won a free phone!
+
+      You are visitor no. 1,000,000!'
+    knopf: CLAIM PRIZE
+    ziel: {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+    farbe: {r: 1, g: 0.9019608, b: 0, a: 1}
+    farbe2: {r: 1, g: 0.5411765, b: 0, a: 1}
+    kopf: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 1}
+    textFarbe: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    wackeln: 1
+    trick: 1
+  - titel: Downloading...
+    text: 'Download complete 72%
+
+      Please do not turn off your phone. Ever.'
+    knopf: OPEN FILE
+    ziel: {fileID: 0}
+    farbe: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
+    farbe2: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    kopf: {r: 0.11764706, g: 0.11764706, b: 0.11764706, a: 1}
+    textFarbe: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    wackeln: 0
+    trick: 5
+  - titel: Lonely Hearts Rio
+    text: 'Hot singles in your area want to meet you.
+
+      (At least one of them is a bot.)'
+    knopf: MEET THEM
+    ziel: {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
+    farbe: {r: 1, g: 0.81960785, b: 0.9019608, a: 1}
+    farbe2: {r: 1, g: 0.37254903, b: 0.63529414, a: 1}
+    kopf: {r: 0.6901961, g: 0.07058824, b: 0.35686275, a: 1}
+    textFarbe: {r: 0.16470589, g: 0, b: 0.07058824, a: 1}
+    wackeln: 0
+    trick: 2
+  - titel: LUCKY LAGOON CASINO
+    text: 'Cats play too!
+
+      500% welcome bonus. Paws welcome.'
+    knopf: PLAY NOW
+    ziel: {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+    farbe: {r: 1, g: 0.1764706, b: 0.94509804, a: 1}
+    farbe2: {r: 0.16470589, g: 0.039215688, b: 0.2509804, a: 1}
+    kopf: {r: 0, g: 0, b: 0, a: 1}
+    textFarbe: {r: 1, g: 1, b: 1, a: 1}
+    wackeln: 1
+    trick: 0
+  - titel: TURBO TONY'S CARS
+    text: 'BRAND NEW CAR for only R$ 49,99!
+
+      Engine sold separately.'
+    knopf: BUY NOW
+    ziel: {fileID: 11400000, guid: f097da72006cee94f8fc3803937220ca, type: 2}
+    farbe: {r: 1, g: 0.9019608, b: 0, a: 1}
+    farbe2: {r: 0.84313726, g: 0, b: 0.105882354, a: 1}
+    kopf: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    textFarbe: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    wackeln: 0
+    trick: 4
+  - titel: Cash in a Flash
+    text: 'R$ 50.000 instantly!
+
+      No checks. No questions. No way out.'
+    knopf: GET MONEY
+    ziel: {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
+    farbe: {r: 0.8392157, g: 0.9607843, b: 0.8901961, a: 1}
+    farbe2: {r: 0.49803922, g: 0.8509804, b: 0.65882355, a: 1}
+    kopf: {r: 0.039215688, g: 0.29411766, b: 0.8392157, a: 1}
+    textFarbe: {r: 0.039215688, g: 0.101960786, b: 0.22745098, a: 1}
+    wackeln: 0
+    trick: 1
+  schlagzeilen:
+  - Man buys beach, still looking for the front door
+  - 'Study: 9 out of 10 pop-ups lie, the tenth one too'
+  - 'Bookie reports: house wins again'
+  - Stock "To The Moon" lands in the basement
+  - "RioWave celebrates its 1,000,000th visitor \u2013 again"
+  - 'Weather service refuses to forecast: "Just look outside"'
+  - Local cat wins jackpot, refuses interview
+  ladeZeit: {x: 0.3, y: 0.8}
+  langsamChance: 0.15
+  langsamZeit: {x: 1, y: 1.8}

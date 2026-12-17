@@ -121,12 +121,14 @@ namespace Rio.Handy
                 RioHandyBau.Setzen(zeichen.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
                                    new Vector2(zeichenGroesse, zeichenGroesse));
                 var name = b.Schrift("Name", feld, fuenf ? 16 : sehrEng ? 17 : 19, FontStyle.Bold, TextAnchor.UpperCenter, RioHandyFarben.SandHell);
-                name.text = e.name;
-                // Lange Namen (Einstellungen) werden etwas kleiner statt abgeschnitten
+                name.text = RioHandyTexte.App(e.name);
+                // Lange Namen werden etwas kleiner statt abgeschnitten
                 name.resizeTextForBestFit = true;
-                name.resizeTextMinSize = fuenf ? 12 : sehrEng ? 13 : 15;
+                name.resizeTextMinSize = fuenf ? 10 : sehrEng ? 11 : 12;
                 name.resizeTextMaxSize = fuenf ? 16 : sehrEng ? 17 : 19;
                 name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                // Nur eine Zeile: sonst bricht ein langer Name um, statt kleiner zu werden
+                name.verticalOverflow = VerticalWrapMode.Truncate;
                 RioHandyBau.Setzen(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                                    new Vector2(0f, -symbol - (sehrEng ? 9f : 10f)), new Vector2(spalteBreite + 6f, 26f));
                 var sch = name.gameObject.AddComponent<Shadow>();
@@ -227,7 +229,7 @@ namespace Rio.Handy
             }
             else
             {
-                hinweisTitel.text = "Kontostand";
+                hinweisTitel.text = "Balance";
                 hinweisText.text = RioGeld.Text(RioGeld.Kontostand);
                 hinweisSymbol.sprite = Handy.Mittel.Symbol("App_Bank");
                 ((Image)hinweis.flaeche).color = RioHandyFarben.Holz;

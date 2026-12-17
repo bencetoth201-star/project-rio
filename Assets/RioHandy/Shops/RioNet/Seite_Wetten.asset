@@ -12,22 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Wetten
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.aposta-certa.rio
-  kurzName: Aposta Certa
+  adresse: www.goalgamble.rio
+  kurzName: GoalGamble
   symbol: App_Wetten
   seite: {fileID: 6276472734801049320, guid: 7fe97e22dd567a441918df5513552b56, type: 3}
   lesezeichen: 1
-  logo: APOSTA CERTA
-  slogan: Das Haus gewinnt immer. Heute vielleicht du. Nein.
+  eigen: 0
+  zahlarten: 3
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: GOALGAMBLE
+  slogan: The house always wins. Today maybe you. No.
   kopfBild: {fileID: 0}
   lauftexte:
-  - DU HAST GEWONNEN!*
-  - '*vielleicht, irgendwann, theoretisch'
-  - 'Bonus: 100% auf deine erste Niederlage!'
-  - Spiel verantwortungsvoll. Oder wenigstens spannend.
-  - Quoten so frisch wie Fisch vom Dienstag
+  - YOU WON!*
+  - '*maybe, someday, in theory'
+  - 'Bonus: 100% on your first loss!'
+  - Play responsibly. Or at least loudly.
+  - Odds as fresh as Tuesday's fish
   sticker:
-  - DU HAST GEWONNEN!
+  - YOU WON!
   - BONUS 500%
   schraeg: -2
   farben:
@@ -62,15 +67,15 @@ MonoBehaviour:
   sterne: 4.7
   bewertungen: 12
   popupChance: 0.6
-  popupAbstand: {x: 8, y: 14}
+  popupAbstand: {x: 8, y: 15}
   werbung:
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
   - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
   - {fileID: 11400000, guid: b878e0f2bc6dfed49ab5f1a2b31a5b30, type: 2}
-  - {fileID: 11400000, guid: fae5607844f8e8342aed3809538c5e8c, type: 2}
-  bannerText: "QUOTE 1000:1 \u2013 NUR HEUTE!"
+  bannerText: "ODDS 1000:1 \u2013 TODAY ONLY!"
   fakeTitel: 
   fakeText: 
   fakeKnopf: 
   fakeZiel: {fileID: 0}
-  fakeMeldung: "Nichts passiert. Nat\xFCrlich."
+  fakeMeldung: Nothing happened. Obviously.

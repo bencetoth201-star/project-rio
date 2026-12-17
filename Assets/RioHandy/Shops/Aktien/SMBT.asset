@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.49803922, g: 0.79607844, b: 0.43137255, a: 1}
   kategorie: 1
   rangNoetig: 0
-  beschreibung: "Token aus der Karnevalsszene. Steigt und f\xE4llt mit dem Hype."
+  beschreibung: Token from the carnival scene. Rises and falls with the hype.
   kuerzel: SMBT
   startKurs: 4.75
   schwankung: 4.5

@@ -12,22 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Singles
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.solteiros-copacabana.rio
-  kurzName: Solteiros
+  adresse: www.lonely-hearts.rio
+  kurzName: Lonely Hearts Rio
   symbol: App_RioNet
   seite: {fileID: 0}
   lesezeichen: 0
-  logo: Solteiros Copacabana
-  slogan: "Einsame Herzen in deiner N\xE4he. Sehr in deiner N\xE4he."
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: Lonely Hearts Rio
+  slogan: Lonely hearts near you. Very near you.
   kopfBild: {fileID: 0}
   lauftexte:
-  - 37 Singles online!
-  - "Alle lieben Strandspazierg\xE4nge"
-  - Profilbilder garantiert echt*
-  - '*von Stockfotos'
+  - 37 singles online!
+  - Everyone loves long beach walks
+  - Profile pictures guaranteed real*
+  - '*real stock photos'
   sticker:
   - 37 ONLINE!
-  - GRATIS*
+  - FREE*
   schraeg: -4
   farben:
     grund: {r: 1, g: 0.9411765, b: 0.9647059, a: 1}
@@ -61,15 +66,20 @@ MonoBehaviour:
   sterne: 4.6
   bewertungen: 2
   popupChance: 0.6
-  popupAbstand: {x: 8, y: 13}
+  popupAbstand: {x: 8, y: 15}
   werbung:
-  - {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
   - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
   - {fileID: 11400000, guid: 8dca4a8f831b8354c972682f8bbc8f3c, type: 2}
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  bannerText: "37 SINGLES IN DEINER N\xC4HE!"
-  fakeTitel: "37 SINGLES IN DEINER N\xC4HE!"
-  fakeText: "Alle lieben lange Strandspazierg\xE4nge, Caipirinha und dein Bankkonto.\n\nKeine Sorge: Die Profilbilder sind garantiert echt*.\n*echte Stockfotos"
-  fakeKnopf: JETZT KENNENLERNEN
-  fakeZiel: {fileID: 11400000, guid: ec966c20a26cb6047a100586cef899a2, type: 2}
-  fakeMeldung: Alle 37 Singles sind gerade beim Strandspaziergang.
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  bannerText: HOT SINGLES IN YOUR AREA!
+  fakeTitel: HOT SINGLES IN YOUR AREA WANT TO MEET YOU!
+  fakeText: 'They all love long beach walks, caipirinhas and your bank account.
+
+
+    Don''t worry: the profile pictures are guaranteed real*.
+
+    *real stock photos'
+  fakeKnopf: MEET THEM NOW
+  fakeZiel: {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  fakeMeldung: All 37 singles are currently on a beach walk.

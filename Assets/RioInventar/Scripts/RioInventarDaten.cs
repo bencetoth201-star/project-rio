@@ -80,6 +80,8 @@ namespace Rio.Inventar
 
         [Header("Start (vorerst zum Testen)")]
         public int startBargeld = 500;
+        [Tooltip("Obergrenze beim Abheben. Beute wird nicht abgeschnitten."), Min(0)]
+        public int bargeldLimit = 50000;
 
         [Header("Wirkung")]
         [Tooltip("Lebenspunkte je Heal.")]

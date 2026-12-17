@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba2dc656f2448a4da23658a8e13a85a, type: 3}
+  m_Name: container
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKatalogArtikel
+  id: verstecke_container
+  anzeigeName: Container Bay 7
+  preis: 45000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.36862746, g: 0.41568628, b: 0.45882353, a: 1}
+  kategorie: 0
+  rangNoetig: 0
+  beschreibung: A shipping container that never ships. Bed, lamp, lock.
+  bildArt: 2
+  zeile: "Hideout \xB7 Port"

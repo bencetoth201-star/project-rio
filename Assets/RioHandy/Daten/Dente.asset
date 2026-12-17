@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Dente
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
   anzeigeName: Dente
-  beschreibung: Kontakt, Jacarezinho
+  beschreibung: Contact, Jacarezinho
   nummer: +55 21 9 6650-0912
   bild: {fileID: 21300000, guid: d14cc64879256e244916cb5a17d995af, type: 3}
   farbe: {r: 0.5411765, g: 0.38431373, b: 0.25882354, a: 1}
@@ -21,10 +21,10 @@ MonoBehaviour:
   eingehenderDialog: {fileID: 11400000, guid: 66fbcd3c0d463d34a925c0617ce1401a, type: 2}
   verlauf:
   - ich: 0
-    text: "Hab einen Job f\xFCr dich. Gutes Geld."
+    text: Got a job for you. Good money.
   - ich: 1
-    text: "Was f\xFCr ein Job?"
+    text: What kind of job?
   - ich: 0
-    text: Nicht am Telefon. Ruf an, wenn du so weit bist.
+    text: Not in writing. Call me when you're ready.
   faehigkeit: {fileID: 11400000, guid: ca947b9ca9a2dcd41870d3b58df62558, type: 2}
   istPlatzhalter: 1

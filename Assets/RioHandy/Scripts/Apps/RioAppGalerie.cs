@@ -40,12 +40,12 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppGalerie>("App_Galerie", "Galerie");
-            app.kopfTitel = b.Kopf(app.Rt, "Galerie", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppGalerie>("App_Galerie", "Gallery");
+            app.kopfTitel = b.Kopf(app.Rt, "Gallery", out app.zurueckKnopf);
             app.liste = b.Liste("Liste", app.Rt);
             RioHandyBau.Fuellen(app.liste.Rt, 0f, RioHandyBau.KopfHoehe, 0f, 0f);
             app.leer = b.Schrift("Leer", app.Rt, 22, FontStyle.Normal, TextAnchor.MiddleCenter, RioHandyFarben.Sand, true);
-            app.leer.text = "Noch keine Fotos.\nMach welche mit der Kamera.";
+            app.leer.text = "No photos yet.\nTake some with the camera.";
             RioHandyBau.Fuellen(app.leer.rectTransform, 24f, RioHandyBau.KopfHoehe, 24f, 0f);
 
             // Grosses Foto: dunkler Grund ueber der Liste, Foto passt hinein

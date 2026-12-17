@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: Wo steckst du? Wir warten am Posto 6.
+    text: Where are you? We're waiting at Posto 6.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Bin gleich da.
+    text: Almost there.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Beeil dich, die Sonne geht gleich unter.
+    text: Hurry up, the sun is about to set.
     dauer: 0
     ton: {fileID: 0}

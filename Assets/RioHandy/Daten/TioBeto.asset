@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TioBeto
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
   anzeigeName: Tio Beto
-  beschreibung: Onkel, Werkstatt Ilha
+  beschreibung: Uncle, Ilha garage
   nummer: +55 21 9 8412-3307
   bild: {fileID: 21300000, guid: 4d6b48f93edfffa4dbddef555b1d1a46, type: 3}
   farbe: {r: 0.18039216, g: 0.36862746, b: 0.24313726, a: 1}
@@ -21,10 +21,10 @@ MonoBehaviour:
   eingehenderDialog: {fileID: 11400000, guid: 0a66a7a4ea2087f4d9e620bd465969c8, type: 2}
   verlauf:
   - ich: 0
-    text: "Junge, die Werkstatt braucht dich Montag fr\xFCh."
+    text: Kid, the garage needs you Monday morning.
   - ich: 1
-    text: Bin da, Tio.
+    text: I'll be there, Tio.
   - ich: 0
-    text: "Und bring den Schl\xFCssel vom Valente mit."
+    text: And bring the Valente's key.
   faehigkeit: {fileID: 11400000, guid: f7d9870ded055f64fa885659b257a12d, type: 2}
   istPlatzhalter: 1

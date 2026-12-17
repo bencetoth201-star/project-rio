@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.8784314, g: 0.47843137, b: 0.37254903, a: 1}
   kategorie: 0
   rangNoetig: 0
-  beschreibung: "Handynetz f\xFCr die Morros. W\xE4chst schnell, wackelt stark."
+  beschreibung: Mobile network for the morros. Grows fast, wobbles hard.
   kuerzel: MRTL
   startKurs: 12.9
   schwankung: 1.9

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Faehigkeit_Saulo
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioFaehigkeit
   art: 3
-  titel: Fahndung senken
-  beschreibung: 'Dr. Saulo spricht mit den richtigen Leuten: ein Fahndungsstern weniger.'
+  titel: Lower wanted level
+  beschreibung: 'Dr. Saulo talks to the right people: one wanted star less.'
   preis: 5000
   abklingzeit: 600
   rangNoetig: 3

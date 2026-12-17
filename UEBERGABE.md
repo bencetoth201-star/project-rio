@@ -1129,6 +1129,7 @@ Developer-Feld schließen einander.
 |---|---|---|
 | Bewegung | FLIEGEN | Flugmodus an/aus (`RioFlugmodus`, sonst Taste F). Im Flug: WASD dorthin, wohin die Kamera schaut, Leertaste hoch, Strg runter, Shift schnell. Hell, solange er an ist. Aus: Die Figur fällt und landet. |
 | Test-Bots | STEHT, GEHT, RENNT, ALLE WEG | Siehe „Test-Bots“ oben; F10 und Shift+F10 gehen auch bei geschlossenem Feld. |
+| Bankautomat | SPAWNEN, ALLE WEG | Stellt `Assets/RioHaeuser/Modelle/Bankautomat.glb` 2 m vor die Figur auf den Boden, Front zur Figur. Ist die Banco-Logik da (`Resources/Banco/RioGeldautomat`), wird deren Prefab genommen und zeigt die Meshes aus dem GLB: hingehen, E. Sonst nur Modell mit Collider (`Assets/RioKampf/Resources/Dev/Bankautomat.prefab`, Variante des GLB). ALLE WEG entfernt die gespawnten. |
 
 Getestet im Play Mode in der Stadt: F1, DEV und das Schließen gehen; FLIEGEN
 schaltet an (1 s W + Leertaste: 8 m vor, 6 m hoch) und aus (Figur fällt).
@@ -1617,6 +1618,10 @@ Império / Yacht Soberana gestohlen → IMPR / SOBR fallen je Teil (höchstens
 
 ## Handy: Browser „RioNet“ mit Fake-Websites (Bence)
 
+> **Abgelöst** durch den Abschnitt „Handy-Browser: RioWave und Submundo“
+> (17.12.2026) weiter unten. RioNet ist jetzt RioWave; das Menü heißt
+> `Browser einrichten (RioWave + Submundo)`. Der Rest hier ist Historie.
+
 Stand 16.12.2026, MVP. Die website-artigen Apps sind jetzt **Lesezeichen**
 in einem Browser: Clothing, Imóveis, Escort, Armas, Hehler, Wetten,
 Aktien. Neue App **RioNet** (Globus) im Homescreen nach der Karte. Die
@@ -1715,6 +1720,132 @@ Adressen: `armas-baratas.rio`, `sem-perguntas.rio` (Hehler),
   Animationen).
 * Hehler-Seite: Der Hacker-Regen liegt leise auch hinter dem Inhalt. Wenn
   er stört, in `RioAppBrowser.MatrixBauen` den zweiten Aufruf streichen.
+* Test auf dem Gerät.
+
+## Handy-Browser: RioWave und Submundo (Bence)
+
+Stand 17.12.2026, MVP. Zwei Browser auf derselben Klasse `RioAppBrowser`:
+**RioWave** (umgebautes RioNet: öffentlich, billig, laut, Werbung,
+Pop-ups) und **Submundo** (zweite Instanz mit eigenem Rahmen: privat,
+`.sub`-Adressen, schwarz/dunkelgrau/rot, ruhig, Krypto-Leiste oben). Alle
+Spieltexte Englisch (ab und zu „Obrigado“), Währung R$, nur erfundene
+Marken. Code-Kommentare deutsch. Im Editor im Play Mode getestet, quer und
+hoch.
+
+### Einrichten
+
+`Tools → Rio → Handy → Browser einrichten (RioWave + Submundo)`
+(`Editor/RioNetWerkzeug.cs`, ist schon gelaufen). Setzt bei jedem Lauf
+alle Seiten auf die Tabellen im Code, legt die Kataloge Autos, Verstecke
+und Daten samt Prefabs an, dazu `Resources/RioKrypto.asset` und die
+Symbole `App_RioWave` (drei bunte Wellen) und `App_SUBMUNDO` (kantiges
+rotes S). Räumt den Homescreen auf. Voraussetzung: „Alles einrichten“ und
+„Handy-Erweiterung einrichten“ sind gelaufen.
+
+`Tools → Rio → Handy → Basis-Apps neu bauen (Homescreen bleibt)`
+(`Editor/RioNetWerkzeug.Basis.cs`, ist schon gelaufen): baut die Prefabs
+der Basis-Apps (Nachrichten, Kontakte, Karte, Kamera, Galerie,
+Einstellungen, Bank) und `Anruf.prefab` mit den englischen Texten neu.
+Reihenfolge, Farben und Symbole im Homescreen bleiben.
+
+Test-Menü (nur Play Mode): `Tools → Rio → Handy → Krypto testen →` Woche
+weiter, Pump, Crash, Rugpull, YOU ARE FUCKED WEEKEND, Eingang, + R$ 500
+Bargeld.
+
+### Homescreen
+
+9 Apps: Messages, Contacts, Map, **RioWave**, **Submundo**, Camera,
+Gallery, Radio, Settings. Die internen Namen bleiben deutsch (Schlüssel
+für Werkzeuge und Prefabs `App_<name>`); angezeigt wird
+`RioHandyTexte.App(name)`. Datum, Uhr-Texte, Anrufe, Kontakte,
+Dienste, Radio und Einstellungen sind englisch. Banco, Clothing, Imóveis, Armas, Hehler,
+Aktien, Wetten und Wetter sind keine Apps mehr; ihre Logik läuft als
+Website weiter. Escort ist gelöscht (Skripte, Profile, Prefab, Symbol,
+Seite, Treffpunkt in der Welt).
+
+### RioWave
+
+| Adresse | Seite | Bezahlen |
+| --- | --- | --- |
+| `www.riowave.rio` | Start: Suchmaschine, Riesenlogo, Laufbänder, Sticker, Besucherzähler, Werbung an den Rändern und zwischen den Kacheln | – |
+| `www.megasale-wear.rio` | Kleidung (alte Shop-App) | Banco |
+| `www.dreamhomes-top10.rio` | Immobilien | Banco |
+| `www.goalgamble.rio` | Sportwetten | Bargeld oder Banco (Auswahl) |
+| `www.peoples-exchange.rio` | Börse, nur Aktien | Banco |
+| `www.banco.rio` | Banco: Kontostand, Senden, Empfänger, Verlauf (grau/braun, grün) | – |
+| `www.lucky-lagoon.rio` | Casino: Slots und Roulette, Chips | Einzahlen bar oder Banco, Auszahlen auf Banco |
+| `www.weathernow.rio` | Wetter: immer „Look outside, you bastard.“ | – |
+| `www.turbo-tonys.rio` | Autohändler (Katalog) | Banco |
+| you-won, cash-in-a-flash, free-antivirus, lonely-hearts | Fake-Seiten, keine Ware | – |
+
+Pop-ups (7, in `Shops/RioNet/RioWave.asset`) mit Tricks (`RioNetTrick`):
+X flieht, zweites Pop-up, Bildschirm bebt, Seite lädt neu, Download hängt
+bei 72 %. Frühestens alle 8 s. Zurück schließt immer zuerst das Pop-up.
+Pop-ups fassen nie Geld oder Spielstand an.
+
+Casino-Quoten (`RioAppBrowser.Casino.cs`): Paar 11 % (×2), Jackpot 1 %
+(×20), Farbe 30 % (×2), Grün 2 % (×14). Auf Dauer gewinnt das Haus.
+
+### Submundo
+
+* `submundo.sub`: schmale Seitenleiste (Home, Categories, Messages, My
+  Account, Settings), Logo, Suche, Kategorien (Weapons, Drugs, Money,
+  Data, Misc), Verzeichnis, rot-schwarze Rio-Nacht. Keine Werbung.
+* Krypto-Leiste auf jeder Seite: 4 Coins, Kurs in R$, Pfeil. Bei YAFW
+  großes rotes Banner darunter.
+* `armas.sub`: „Everything your heart desires.“ Premium (`rangNoetig` ≥ 3)
+  wird erst eine Rangstufe vorher sichtbar. Produktbilder gezeichnet
+  (`RioPanorama.WaffenBild`): dunkles Studio, rotes Licht, Silhouette je
+  Pistole/SMG/Gewehr/Munition/Weste, Premium mit Gold. Keine
+  Platzhalter-Schilder mehr.
+* `sem-perguntas.sub`: Hehler. Auszahlung wählbar: Bargeld oder Krypto.
+* `safehouses.sub`: Verstecke, Waffenlager, Drogenlabore (Katalog).
+* `data-vault.sub`: Daten und Baupläne. Kauf = Besitz in `RioKaeufe`,
+  noch ohne Folgefunktion.
+* `wallet.sub`: Gesamtwert mit Verlauf, Coin-Liste, Receive/Send/Buy.
+  Kaufen mit Bargeld, Verkaufen als Gegenstück. Eigene Adresse `sub1q…`.
+
+Bezahlt wird in Submundo nur bar oder mit Krypto, nie über Banco.
+
+Rückfragen, Zahlart-Auswahl und Meldungen haben in Submundo einen eigenen
+Look (`RioVollbild.FrageStil`, gesetzt über `RioVollbildApp.Stil`):
+schwarzes Fenster mit roter Kante, Ja rot, zweite Wahl silbergrau,
+Warnung weinrot. RioWave und alle anderen behalten den Standard.
+
+### Krypto und Zahlung
+
+* `Resources/RioKrypto.asset` (`RioKryptoDaten`): Piece1Coin, Etheon,
+  PuppyCoin, Solvex mit Startkurs, Wochenschwankung (wenige %) und
+  Chancen/Faktoren für Pump, Rugpull, Crash und YAFW.
+* Kurse, Bestände, Banco-Verlauf: PlayerPrefs `Rio.Geld.Zusatz.1` (JSON).
+  Bargeld ist das Welt-Bargeld (`RioInventar.Bargeld`, nicht gespeichert).
+* `RioZahlung` ist die eine Geld-Schnittstelle für Bargeld, Banco und
+  Krypto: `Stand`, `Reicht`, `Abbuchen(art, betrag, text, out fehler)`,
+  `Gutschreiben`. Jede Seite trägt `zahlarten` im Theme. Erlaubt sie
+  mehrere, fragt `RioVollbild.Wahl` nach der Zahlart.
+
+### Wichtige Dateien
+
+| Datei | Inhalt |
+| --- | --- |
+| `Scripts/Vollbild/RioAppBrowser.cs` | Browser-Kern, Pop-ups, Lesezeichen (veraltete fallen auf die Standardliste zurück) |
+| `RioAppBrowser.Welle.cs` | RioWave-Startseite |
+| `RioAppBrowser.Portal.cs` | Submundo-Rahmen, Seitenleiste, Krypto-Leiste |
+| `RioAppBrowser.Konten.cs` | Banco und Wallet |
+| `RioAppBrowser.Casino.cs`, `RioAppBrowser.Cidade.cs` | Casino, Wetter |
+| `RioAppKatalog.cs`, `RioKatalogArtikel.cs`, `RioPanorama.cs` | Katalog-Shops und ihre gezeichneten Produktbilder |
+| `Scripts/RioZahlung.cs`, `RioGeld.Wallet.cs`, `RioKryptoDaten.cs` | Geld-Schnittstelle, Wallet, Krypto-Werte |
+| `Editor/RioNetWerkzeug.cs`, `RioNetWerkzeug.Portale.cs` | Einrichten, Krypto-Test-Menü |
+
+### Offen
+
+* Autos, Verstecke, Daten und Baupläne sind nur Besitz, ohne Funktion in
+  der Welt (`RioGut` liegt außerhalb des Handys).
+* Keine Comic-Schrift (wäre ein Download); RioWave nutzt LiberationSans
+  fett/kursiv.
+* `Docs/RioMVP/` (Bericht vom 16.12., portugiesische Texte) ist veraltet.
+* Außerhalb des Handys ist noch deutsch (HUD: OPTIONEN, DEV, „Rang:“,
+  Waffenname „Faust“). Laut Auftrag nichts außerhalb des Handys umgebaut.
 * Test auf dem Gerät.
 
 ## Movement: Gehen, Rennen, Sprinten (Bence)
@@ -2159,3 +2290,51 @@ Neu: `RioFigur/Scripts/RioFigurSprint.cs`, `RioFigur/Editor/RioFigurSprintWerkze
 `Assets/_Project/Generated/` — erzeugte Meshes und Hausdaten, rund 47 MB.
 Entstehen bei festem Seed in Sekunden neu. Nach einem Clone einmal beide
 Generatoren laufen lassen.
+
+## Banco-Geldautomat · Bence · 17.12.2026
+
+Der lokale Stand nutzt Assets/RioHandy und Assets/RioInventar. Unter
+Assets/RioHandy/Resources/Banco liegen RioGeldautomat.prefab, RioAtmDaten.asset,
+vier Meshes und die gemeinsamen URP-Materialien. Felix kann das Prefab frei
+platzieren, die lokale +Z-Achse zeigt zum Kunden. Bei der Banco ergänzt
+RioGeldautomat die beiden Anker der GLB um eine bedienbare Front. Die kleinen
+Versätze berücksichtigen die vorhandenen Gehäuse. RioAtmQuartiere beobachtet
+StreamedHouses nach dem statischen Batching. Bei einer Umbenennung von
+StreamedHouses oder 19_banco_brasilia die Erkennung erneut prüfen.
+
+RioSchnellleiste bietet Use ATM nach Bag und Lager an. E oder Gamepad X öffnet,
+Pfeiltasten oder Steuerkreuz wählen, E/Enter oder A bestätigen, Escape/B oder
+Exit schließen. Touch bedient dieselben Felder. Das Ziffernfeld nimmt auch
+Zahlentasten an. Die synthetischen Töne und die einfache Greifhand sind Platzhalter.
+
+RioAtmDaten enthält Beträge, Zeiten, Radius sowie das gemeinsame Tageslimit
+von R$ 10.000 je laufendem Spieltag nach RioUhr.Tag. Ein neuer Spielstart setzt
+die Spieluhr und das Tageslimit zurück. Die Gebühr gilt nur für Abhebungen
+an freien Geräten und steht auf null. RioInventarDaten.bargeldLimit ist ein
+vorläufiges Auszahlungslimit von R$ 50.000. Andere Beute bleibt unverändert.
+RioGeldautomat.Benutzt meldet den ausgegebenen Betrag positiv, Einzahlungen
+negativ und die Position. Erst bei Übergabe werden die bestehenden APIs
+RioInventar.BargeldDazu und RioGeld.Buchen aufgerufen. Keine Vormerkung.
+Das Konto wird wie bisher gespeichert, Bargeld ist an die Spielsitzung gebunden.
+
+### Abnahme
+
+1. Im frischen Play Mode eine der Banken aufsuchen. Die Bankmittelpunkte im
+   aktuellen RioHouseWorld liegen bei (-1512, 8.12, -640) und (1800, 9.74, 672).
+2. Außen Withdraw, R$ 500, Confirm wählen. Bis Take cash müssen beide Salden
+   gleich bleiben. Nach dem Griff Konto −500, Bargeld +500 und genau eine
+   Buchung in Statement und der Banco-Seite prüfen.
+3. Innen Deposit über Other amount mit 500 testen. Beide Salden müssen wieder
+   dem Ausgangsstand entsprechen. Exit, zehn Sekunden Warten, Versetzen der
+   Figur sowie Deaktivieren des Geräts vor Übergabe dürfen nichts buchen.
+4. Auf Android Safe Area, Touch, Haptik, Sicht auf den Schlitz, Kamera und
+   Eingabesperren sowie GC Alloc im Profiler prüfen.
+
+Unity 6000.6.10f1 hat die Assets geladen. Temporäre Bank und nachgeladener
+Testblock ergaben je zwei Automaten. Der isolierte Ablauf mit Testsalden und
+simulierter Zeit bestand Abheben, Doppeltippen, Einzahlen, Abbruch, Entfernung,
+Timeout, Limits, Tageswechsel, Gebühr und geänderte Deckung. Die letzte
+Codefassung kompiliert mit Unity-Roslyn. Ein vollständiger Durchlauf mit
+echter Figur, Bank-App und Android-Gerät steht noch aus. Nach einem Domain
+Reload im laufenden Spiel können HUD und Schnellleiste Referenzen verlieren.
+Für die Abnahme den Play Mode frisch starten.

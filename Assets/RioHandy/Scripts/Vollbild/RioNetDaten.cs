@@ -3,12 +3,17 @@ using UnityEngine;
 
 namespace Rio.Handy
 {
+    /// <summary>Was ein Pop-up Gemeines tut. Nie Spielstand oder Geld, X und Zurueck schliessen immer.</summary>
+    public enum RioNetTrick { Keiner, XFlieht, ZweitesPopup, Beben, NeuLaden, Download }
+
     /// <summary>
-    /// Das Ingame-Internet (RioNet): Suchmaschine der Startseite, alle
+    /// Ein Ingame-Internet: RioWave (oeffentlich, billig, Werbung) oder
+    /// Submundo (privat, .sub, ruhig). Suchmaschine der Startseite, alle
     /// Websites, Pop-ups, Schlagzeilen. Haengt am Browser-Prefab
-    /// (App_RioNet); eingerichtet von Tools → Rio → Handy → RioNet einrichten.
+    /// (App_RioWave / App_Submundo); eingerichtet von
+    /// Tools → Rio → Handy → RioWave und Submundo einrichten.
     /// </summary>
-    [CreateAssetMenu(menuName = "Rio/Handy/RioNet-Daten", fileName = "RioNet")]
+    [CreateAssetMenu(menuName = "Rio/Handy/Browser-Daten", fileName = "RioWave")]
     public class RioNetDaten : ScriptableObject
     {
         [Serializable]
@@ -22,12 +27,19 @@ namespace Rio.Handy
             public Color farbe = Color.yellow, farbe2 = Color.red, kopf = Color.blue, textFarbe = Color.black;
             [Tooltip("Wackelt das Fenster?")]
             public bool wackeln;
+            [Tooltip("Gemeiner Trick (nie Spielstand oder Geld): X flieht, zweites Pop-up, Bildschirm bebt, Seite laedt neu, Download haengt.")]
+            public RioNetTrick trick;
         }
+
+        /// <summary>Bestand: alter RioNet-Stand (wird wie RioWave gezeigt).</summary>
+        public enum Profil { Bestand, RioWave, Submundo }
+        public Profil profil;
+        public Sprite marke;
 
         [Header("Startseite (Suchmaschine)")]
         public string suchmaschine = "Achei!";
         public string startAdresse = "www.achei.rio";
-        public string startSlogan = "A busca que acha. Às vezes.";
+        public string startSlogan = "The search engine that finds stuff. Sometimes.";
         [Tooltip("Buchstaben-Farben des Logos (wiederholt).")]
         public Color[] logoFarben = { Color.blue, Color.red, Color.yellow, Color.green };
         public string[] suchVorschlaege = Array.Empty<string>();

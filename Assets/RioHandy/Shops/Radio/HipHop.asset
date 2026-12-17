@@ -15,7 +15,7 @@ MonoBehaviour:
   anzeigeName: Morro FM
   frequenz: 99,9 FM
   genre: Hip-Hop
-  beschreibung: Rap aus der Zona Norte.
+  beschreibung: Rap from the Zona Norte.
   farbe: {r: 0.49803922, g: 0.79607844, b: 0.43137255, a: 1}
   titel:
   - {fileID: 8300000, guid: 08e298ccdeb6e734e915446ebfc36a21, type: 3}

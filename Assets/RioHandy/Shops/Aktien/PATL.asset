@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.2, g: 0.15686275, b: 0.1254902, a: 1}
   kategorie: 0
   rangNoetig: 0
-  beschreibung: "\xD6lf\xF6rderung vor der K\xFCste. Schwankt mit dem \xD6lpreis."
+  beschreibung: Offshore oil drilling. Moves with the oil price.
   kuerzel: PATL
   startKurs: 22.4
   schwankung: 1.6

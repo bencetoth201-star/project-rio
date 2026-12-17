@@ -78,7 +78,7 @@ namespace Rio.Handy
             RioUhr.ZeitGeaendert += _ => Takt();
             RioAbriegelung.Geaendert += (_, zu) =>
             {
-                if (zu) Ereignis("IMPR", -9f, "Casa Império abgeriegelt");
+                if (zu) Ereignis("IMPR", -9f, "Casa Império in lockdown");
             };
             RioBeute.Gestohlen += Gestohlen;
             Stand++;
@@ -185,7 +185,7 @@ namespace Rio.Handy
             _meldungen.Insert(0, m);
             while (_meldungen.Count > 8) _meldungen.RemoveAt(_meldungen.Count - 1);
             if (Anzahl(w) > 0 || Mathf.Abs(prozent) >= 8f)
-                RioInventar.Melden("Börse: " + w.kuerzel + " " + ProzentText(prozent) + " · " + grund);
+                RioInventar.Melden("Stocks: " + w.kuerzel + " " + ProzentText(prozent) + " · " + grund);
             Stand++;
             EreignisGemeldet?.Invoke(m);
             return true;
@@ -206,7 +206,7 @@ namespace Rio.Handy
                 float fall = Mathf.Min(w.heistFall, 25f - schon);
                 if (fall <= 0.01f) continue;
                 _heistFall[w.kuerzel] = schon + fall;
-                Ereignis(w.kuerzel, -fall, "Überfall: " + b.Art + " gestohlen");
+                Ereignis(w.kuerzel, -fall, "Robbery: valuables stolen");
             }
         }
 
@@ -261,7 +261,7 @@ namespace Rio.Handy
         {
             if (w == null || n <= 0) return false;
             int preis = Preis(w, n);
-            if (!RioGeld.Bezahlen(preis, "Börse: " + n + "× " + w.kuerzel)) return false;
+            if (!RioGeld.Bezahlen(preis, "Stocks: bought " + n + "× " + w.kuerzel)) return false;
             PlayerPrefs.SetInt(Vorsilbe + "Anzahl." + w.Id, Anzahl(w) + n);
             PlayerPrefs.SetFloat(Vorsilbe + "Einstand." + w.Id, Einstand(w) + preis);
             PlayerPrefs.Save();
@@ -279,7 +279,7 @@ namespace Rio.Handy
             PlayerPrefs.SetFloat(Vorsilbe + "Einstand." + w.Id, Mathf.Max(0f, Einstand(w) - einstandAnteil));
             PlayerPrefs.SetFloat(Vorsilbe + "Realisiert", Realisiert + erloes - einstandAnteil);
             PlayerPrefs.Save();
-            RioGeld.Buchen(erloes, "Börse: " + n + "× " + w.kuerzel + " verkauft");
+            RioGeld.Buchen(erloes, "Stocks: sold " + n + "× " + w.kuerzel);
             Stand++;
             return erloes;
         }

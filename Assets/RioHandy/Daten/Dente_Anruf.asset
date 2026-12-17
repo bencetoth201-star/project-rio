@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: Ja?
+    text: Yeah?
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Ich bin's. Wegen dem Job.
+    text: It's me. About the job.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Gut. Morgen, wenn es dunkel ist.
+    text: Good. Tomorrow, after dark.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Ich schick dir den Ort. Komm allein.
+    text: I'll send you the place. Come alone.
     dauer: 0
     ton: {fileID: 0}

@@ -12,66 +12,59 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Armas
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.armas-baratas.rio
-  kurzName: Armas Baratas
+  adresse: armas.sub
+  kurzName: Armas
   symbol: App_Armas
   seite: {fileID: 1142884065729806449, guid: 234a35a411ea43f4db4721382299088b, type: 3}
   lesezeichen: 1
-  logo: ARMAS BARATAS
-  slogan: "Qualit\xE4t aus dem Kofferraum \u2013 seit 2004*"
+  eigen: 0
+  zahlarten: 5
+  sauber: 0
+  kategorie: Weapons
+  beschreibung: Everything your heart desires. Premium stock for proven ranks.
+  logo: ARMAS
+  slogan: Everything your heart desires. Premium stock for proven ranks.
   kopfBild: {fileID: 0}
-  lauftexte:
-  - 100% LEGAL*
-  - "*im Rahmen der M\xF6glichkeiten"
-  - 'Heute: zwei Magazine zum Preis von zwei Magazinen!'
-  - Keine Fragen. Keine Quittung. Kein Problem.
-  - Unser Wachdienst ist bewaffnet. Rate mal, wo er einkauft.
-  sticker:
-  - 100% LEGAL*
-  - NEU!!!
-  - TOP DEAL
-  schraeg: -4
+  lauftexte: []
+  sticker: []
+  schraeg: 0
   farben:
-    grund: {r: 0.13725491, g: 0.15294118, b: 0.101960786, a: 1}
-    flaeche: {r: 0.1882353, g: 0.20784314, b: 0.12156863, a: 1}
-    karte: {r: 0.23529412, g: 0.25882354, b: 0.15294118, a: 1}
-    karteHell: {r: 0.2901961, g: 0.31764707, b: 0.1882353, a: 1}
-    braun: {r: 0.36862746, g: 0.2901961, b: 0.17254902, a: 1}
-    braunHell: {r: 0.49019608, g: 0.39215687, b: 0.23529412, a: 1}
-    text: {r: 0.95686275, g: 0.93333334, b: 0.84705883, a: 1}
-    textLeise: {r: 0.8117647, g: 0.78431374, b: 0.6745098, a: 1}
-    gruen: {r: 0.54509807, g: 0.7647059, b: 0.2901961, a: 1}
-    rot: {r: 1, g: 0.2901961, b: 0.16470589, a: 1}
-  akzent: {r: 1, g: 0.3529412, b: 0.12156863, a: 1}
-  kopf: {r: 0.3372549, g: 0.38039216, b: 0.16470589, a: 1}
-  kopf2: {r: 0.105882354, g: 0.12156863, b: 0.0627451, a: 1}
-  logoFarbe: {r: 1, g: 0.83137256, b: 0, a: 1}
-  logoRand: {r: 0, g: 0, b: 0, a: 1}
-  sloganFarbe: {r: 1, g: 1, b: 1, a: 1}
-  lauf: {r: 1, g: 0.83137256, b: 0, a: 1}
-  laufText: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
-  musterFarbe: {r: 0.49019608, g: 0.54509807, b: 0.2901961, a: 1}
-  rand: {r: 1, g: 0.83137256, b: 0, a: 1}
-  schrift: 1
-  grossbuchstaben: 1
+    grund: {r: 0.047058824, g: 0.043137256, b: 0.05882353, a: 1}
+    flaeche: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+    karte: {r: 0.11372549, g: 0.105882354, b: 0.13725491, a: 1}
+    karteHell: {r: 0.14901961, g: 0.13725491, b: 0.1764706, a: 1}
+    braun: {r: 0.22745098, g: 0.08235294, b: 0.1254902, a: 1}
+    braunHell: {r: 0.3372549, g: 0.1254902, b: 0.18431373, a: 1}
+    text: {r: 0.93333334, g: 0.91764706, b: 0.9490196, a: 1}
+    textLeise: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+    gruen: {r: 0.18431373, g: 0.56078434, b: 0.35686275, a: 1}
+    rot: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  akzent: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  kopf: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+  kopf2: {r: 0.047058824, g: 0.043137256, b: 0.05882353, a: 1}
+  logoFarbe: {r: 0.93333334, g: 0.91764706, b: 0.9490196, a: 1}
+  logoRand: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 1}
+  sloganFarbe: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+  lauf: {r: 0.08235294, g: 0.07450981, b: 0.101960786, a: 1}
+  laufText: {r: 0.7058824, g: 0.6901961, b: 0.7372549, a: 1}
+  musterFarbe: {r: 0.8039216, g: 0.08627451, b: 0.23137255, a: 0.06}
+  rand: {r: 0, g: 0, b: 0, a: 0}
+  schrift: 0
+  grossbuchstaben: 0
   kursiv: 0
-  schatten: 1
-  form: 1
-  muster: 1
-  effekte: 257
-  besucher: 66642
-  sterne: 4.9
-  bewertungen: 3
-  popupChance: 0.6
+  schatten: 0
+  form: 0
+  muster: 0
+  effekte: 0
+  besucher: 0
+  sterne: 0
+  bewertungen: 0
+  popupChance: 0
   popupAbstand: {x: 8, y: 15}
-  werbung:
-  - {fileID: 11400000, guid: 4804070b277da5342a77f994fbe20c38, type: 2}
-  - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
-  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
-  bannerText: WAFFEN ZUM HALBEN PREIS*!
+  werbung: []
+  bannerText: 
   fakeTitel: 
   fakeText: 
   fakeKnopf: 
   fakeZiel: {fileID: 0}
-  fakeMeldung: "Nichts passiert. Nat\xFCrlich."
+  fakeMeldung: Nothing happened. Obviously.

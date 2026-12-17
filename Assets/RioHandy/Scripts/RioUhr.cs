@@ -44,9 +44,9 @@ namespace Rio.Handy
         static float _start = 9 * 60, _basis;
         static string[] _texte;
         static readonly DateTime Anfang = new DateTime(2026, 12, 6);
-        static readonly string[] Wochentage = { "Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag" };
-        static readonly string[] Monate = { "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
-                                            "August", "September", "Oktober", "November", "Dezember" };
+        static readonly string[] Wochentage = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+        static readonly string[] Monate = { "January", "February", "March", "April", "May", "June", "July",
+                                            "August", "September", "October", "November", "December" };
         static int _datumTag = -1;
         static string _datum;
         static int _gemeldet = -1;
@@ -115,17 +115,17 @@ namespace Rio.Handy
             return minute >= 0 ? _texte[minute % 1440] : "";
         }
 
-        /// <summary>Wochentag eines Spieltags (Tage seit Spielbeginn), z. B. "Sonntag".</summary>
+        /// <summary>Wochentag eines Spieltags (Tage seit Spielbeginn), z. B. "Sunday".</summary>
         public static string Wochentag(int tag) => Wochentage[(int)Anfang.AddDays(tag).DayOfWeek];
 
-        /// <summary>"7. Dezember" fuer einen Spieltag.</summary>
+        /// <summary>"December 7" fuer einen Spieltag.</summary>
         public static string Tagesdatum(int tag)
         {
             var d = Anfang.AddDays(tag);
-            return d.Day + ". " + Monate[d.Month - 1];
+            return Monate[d.Month - 1] + " " + d.Day;
         }
 
-        /// <summary>"Samstag, 6. Dezember" - nur neu, wenn der Tag wechselt.</summary>
+        /// <summary>"Sunday, December 6" - nur neu, wenn der Tag wechselt.</summary>
         public static string Datum
         {
             get
@@ -135,7 +135,7 @@ namespace Rio.Handy
                 {
                     _datumTag = tag;
                     var d = Anfang.AddDays(tag);
-                    _datum = Wochentage[(int)d.DayOfWeek] + ", " + d.Day + ". " + Monate[d.Month - 1];
+                    _datum = Wochentage[(int)d.DayOfWeek] + ", " + Monate[d.Month - 1] + " " + d.Day;
                 }
                 return _datum;
             }

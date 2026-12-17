@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_banco
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: www.banco.rio
+  kurzName: Banco
+  symbol: App_Bank
+  seite: {fileID: 0}
+  lesezeichen: 1
+  eigen: 1
+  zahlarten: 2
+  sauber: 1
+  kategorie: 
+  beschreibung: 
+  logo: Banco
+  slogan: Your money. Safe with us. Mostly.
+  kopfBild: {fileID: 0}
+  lauftexte: []
+  sticker: []
+  schraeg: 0
+  farben:
+    grund: {r: 0.9137255, g: 0.89411765, b: 0.8666667, a: 1}
+    flaeche: {r: 0.94509804, g: 0.9254902, b: 0.9019608, a: 1}
+    karte: {r: 0.96862745, g: 0.95686275, b: 0.9411765, a: 1}
+    karteHell: {r: 1, g: 1, b: 1, a: 1}
+    braun: {r: 0.36862746, g: 0.2901961, b: 0.23529412, a: 1}
+    braunHell: {r: 0.49019608, g: 0.39607844, b: 0.3254902, a: 1}
+    text: {r: 0.18431373, g: 0.14117648, b: 0.12156863, a: 1}
+    textLeise: {r: 0.49019608, g: 0.43137255, b: 0.38431373, a: 1}
+    gruen: {r: 0.18431373, g: 0.56078434, b: 0.35686275, a: 1}
+    rot: {r: 0.69803923, g: 0.22745098, b: 0.18039216, a: 1}
+  akzent: {r: 0.18431373, g: 0.56078434, b: 0.35686275, a: 1}
+  kopf: {r: 0.36862746, g: 0.2901961, b: 0.23529412, a: 1}
+  kopf2: {r: 0.24313726, g: 0.1882353, b: 0.16078432, a: 1}
+  logoFarbe: {r: 1, g: 1, b: 1, a: 1}
+  logoRand: {r: 0, g: 0, b: 0, a: 1}
+  sloganFarbe: {r: 0.8509804, g: 0.8117647, b: 0.77254903, a: 1}
+  lauf: {r: 0.36862746, g: 0.2901961, b: 0.23529412, a: 1}
+  laufText: {r: 1, g: 1, b: 1, a: 1}
+  musterFarbe: {r: 0, g: 0, b: 0, a: 0}
+  rand: {r: 0, g: 0, b: 0, a: 0}
+  schrift: 0
+  grossbuchstaben: 0
+  kursiv: 0
+  schatten: 0
+  form: 2
+  muster: 0
+  effekte: 0
+  besucher: 0
+  sterne: 4.1
+  bewertungen: 120
+  popupChance: 0
+  popupAbstand: {x: 8, y: 15}
+  werbung: []
+  bannerText: "BANCO \xB7 YOUR MONEY, SAFE*"
+  fakeTitel: 
+  fakeText: 
+  fakeKnopf: 
+  fakeZiel: {fileID: 0}
+  fakeMeldung: Nothing happened. Obviously.

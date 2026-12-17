@@ -6,16 +6,12 @@ using UnityEngine;
 namespace Rio.Handy
 {
     /// <summary>
-    /// Einfaches Geld-System als Grundlage: ein Konto in Reais, Buchungen
-    /// mit Text, gespeichert in PlayerPrefs. Die Bank-App zeigt es an;
-    /// Missionen, Laeden und Heists buchen spaeter ueber
-    /// <see cref="Buchen"/> und <see cref="Bezahlen"/>.
-    ///
-    /// Bargeld, Kredite, mehrere Konten: bewusst noch nicht.
+    /// Geld in ganzen Reais: Konto bei der Banco (hier), Bargeld und
+    /// Krypto-Wallet (RioGeld.Wallet.cs). Fuer Shops: <see cref="RioZahlung"/>.
     /// </summary>
-    public static class RioGeld
+    public static partial class RioGeld
     {
-        public struct Buchung
+        [Serializable] public struct Buchung
         {
             public int betrag;
             public string text;
@@ -24,7 +20,7 @@ namespace Rio.Handy
         }
 
         public const int Start = 2500;
-        const string Schluessel = "Rio.Geld.Konto";
+        static string Schluessel => Profil + "Rio.Geld.Konto";
         const int Hoechstens = 30;
 
         static readonly List<Buchung> _buchungen = new List<Buchung>();
@@ -40,6 +36,8 @@ namespace Rio.Handy
         {
             _buchungen.Clear();
             _geladen = false;
+            _daten = null;
+            _letzteMinute = 540;
             Geaendert = null;
         }
 
@@ -66,18 +64,18 @@ namespace Rio.Handy
         public static void Buchen(int betrag, string text)
         {
             Laden();
-            if (betrag == 0) return;
+            if (betrag == 0 || (long)_konto + betrag > int.MaxValue || (long)_konto + betrag < int.MinValue) return;
             _konto += betrag;
             _buchungen.Insert(0, new Buchung { betrag = betrag, text = text, minute = RioUhr.Minute });
             if (_buchungen.Count > Hoechstens) _buchungen.RemoveAt(_buchungen.Count - 1);
             PlayerPrefs.SetInt(Schluessel, _konto);
-            Geaendert?.Invoke();
+            Speichern(true);
         }
 
         /// <summary>Bezahlen, wenn genug da ist. False: zu wenig, nichts gebucht.</summary>
         public static bool Bezahlen(int betrag, string text)
         {
-            if (betrag < 0 || Kontostand < betrag) return false;
+            if (betrag <= 0 || Kontostand < betrag) return false;
             Buchen(-betrag, text);
             return true;
         }
@@ -91,7 +89,7 @@ namespace Rio.Handy
                 _zahlen.NumberGroupSeparator = ".";
                 _zahlen.NumberDecimalSeparator = ",";
             }
-            string zahl = Math.Abs(betrag).ToString("N0", _zahlen);
+            string zahl = Math.Abs((long)betrag).ToString("N0", _zahlen);
             if (!vorzeichen) return (betrag < 0 ? "− R$ " : "R$ ") + zahl;
             return (betrag < 0 ? "− R$ " : "+ R$ ") + zahl;
         }
@@ -100,18 +98,22 @@ namespace Rio.Handy
         {
             if (_geladen) return;
             _geladen = true;
+            string roh = PlayerPrefs.GetString(DatenKey, "");
+            _daten = (string.IsNullOrEmpty(roh) ? null : JsonUtility.FromJson<Nebenwerte>(roh)) ?? new Nebenwerte();
+            KryptoPruefen();
             _buchungen.Clear();
             if (PlayerPrefs.HasKey(Schluessel))
             {
                 _konto = PlayerPrefs.GetInt(Schluessel);
-                _buchungen.Add(new Buchung { betrag = _konto, text = "Kontostand übernommen", minute = -1 });
+                if (_daten.buchungen.Count > 0) _buchungen.AddRange(_daten.buchungen);
+                else _buchungen.Add(new Buchung { betrag = _konto, text = "Opening balance", minute = -1 });
             }
             else
             {
                 _konto = Start;
-                _buchungen.Add(new Buchung { betrag = 3200, text = "Lohn Werkstatt Ilha", minute = -1 });
-                _buchungen.Insert(0, new Buchung { betrag = -450, text = "Miete Zimmer Lapa", minute = -1 });
-                _buchungen.Insert(0, new Buchung { betrag = -250, text = "Handyvertrag Rio Móvel", minute = -1 });
+                _buchungen.Add(new Buchung { betrag = 3200, text = "Ilha workshop", minute = -1 });
+                _buchungen.Insert(0, new Buchung { betrag = -450, text = "Rent · Lapa", minute = -1 });
+                _buchungen.Insert(0, new Buchung { betrag = -250, text = "Rio Mobile", minute = -1 });
                 PlayerPrefs.SetInt(Schluessel, _konto);
             }
         }

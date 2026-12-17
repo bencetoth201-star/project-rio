@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcd0e60fdbf72e04ca5623d870e5185c, type: 3}
+  m_Name: Katalog
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioShopKatalog
+  titel: Turbo Tony's Cars
+  unterzeile: Every car a bargain. Every bargain final.
+  akzent: {r: 0.8, g: 0.13333334, b: 0.13333334, a: 1}
+  kategorien:
+  - Cars
+  - Bargains
+  meineReiter: Owned
+  verkaufAnteil: 0
+  artikel:
+  - {fileID: 11400000, guid: 28289fcd771210e4ea6c33aa84326ed0, type: 2}
+  - {fileID: 11400000, guid: 6ea7ab544bea5114bb267028994cff77, type: 2}
+  - {fileID: 11400000, guid: 0fa31d81c785f824e825fe3b7c5a2834, type: 2}
+  - {fileID: 11400000, guid: a62fa52a3b415c543b7b5ca5dee503b4, type: 2}
+  - {fileID: 11400000, guid: f5cbe3e769f01a24faba13ddfe23d26e, type: 2}
+  - {fileID: 11400000, guid: 3012fb49d96596b45ba4e463990bab33, type: 2}

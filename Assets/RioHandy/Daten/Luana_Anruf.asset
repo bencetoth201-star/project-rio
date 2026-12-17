@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: Oi! Endlich rufst du mal an.
+    text: Oi! Finally you call.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Hatte viel um die Ohren.
+    text: Had a lot going on.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Das sagst du jedes Mal.
+    text: You say that every time.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Heute Abend Lapa? Die anderen kommen auch.
+    text: Lapa tonight? The others are coming too.
     dauer: 0
     ton: {fileID: 0}

@@ -30,6 +30,9 @@ namespace Rio.Handy
         /// <summary>Akzentfarbe (Linie unter der Leiste, Fokusrahmen).</summary>
         public virtual Color Akzent => RioUi.T.blatt;
 
+        /// <summary>Eigene Farben fuer Rueckfragen und Meldungen (null: Standard gruen-braun).</summary>
+        public virtual RioVollbild.FrageStil Stil => null;
+
         /// <summary>Wohin der Fokus (Pad, Pfeile) beim Oeffnen springt.</summary>
         public virtual RioHandyKnopf StartFokus => null;
 

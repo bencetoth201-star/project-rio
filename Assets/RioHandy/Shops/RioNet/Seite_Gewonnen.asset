@@ -12,21 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Gewonnen
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.voce-ganhou.rio
-  kurzName: "Voc\xEA Ganhou"
+  adresse: www.you-won.rio
+  kurzName: You Won!
   symbol: App_RioNet
   seite: {fileID: 0}
   lesezeichen: 0
-  logo: "VOC\xCA GANHOU!!!"
-  slogan: "Herzlichen Gl\xFCckwunsch, Besucher Nr. 1.000.000!"
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: YOU WON!!!
+  slogan: Congratulations, visitor no. 1,000,000!
   kopfBild: {fileID: 0}
   lauftexte:
-  - GEWINNER! GEWINNER! GEWINNER!
-  - "Jeder gewinnt! (Au\xDFer dir)"
-  - "Nur noch 1 Klick bis zum Gl\xFCck"
+  - WINNER! WINNER! WINNER!
+  - Everybody wins! (Except you)
+  - Only 1 click to happiness
   sticker:
-  - GRATIS!
-  - GEWINNER!
+  - FREE!
+  - WINNER!
   schraeg: -6
   farben:
     grund: {r: 1, g: 0.9764706, b: 0.8392157, a: 1}
@@ -60,15 +65,20 @@ MonoBehaviour:
   sterne: 5
   bewertungen: 1
   popupChance: 0.7
-  popupAbstand: {x: 8, y: 12}
+  popupAbstand: {x: 8, y: 15}
   werbung:
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
   - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
-  - {fileID: 11400000, guid: d967ef394e6bd5146a1b6f0fc7173783, type: 2}
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
   - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
-  bannerText: DU HAST GEWONNEN!!!
-  fakeTitel: DU BIST DER 1.000.000. BESUCHER!
-  fakeText: "Du hast ein nagelneues MyPhone gewonnen!\nUm deinen Preis abzuholen, musst du nur noch eine kleine Bearbeitungsgeb\xFChr bezahlen.\n\nWie klein? Frag lieber nicht."
-  fakeKnopf: GEWINN ABHOLEN
+  bannerText: YOU WON A FREE PHONE!!!
+  fakeTitel: YOU ARE THE 1,000,000TH VISITOR!
+  fakeText: 'You won a brand new phone!
+
+    To claim your prize, just pay a tiny processing fee.
+
+
+    How tiny? Better not ask.'
+  fakeKnopf: CLAIM PRIZE
   fakeZiel: {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  fakeMeldung: "Gewinn wird bearbeitet. Bearbeitungsgeb\xFChr: alles."
+  fakeMeldung: 'Prize is being processed. Processing fee: everything.'

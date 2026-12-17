@@ -9,7 +9,7 @@ namespace Rio.Handy
 
     /// <summary>
     /// Feste Orte auf der Karten-App: eigene Haeuser (Imóveis), der
-    /// Treffpunkt (Escort), spaeter Lieferungen. Die Karte zeichnet sie,
+    /// Treffpunkt (Hehler-Uebergabe), spaeter Lieferungen. Die Karte zeichnet sie,
     /// antippen setzt den Wegpunkt genau darauf. Missionen koennen hier
     /// genauso eintragen.
     ///

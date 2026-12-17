@@ -38,8 +38,8 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppKarte>("App_Karte", "Karte");
-            app.kopfTitel = b.Kopf(app.Rt, "Karte", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppKarte>("App_Karte", "Map");
+            app.kopfTitel = b.Kopf(app.Rt, "Map", out app.zurueckKnopf);
 
             var maske = b.Rund("Fenster", app.Rt, RioHandyFarben.Hex(0x2B5566), 22f);
             maske.gameObject.AddComponent<Mask>().showMaskGraphic = true;
@@ -75,8 +75,8 @@ namespace Rio.Handy
             float x = 12f;
             app.kleiner = KnopfUnten(b, app.Rt, "Kleiner", null, "Minus", 52f, ref x);
             app.groesser = KnopfUnten(b, app.Rt, "Groesser", null, "Plus", 52f, ref x);
-            app.mitte = KnopfUnten(b, app.Rt, "Mitte", "MITTE", null, 108f, ref x);
-            app.loeschen = KnopfUnten(b, app.Rt, "Loeschen", "LÖSCHEN", null, 108f, ref x);
+            app.mitte = KnopfUnten(b, app.Rt, "Mitte", "CENTER", null, 108f, ref x);
+            app.loeschen = KnopfUnten(b, app.Rt, "Loeschen", "CLEAR", null, 108f, ref x);
             return app;
         }
 
@@ -155,8 +155,8 @@ namespace Rio.Handy
             if (gesetzt != _gesetzt)
             {
                 _gesetzt = gesetzt;
-                infoLinks.text = gesetzt ? (string.IsNullOrEmpty(_wegTitel) ? "Wegpunkt" : _wegTitel)
-                                         : (Handy.FokusSichtbar ? "A setzt Wegpunkt" : "Tippen setzt Wegpunkt");
+                infoLinks.text = gesetzt ? (string.IsNullOrEmpty(_wegTitel) ? "Waypoint" : _wegTitel)
+                                         : (Handy.FokusSichtbar ? "A sets waypoint" : "Tap to set waypoint");
                 if (!gesetzt) infoRechts.text = "";
                 _meter = -1f;
             }
@@ -222,7 +222,7 @@ namespace Rio.Handy
                 if (m.color != farbe) m.color = farbe;
                 var zeichen = m.transform.GetChild(0).GetComponent<Image>();
                 var sp = RioVollbild.Symbol(mk.art == RioMarkerArt.Haus ? "App_Imoveis"
-                                            : mk.art == RioMarkerArt.Treffpunkt ? "App_Escort" : "App_Armas");
+                                            : mk.art == RioMarkerArt.Treffpunkt ? "App_Hehler" : "App_Armas");
                 if (zeichen.sprite != sp) zeichen.sprite = sp;
             }
         }

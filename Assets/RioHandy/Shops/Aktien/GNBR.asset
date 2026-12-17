@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.23529412, g: 0.47843137, b: 0.27058825, a: 1}
   kategorie: 0
   rangNoetig: 0
-  beschreibung: "Solide Bank mit Filialen in Rio und Niter\xF3i."
+  beschreibung: "Solid bank with branches in Rio and Niter\xF3i."
   kuerzel: GNBR
   startKurs: 31.8
   schwankung: 0.8

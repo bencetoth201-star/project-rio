@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: Ein Freund bei der Polizei sagt, sie suchen jemanden wie dich.
+    text: A friend on the force says they're looking for someone like you.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Was soll ich tun?
+    text: What should I do?
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Ruhig bleiben. Und mich bezahlen.
+    text: Stay calm. And pay me.
     dauer: 0
     ton: {fileID: 0}

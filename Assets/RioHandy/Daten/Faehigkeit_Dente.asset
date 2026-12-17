@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Faehigkeit_Dente
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioFaehigkeit
   art: 0
-  titel: Kameras aus
-  beschreibung: "Dente legt Kameras und Alarmanlagen in der N\xE4he f\xFCr 90 Sekunden lahm."
+  titel: Cameras off
+  beschreibung: Dente shuts down nearby cameras and alarms for 90 seconds.
   preis: 2500
   abklingzeit: 240
   rangNoetig: 2

@@ -12,7 +12,7 @@ namespace Rio.Handy
 {
     /// <summary>
     /// Vollbild fuer Handy-Apps, die mehr Platz brauchen (Shops, Immobilien,
-    /// Escort, Waffen): wie eine Website im Ingame-Browser ueber den ganzen
+    /// Waffen): wie eine Website im Ingame-Browser ueber den ganzen
     /// Schirm. Tippt man ein solches App-Symbol an, blendet das Handy seinen
     /// Rahmen aus und dieses Vollbild ein (0,2 s); zu geht es mit dem Pfeil
     /// oben links, Escape/Backspace (Android: Zurueck-Taste) oder B am Pad
@@ -74,8 +74,36 @@ namespace Rio.Handy
         // Meldung unten
         RectTransform _meldung;
         CanvasGroup _meldungGruppe;
-        Image _meldungGrund;
+        Image _meldungGrund, _meldungKante;
         TextMeshProUGUI _meldungText;
+
+        /// <summary>Farben einer App fuer Rueckfragen und Meldungen (z. B. Submundo: schwarz-rot).</summary>
+        public sealed class FrageStil
+        {
+            public Color fenster, kante, abdunkeln, titel, text;
+            /// <summary>Ja-Knopf und erste Auswahl; zweit fuer die weiteren Auswahlknoepfe.</summary>
+            public Color ja, zweit, nein;
+            public Color meldung, warnung;
+        }
+
+        Image _frageFensterBild, _frageKante, _frageDunkel;
+        FrageStil _stilJetzt;
+
+        /// <summary>Farben der offenen App auf Rueckfrage und Meldung legen (nur wenn sie sich aendern).</summary>
+        void StilSetzen()
+        {
+            var stil = _app != null ? _app.Stil : null;
+            if (stil == _stilJetzt && _frageFensterBild != null && _frageFensterBild.color != Color.clear) return;
+            _stilJetzt = stil;
+            _frageFensterBild.color = stil != null ? stil.fenster : RioHandyFarben.Hex(0x1C3427);
+            _frageDunkel.color = stil != null ? stil.abdunkeln : new Color(0.02f, 0.05f, 0.03f, 0.72f);
+            if (_frageKante != null) _frageKante.color = stil != null ? stil.kante : new Color(RioUi.T.sand.r, RioUi.T.sand.g, RioUi.T.sand.b, 0.22f);
+            if (_meldungKante != null) _meldungKante.color = stil != null ? stil.kante : new Color(RioUi.T.sand.r, RioUi.T.sand.g, RioUi.T.sand.b, 0.22f);
+            _frageTitel.color = stil != null ? stil.titel : Text;
+            _frageText.color = stil != null ? stil.text : TextLeise;
+            _meldungText.color = stil != null ? stil.titel : Text;
+            KnopfFarbe(_nein, stil != null ? stil.nein : Braun);
+        }
         float _meldungBis = -1f;
 
         // Rueckfrage
@@ -85,6 +113,8 @@ namespace Rio.Handy
         TextMeshProUGUI _frageTitel, _frageText;
         RioKnopf _ja, _nein;
         Action _jaTun;
+        Action<int> _wahlTun;
+        readonly List<RioKnopf> _wahl = new List<RioKnopf>();
         bool _frageOffen;
 
         // ---- Zustand
@@ -337,6 +367,7 @@ namespace Rio.Handy
         {
             _meldungGrund = RioUi.Panel("Meldung", _sicher, RioHandyFarben.A(RioHandyFarben.Hex(0x13261C), 0.97f), true, 16f);
             _meldung = _meldungGrund.rectTransform;
+            _meldungKante = _meldung.Find("Kante")?.GetComponent<Image>();
             // Oben unter der Leiste: unten liegen die Knoepfe der Detailseite
             _meldung.anchorMin = _meldung.anchorMax = new Vector2(0.5f, 1f);
             _meldung.pivot = new Vector2(0.5f, 1f);
@@ -355,9 +386,12 @@ namespace Rio.Handy
             RioUi.Strecken(_frage);
             _frageGruppe = _frage.gameObject.AddComponent<CanvasGroup>();
             var dunkel = RioUi.Bild("Abdunkeln", _frage, RioUi.Weiss, new Color(0.02f, 0.05f, 0.03f, 0.72f));
+            _frageDunkel = dunkel;
             RioUi.Strecken(dunkel.rectTransform, -8f);
             var fenster = RioUi.Panel("Fenster", _frage, RioHandyFarben.Hex(0x1C3427), true, 22f);
             _frageFenster = fenster.rectTransform;
+            _frageFensterBild = fenster;
+            _frageKante = _frageFenster.Find("Kante")?.GetComponent<Image>();
             RioUi.Platz(_frageFenster, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 440f));
 
             _frageTitel = RioUi.Text("Titel", _frageFenster, 44f, RioSchrift.Titel, Text, TextAlignmentOptions.Top);
@@ -376,12 +410,22 @@ namespace Rio.Handy
             xr.offsetMax = new Vector2(-44f, -106f);
             _frageText.textWrappingMode = TextWrappingModes.Normal;
 
-            _nein = KnopfMitTreffer("Nein", _frageFenster, Braun, "ABBRECHEN", null, 32f);
+            _nein = KnopfMitTreffer("Nein", _frageFenster, Braun, "CANCEL", null, 32f);
             RioUi.Platz(_nein.rt, new Vector2(0f, 0f), new Vector2(36f, 34f), new Vector2(360f, 112f));
             _nein.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => FrageZu(false);
             _ja = KnopfMitTreffer("Ja", _frageFenster, Gruen, "OK", null, 32f);
             RioUi.Platz(_ja.rt, new Vector2(1f, 0f), new Vector2(-36f, 34f), new Vector2(360f, 112f));
             _ja.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => FrageZu(true);
+            // Auswahl (z. B. Zahlart): bis zu drei Knoepfe ueber ABBRECHEN
+            for (int i = 0; i < 3; i++)
+            {
+                int n = i;
+                // Text nicht leer: sonst baut RioUi.Knopf einen reinen Symbolknopf ohne Beschriftung
+                var w = KnopfMitTreffer("Wahl" + i, _frageFenster, Gruen, "OK", null, 32f);
+                w.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => WahlZu(n);
+                w.rt.gameObject.SetActive(false);
+                _wahl.Add(w);
+            }
 
             _frage.gameObject.SetActive(false);
         }
@@ -471,7 +515,9 @@ namespace Rio.Handy
         public void Meldung(string text, bool warnung = false)
         {
             _meldungText.text = text;
-            _meldungGrund.color = warnung ? RioHandyFarben.A(RioHandyFarben.Hex(0x5A2A1E), 0.97f)
+            StilSetzen();
+            _meldungGrund.color = _stilJetzt != null ? (warnung ? _stilJetzt.warnung : _stilJetzt.meldung)
+                                : warnung ? RioHandyFarben.A(RioHandyFarben.Hex(0x5A2A1E), 0.97f)
                                           : RioHandyFarben.A(RioHandyFarben.Hex(0x1F4A2E), 0.97f);
             float breite = Mathf.Min(_sicher.rect.width - 60f, Mathf.Max(420f, _meldungText.GetPreferredValues(text).x + 80f));
             _meldung.sizeDelta = new Vector2(breite, 96f);
@@ -484,14 +530,19 @@ namespace Rio.Handy
         }
 
         /// <summary>Rueckfrage (Kaufen? Verkaufen?): ja ruft tun, nein schliesst nur.</summary>
-        public void Frage(string titel, string text, string ja, Color jaFarbe, Action tun, string nein = "ABBRECHEN")
+        public void Frage(string titel, string text, string ja, Color jaFarbe, Action tun, string nein = "CANCEL")
         {
+            StilSetzen();
             _frageTitel.text = titel;
             _frageText.text = text;
             _ja.text.text = ja;
             _nein.text.text = nein;
-            KnopfFarbe(_ja, jaFarbe);
+            KnopfFarbe(_ja, _stilJetzt != null ? _stilJetzt.ja : jaFarbe);
             _jaTun = tun;
+            _wahlTun = null;
+            _ja.rt.gameObject.SetActive(true);
+            foreach (var w in _wahl) w.rt.gameObject.SetActive(false);
+            RioUi.Platz(_nein.rt, new Vector2(0f, 0f), new Vector2(36f, 34f), _nein.rt.sizeDelta);
             _frageOffen = true;
             float breite = Mathf.Min(_wurzel.rect.width - 60f, 860f);
             // Hoehe nach dem Text: Titel oben (106), Knoepfe unten (160), dazwischen der Text
@@ -507,12 +558,60 @@ namespace Rio.Handy
             ZeigerAbbrechen();
         }
 
+        /// <summary>
+        /// Auswahl mit bis zu drei Knoepfen (z. B. Zahlart) und ABBRECHEN.
+        /// an[i] = false: Knopf grau und nicht waehlbar. tun bekommt den Index.
+        /// </summary>
+        public void Wahl(string titel, string text, string[] knoepfe, Color[] farben, bool[] an, Action<int> tun, string nein = "CANCEL")
+        {
+            int n = Mathf.Clamp(knoepfe != null ? knoepfe.Length : 0, 1, _wahl.Count);
+            Frage(titel, text, "", Gruen, null, nein);
+            _ja.rt.gameObject.SetActive(false);
+            _wahlTun = tun;
+            float breite = _frageFenster.sizeDelta.x;
+            float hoehe = Mathf.Min(_frageFenster.sizeDelta.y + 132f, _wurzel.rect.height - 40f);
+            _frageFenster.sizeDelta = new Vector2(breite, hoehe);
+            float w = (breite - 36f * (n + 1)) / n;
+            RioHandyKnopf erster = null;
+            for (int i = 0; i < _wahl.Count; i++)
+            {
+                var k = _wahl[i];
+                bool zeigen = i < n;
+                k.rt.gameObject.SetActive(zeigen);
+                if (!zeigen) continue;
+                k.text.text = knoepfe[i];
+                KnopfFarbe(k, _stilJetzt != null ? (i == 0 ? _stilJetzt.ja : _stilJetzt.zweit)
+                              : farben != null && i < farben.Length ? farben[i] : Gruen);
+                bool frei = an == null || i >= an.Length || an[i];
+                KnopfAn(k, frei);
+                RioUi.Platz(k.rt, new Vector2(0f, 0f), new Vector2(36f + i * (w + 36f), 34f + 112f + 20f), new Vector2(w, 112f));
+                if (frei && erster == null) erster = k.rt.GetComponent<RioHandyKnopf>();
+            }
+            _nein.rt.sizeDelta = new Vector2(Mathf.Min(breite - 72f, 420f), 112f);
+            RioUi.Platz(_nein.rt, new Vector2(0.5f, 0f), new Vector2(0f, 34f), _nein.rt.sizeDelta);
+            _fokus = erster != null ? erster : _nein.rt.GetComponent<RioHandyKnopf>();
+        }
+
+        void WahlZu(int i)
+        {
+            if (!_frageOffen) return;
+            _frageOffen = false;
+            var tun = _wahlTun;
+            _wahlTun = null;
+            _jaTun = null;
+            RioUiAnim.Ausblenden(_frageGruppe);
+            _fokus = null;
+            tun?.Invoke(i);
+            FokusPruefen();
+        }
+
         void FrageZu(bool ja)
         {
             if (!_frageOffen) return;
             _frageOffen = false;
             var tun = _jaTun;
             _jaTun = null;
+            _wahlTun = null;
             RioUiAnim.Ausblenden(_frageGruppe);
             _fokus = null;
             if (ja) tun?.Invoke();
@@ -553,7 +652,11 @@ namespace Rio.Handy
                 app.Anmelden(this);
                 _apps[vorlage] = app;
             }
-            if (_app != null && _app != app) _app.gameObject.SetActive(false);
+            if (_app != null && _app != app)
+            {
+                _app.Verbergen();
+                _app.gameObject.SetActive(false);
+            }
 
             _app = app;
             _schliesst = false;
@@ -668,7 +771,8 @@ namespace Rio.Handy
                 _sicht = Mathf.MoveTowards(_sicht, ziel, dt / Dauer);
                 if (_sicht <= 0f && _schliesst) Fertig();
             }
-            if (_allesZu && _sicht <= 0f && (RioHandy.Da == null || !RioHandy.Da.UiAktiv)) _allesZu = false;
+            // Handy zu (oder schon wieder offen, z. B. schnell neu geoeffnet): Rahmen wieder zeigen
+            if (_allesZu && _sicht <= 0f && (RioHandy.Da == null || !RioHandy.Da.UiAktiv || RioHandy.IstOffen)) _allesZu = false;
             if (!_wurzel.gameObject.activeSelf) return;
 
             float e = Mathf.SmoothStep(0f, 1f, _sicht);
@@ -760,6 +864,11 @@ namespace Rio.Handy
         {
             var kb = Keyboard.current;
             var pad = Gamepad.current;
+            if (!_frageOffen && _app is RioAppBrowser browser && browser.Tastatur(kb))
+            {
+                Zeiger();
+                return;
+            }
 
             bool zurueck = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame))
                         || (pad != null && pad.buttonEast.wasPressedThisFrame);

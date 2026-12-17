@@ -36,18 +36,21 @@ namespace Rio.Handy
         Blinken = 256,
     }
 
+    /// <summary>Seiten mit eigenem Inhalt (ohne Shop-Prefab), gebaut im Browser.</summary>
+    public enum RioNetEigen { Keine, Banco, Casino, Wetter, Wallet }
+
     /// <summary>
-    /// Eine Website im Ingame-Browser (RioNet): Adresse, Aussehen und Inhalt.
+    /// Eine Website im Ingame-Browser (RioWave oder Submundo): Adresse, Aussehen und Inhalt.
     /// Jede Seite ist absichtlich billig und anders - grelle Farben, Lauftext,
     /// Sticker, Besucherzaehler, Fake-Sterne. Neue Seite: Asset anlegen
-    /// (Rio/Handy/RioNet-Seite), in RioNetDaten → seiten eintragen.
+    /// (Rio/Handy/Browser-Seite), in RioNetDaten → seiten eintragen.
     ///
     /// Inhalt: <see cref="seite"/> ist ein Prefab mit einer RioVollbildApp
     /// (Shop, Hehler, Wetten ...) - deren Logik (Kaufen, Banco, Inventar,
     /// Rang) bleibt unveraendert, die Seite gibt ihr nur Farben, Schrift und
     /// Rahmen. Ohne Prefab ist es eine einfache Fake-Seite (fake...).
     /// </summary>
-    [CreateAssetMenu(menuName = "Rio/Handy/RioNet-Seite", fileName = "Seite")]
+    [CreateAssetMenu(menuName = "Rio/Handy/Browser-Seite", fileName = "Seite")]
     public class RioSiteTheme : ScriptableObject
     {
         [Header("Adresse")]
@@ -61,6 +64,18 @@ namespace Rio.Handy
         public RioVollbildApp seite;
         [Tooltip("Steht auf der Startseite unter den Lesezeichen.")]
         public bool lesezeichen = true;
+
+        [Header("Inhalt und Bezahlen")]
+        [Tooltip("Eigene Seite des Browsers (Banco, Casino, Wetter, Wallet) statt Shop-Prefab oder Fake.")]
+        public RioNetEigen eigen;
+        [Tooltip("Welche Zahlarten die Seite annimmt. Beim Kaufen waehlt man daraus.")]
+        public RioZahlart zahlarten = RioZahlart.Banco;
+        [Tooltip("Sauber: ohne Billig-Rahmen (Kopf, Lauftext, Werbung) - z. B. die Banco.")]
+        public bool sauber;
+        [Tooltip("Submundo: Kategorie-Kachel (Weapons, Drugs, Money, Data, Misc).")]
+        public string kategorie = "";
+        [Tooltip("Submundo: Zeile unter dem Namen in Verzeichnis und Suche.")]
+        public string beschreibung = "";
 
         [Header("Kopf")]
         public string logo = "NEU!";
@@ -126,7 +141,7 @@ namespace Rio.Handy
         public string fakeKnopf;
         [Tooltip("Der Knopf fuehrt hierhin (leer: nur Meldung).")]
         public RioSiteTheme fakeZiel;
-        public string fakeMeldung = "Nichts passiert. Natürlich.";
+        public string fakeMeldung = "Nothing happened. Obviously.";
 
         public string Url => "http://" + adresse + "/";
 

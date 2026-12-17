@@ -70,6 +70,7 @@ namespace Rio.Inventar
         Vector2Int _schirmGemerkt;
         RioLeben _leben;
         RioLager _lager;
+        RioGeldautomat _atm;
         RioDuffelbag _bagNah;
         readonly double[] _touchStart = new double[10];
 
@@ -143,7 +144,9 @@ namespace Rio.Inventar
             Vector3 p = w.position;
             _bagNah = frei && !rad ? RioDuffelbag.Naechste(p) : null;
             _lager = frei && !rad && _bagNah == null ? RioLager.Naechstes(p) : null;
+            _atm = frei && !rad && _bagNah == null && _lager == null ? RioGeldautomat.Naechster(p) : null;
             KnoepfeSetzen();
+            if (_atm != null && Gamepad.current?.buttonWest.wasPressedThisFrame == true) AktionA();
 
             if (frei) Tasten(w);
             TouchesMerken(frei, rad, w);
@@ -241,6 +244,7 @@ namespace Rio.Inventar
         {
             if (_bagNah != null) RioBagFenster.Oeffnen(_bagNah);
             else if (_lager != null) _lager.Einlagern();
+            else if (_atm != null) _atm.Oeffnen(_leben);
         }
 
         /// <summary>T: liegende Bag aufheben, sonst aus dem Lager holen.</summary>
@@ -368,8 +372,15 @@ namespace Rio.Inventar
                     KnopfText(_knopfB, drin, 1, "HOLEN " + drin + (touch ? "" : "   [T]"));
                 return;
             }
-            Zeigen(_knopfA.rt, false);
+            Zeigen(_knopfA.rt, _atm != null);
             Zeigen(_knopfB.rt, false);
+            if (_atm != null)
+            {
+                _knopfA.rt.anchoredPosition = new Vector2(0, KnopfY);
+                KnopfText(_knopfA, -2, 0, Touchscreen.current != null ? "Use ATM" :
+                    Gamepad.current != null ? "Use ATM   [X]" : "Use ATM   [E]");
+                return;
+            }
             _knopfA.a = _knopfB.a = int.MinValue;
         }
 

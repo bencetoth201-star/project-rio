@@ -95,18 +95,18 @@ namespace Rio.Handy
             var f = k != null ? k.faehigkeit : null;
             if (f == null)
             {
-                grund = "Keine Fähigkeit.";
+                grund = "No service.";
                 return Zustand.KeineFaehigkeit;
             }
             if (f.rangNoetig > RioRang.Stufe)
             {
-                grund = "Erst ab Rang " + RioRang.Namen[Mathf.Clamp(f.rangNoetig, 0, RioRang.Namen.Length - 1)] + ".";
+                grund = "Only from rank " + RioRang.Namen[Mathf.Clamp(f.rangNoetig, 0, RioRang.Namen.Length - 1)] + ".";
                 return Zustand.Rang;
             }
             float rest = Rest(k);
             if (rest > 0f)
             {
-                grund = k.anzeigeName + " kann erst in " + Dauer(rest) + " wieder.";
+                grund = k.anzeigeName + " is available again in " + Dauer(rest) + ".";
                 return Zustand.Wartet;
             }
             switch (f.art)
@@ -114,7 +114,7 @@ namespace Rio.Handy
                 case RioFaehigkeitArt.Anwalt:
                     if (RioFahndung.Sterne <= 0)
                     {
-                        grund = "Keine Fahndung - der Anwalt hat nichts zu tun.";
+                        grund = "Nobody is looking for you - the lawyer has nothing to do.";
                         return Zustand.Unnoetig;
                     }
                     break;
@@ -122,21 +122,21 @@ namespace Rio.Handy
                     var leben = Leben();
                     if (leben != null && leben.Lebt && leben.Anteil >= 0.999f)
                     {
-                        grund = "Du bist gesund - kein Arzt nötig.";
+                        grund = "You are healthy - no doctor needed.";
                         return Zustand.Unnoetig;
                     }
                     break;
                 case RioFaehigkeitArt.Hacker:
                     if (RioSicherheit.Aus)
                     {
-                        grund = "Kameras und Alarm sind schon aus.";
+                        grund = "Cameras and alarms are already off.";
                         return Zustand.Unnoetig;
                     }
                     break;
             }
             if (RioGeld.Kontostand < f.preis)
             {
-                grund = "Zu wenig auf dem Konto: " + RioGeld.Text(f.preis - RioGeld.Kontostand) + " fehlen.";
+                grund = "Not enough in your account: " + RioGeld.Text(f.preis - RioGeld.Kontostand) + " missing.";
                 return Zustand.ZuWenigGeld;
             }
             return Zustand.Bereit;
@@ -149,7 +149,7 @@ namespace Rio.Handy
             var f = k.faehigkeit;
             if (!RioGeld.Bezahlen(f.preis, k.anzeigeName + ": " + f.titel))
             {
-                meldung = "Zahlung abgelehnt.";
+                meldung = "Payment declined.";
                 return false;
             }
             Warten(k, f.abklingzeit);
@@ -165,16 +165,16 @@ namespace Rio.Handy
                 case RioFaehigkeitArt.Hacker:
                     RioSicherheit.Abschalten(f.dauer);
                     Da.Begleiten();
-                    return "Kameras und Alarm " + Dauer(f.dauer) + " aus.";
+                    return "Cameras and alarms off for " + Dauer(f.dauer) + ".";
 
                 case RioFaehigkeitArt.Arzt:
                     var leben = Leben();
                     if (leben != null && leben.Lebt) leben.Heilen();
-                    return k.anzeigeName + " hat dich versorgt: Leben voll.";
+                    return k.anzeigeName + " patched you up: full health.";
 
                 case RioFaehigkeitArt.Anwalt:
                     RioFahndung.Senken(1);
-                    return "Fahndung gesenkt: " + RioFahndung.Text(RioFahndung.Sterne);
+                    return "Wanted level lowered: " + RioFahndung.Text(RioFahndung.Sterne);
 
                 default:
                     var figur = RioShopWelt.Figur();
@@ -182,7 +182,7 @@ namespace Rio.Handy
                     FluchtwagenUebernommen = false;
                     FluchtwagenAngefordert?.Invoke(ort, f.dauer);
                     if (!FluchtwagenUebernommen) Da.Fluchtwagen(k, f, figur);
-                    return k.anzeigeName + " ist unterwegs: Fluchtwagen in " + Dauer(f.dauer) + ".";
+                    return k.anzeigeName + " is on the way: getaway car in " + Dauer(f.dauer) + ".";
             }
         }
 
@@ -226,7 +226,7 @@ namespace Rio.Handy
                     yield return null;
                 }
                 RioSicherheit.Pruefen();
-                RioInventar.Melden("Kameras und Alarm sind wieder an");
+                RioInventar.Melden("Cameras and alarms are back on");
                 _hacker = false;
             }
 
@@ -267,8 +267,8 @@ namespace Rio.Handy
                     foreach (var r in _wagen.GetComponentsInChildren<Renderer>())
                         if (r.bounds.size.sqrMagnitude < 1e-6f) r.localBounds = new Bounds(Vector3.zero, Vector3.one * 6f);
                 }
-                RioKartenMarker.Setzen(FluchtwagenMarker, ziel, RioMarkerArt.Lieferung, "Fluchtwagen");
-                RioInventar.Melden("Fluchtwagen von " + k.anzeigeName + " steht bereit");
+                RioKartenMarker.Setzen(FluchtwagenMarker, ziel, RioMarkerArt.Lieferung, "Getaway car");
+                RioInventar.Melden("Getaway car from " + k.anzeigeName + " is ready");
 
                 // Nach fuenf Minuten wieder weg
                 bis = Time.time + 300f;

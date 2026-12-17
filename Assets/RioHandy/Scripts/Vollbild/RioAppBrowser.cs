@@ -27,13 +27,18 @@ namespace Rio.Handy
     /// waehrend Laden, Rueckfrage oder Detailseite/Kauf. Das kleine X trifft
     /// man trotzdem (Mindest-Trefferflaeche), Zurueck schliesst zuerst das Pop-up.
     /// </summary>
-    public class RioAppBrowser : RioVollbildApp
+    public partial class RioAppBrowser : RioVollbildApp
     {
         public RioNetDaten daten;
 
         const float ChromeHoehe = 112f, LadeHoehe = 6f, KnopfB = 96f, KnopfH = 88f, Rand = 12f;
         const float KopfQuer = 150f, KopfHoch = 232f, LaufH = 46f, Spalte = 210f, UntenH = 140f;
-        const string LesezeichenKey = "Rio.Net.Lesezeichen";
+        string LesezeichenKey => ProfilKey + "Lesezeichen";
+        string ProfilKey => RioGeld.Profil + (Privat ? "Rio.Sub." : "Rio.Wave.");
+        /// <summary>Submundo (privat, .sub): ruhig, dunkel, ohne Werbung.</summary>
+        public bool Privat => daten && daten.profil == RioNetDaten.Profil.Submundo;
+        /// <summary>Portal-Layout (Seitenleiste, Krypto-Leiste) statt Billig-Rahmen: nur Submundo.</summary>
+        public bool Portal => Privat;
         const string BesuchKey = "Rio.Net.Besuch.";
         const string Fehler = "fehler.rio";
 
@@ -44,9 +49,27 @@ namespace Rio.Handy
         static readonly Color LadeBlau = RioHandyFarben.Hex(0x2F6FE0);
         static readonly Color Gold = RioHandyFarben.Hex(0xFFC21A);
 
-        public override string Titel => "RioNet";
-        public override Color Akzent => LadeBlau;
+        public override string Titel => daten ? daten.suchmaschine : "RioWave";
+        public override Color Akzent => Privat ? Rot : LadeBlau;
         public override bool EigeneLeiste => true;
+
+        /// <summary>Submundo: Rueckfragen und Meldungen schwarz-rot statt im gruenen Handy-Stil.</summary>
+        public override RioVollbild.FrageStil Stil => Privat ? SubmundoStil : null;
+
+        static RioVollbild.FrageStil _submundoStil;
+        static RioVollbild.FrageStil SubmundoStil => _submundoStil ??= new RioVollbild.FrageStil
+        {
+            fenster = RioHandyFarben.Hex(0x15131A),
+            kante = RioHandyFarben.A(RioHandyFarben.Hex(0xCD163B), 0.85f),
+            abdunkeln = new Color(0.02f, 0.01f, 0.02f, 0.8f),
+            titel = RioHandyFarben.Hex(0xEEEAF2),
+            text = RioHandyFarben.Hex(0xB4B0BC),
+            ja = RioHandyFarben.Hex(0xCD163B),
+            zweit = RioHandyFarben.Hex(0x4A4652),
+            nein = RioHandyFarben.Hex(0x2C2933),
+            meldung = RioHandyFarben.A(RioHandyFarben.Hex(0x1C1A22), 0.97f),
+            warnung = RioHandyFarben.A(RioHandyFarben.Hex(0x6E0F22), 0.97f),
+        };
 
         // ------------------------------------------------ Teile
 
@@ -86,6 +109,14 @@ namespace Rio.Handy
             public readonly List<Effekt> effekte = new List<Effekt>();
             public Effekt laufEffekt;
             public int quer = -1, besucher, countdownRest, vorschlag, kachelnStand = -1;
+            /// <summary>Eigener Inhalt (Banco, Casino, Wetter, Submundo-Seiten): wird neu gebaut.</summary>
+            public RectTransform eigenFlaeche;
+            public float eigenBreite = -1f;
+            public TextMeshProUGUI[] kurse;
+            public Image[] pfeile;
+            public RectTransform yafw;
+            public int gebautBild = -1;
+            public readonly List<RectTransform> seitenKnoepfe = new List<RectTransform>();
             public float zaehlerZeit, countdownZeit, tippZeit;
             public bool ticker;
         }
@@ -119,8 +150,12 @@ namespace Rio.Handy
         Image _popGrund, _popVerlauf, _popKopfBild;
         TextMeshProUGUI _popTitel, _popText;
         RioKnopf _popX, _popKnopf;
-        bool _popupOffen, _popWackeln;
-        float _popupNaechste, _popZeit;
+        bool _popupOffen, _popWackeln, _popKette;
+        float _popupNaechste, _popZeit, _beben;
+        int _xFlucht;
+        RectTransform _popBalken;
+        Image _popBalkenFuell;
+        TextMeshProUGUI _popProzent;
         RioNetDaten.Popup _popDaten;
 
         // ------------------------------------------------ Lesezeichen im Handy, Hintergrund
@@ -165,7 +200,7 @@ namespace Rio.Handy
             linie.pivot = new Vector2(0.5f, 0f);
             linie.sizeDelta = new Vector2(0f, 2f);
 
-            _zurueck = ChromeKnopf("Zurueck", RioNetGrafik.Sprite(RioNetGrafik.Form.Pfeil), () => Zurueck());
+            _zurueck = ChromeKnopf("Zurueck", RioNetGrafik.Sprite(RioNetGrafik.Form.Pfeil), Host.Zurueck);
             _zurueck.icon.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             _vor = ChromeKnopf("Vor", RioNetGrafik.Sprite(RioNetGrafik.Form.Pfeil), Vor);
             _neu = ChromeKnopf("Neu", RioNetGrafik.Sprite(RioNetGrafik.Form.NeuLaden), NeuLaden);
@@ -209,7 +244,7 @@ namespace Rio.Handy
             _adresse.enableAutoSizing = true;
             _adresse.fontSizeMin = 18f;
             _adresse.fontSizeMax = 30f;
-            _adresse.overflowMode = TextOverflowModes.Ellipsis;
+            _adresse.overflowMode = Portal ? TextOverflowModes.Truncate : TextOverflowModes.Ellipsis;
 
             var balken = RioUi.Bild("Laden", _chrome, RioUi.Weiss, LadeBlau);
             _ladeBalken = balken;
@@ -221,6 +256,7 @@ namespace Rio.Handy
             br.anchoredPosition = new Vector2(0f, 2f);
             balken.gameObject.SetActive(false);
 
+            if (Portal) PortalLeiste(feld, warn);
             ChromeAnordnen();
         }
 
@@ -238,7 +274,7 @@ namespace Rio.Handy
             RioUi.Platz(_zu.rt, new Vector2(1f, 0.5f), new Vector2(x, 0f), new Vector2(KnopfB, KnopfH));
             x -= KnopfB + 10f;
             RioUi.Platz(_kontoPille, new Vector2(1f, 0.5f), new Vector2(x, 0f), new Vector2(pilleB, KnopfH));
-            x -= pilleB + 10f;
+            if (!Portal) x -= pilleB + 10f;
             RioUi.Platz(_stern.rt, new Vector2(1f, 0.5f), new Vector2(x, 0f), new Vector2(KnopfB, KnopfH));
             x -= KnopfB;
             _rechtsGruppe.sizeDelta = new Vector2(-x, 0f);
@@ -275,7 +311,7 @@ namespace Rio.Handy
             var lt = RioUi.Text("Text", _langsamLeiste, 26f, RioSchrift.Text, RioHandyFarben.Hex(0x3A2E00), TextAlignmentOptions.MidlineLeft);
             RioUi.Strecken(lt.rectTransform);
             lt.rectTransform.offsetMin = new Vector2(66f, 0f);
-            lt.text = "Seite lädt langsam … Bitte warten. Oder auch nicht.";
+            lt.text = "Page loading slowly … Please wait. Or don't.";
             _langsamLeiste.gameObject.SetActive(false);
         }
 
@@ -283,6 +319,7 @@ namespace Rio.Handy
 
         public override void Ziel(string adresse)
         {
+            _suche = "";
             PopupZu(false);
             if (_aktiv != null)
             {
@@ -312,6 +349,7 @@ namespace Rio.Handy
         public override void Verbergen()
         {
             PopupZu(false);
+            Schreiben(false);
             _laedt = false;
             if (_aktiv != null && _aktiv.app != null) _aktiv.app.Verbergen();
         }
@@ -321,6 +359,7 @@ namespace Rio.Handy
             float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             KontoZeigen();
             if (_laedt) LadenJedesbild(t);
+            if (!_laedt) Aktualisieren();
             if (_aktiv != null)
             {
                 EffekteLaufen(_aktiv, t, dt);
@@ -338,6 +377,7 @@ namespace Rio.Handy
                 PopupZu(true);
                 return true;
             }
+            if (!_laedt && DetailZurueck()) return true;
             if (!_laedt && _aktiv != null && _aktiv.app != null && _aktiv.app.Zurueck()) return true;
             if (_pos > 0)
             {
@@ -381,18 +421,18 @@ namespace Rio.Handy
         public override bool KnopfErlaubt(RioHandyKnopf k)
         {
             if (k == null) return false;
-            if (k.transform.IsChildOf(_chrome)) return true;
+            if (k.transform.IsChildOf(_chrome)) return !_popupOffen || k.transform.IsChildOf(_zurueck.rt) || k.transform.IsChildOf(_zu.rt);
             if (_popupOffen) return k.transform.IsChildOf(_popup);
-            return !_laedt;
+            return !_laedt && (_aktiv?.app == null || _aktiv.app.KnopfErlaubt(k));
         }
 
-        public override bool ListeErlaubt(RioHandyListe l) => !_popupOffen && !_laedt;
+        public override bool ListeErlaubt(RioHandyListe l) => !_popupOffen && !_laedt && (_aktiv?.app == null || _aktiv.app.ListeErlaubt(l));
 
-        public override bool Beschaeftigt => _aktiv != null && _aktiv.app != null && _aktiv.app.Beschaeftigt;
+        public override bool Beschaeftigt => _tippen || _detail.Length > 0 || _aktiv != null && _aktiv.app != null && _aktiv.app.Beschaeftigt;
 
         // ------------------------------------------------ Verlauf und Laden
 
-        string StartAdresse => daten != null ? daten.startAdresse : "www.achei.rio";
+        string StartAdresse => daten != null ? daten.startAdresse : "www.riowave.rio";
 
         /// <summary>Wie die Adresse in der Leiste steht (Schreibweise der Seite).</summary>
         string Anzeige(string adresse)
@@ -435,6 +475,9 @@ namespace Rio.Handy
 
         void LadenStarten(string adresse)
         {
+            Schreiben(false);
+            _detail = "";
+            _forecast = 0;
             _laedt = true;
             _ladeZiel = adresse;
             _ladeStart = Time.unscaledTime;
@@ -443,7 +486,7 @@ namespace Rio.Handy
             _langsam = daten != null && Random.value < daten.langsamChance;
             if (_langsam) _ladeDauer += Random.Range(daten.langsamZeit.x, daten.langsamZeit.y);
             AdresseZeigen(adresse);
-            _ladeText.text = "Verbinde mit " + adresse + " …";
+            _ladeText.text = Portal ? "Routing through 3 relays …" : "Connecting to " + adresse + " …";
             _ladeSchirm.gameObject.SetActive(_aktiv == null);
             _ladeSchirm.SetAsLastSibling();
             _langsamLeiste.SetAsLastSibling();
@@ -496,8 +539,15 @@ namespace Rio.Handy
             RioVollbild.FarbenSetzen(s.farben);
             s.root.gameObject.SetActive(true);
             s.root.SetSiblingIndex(0);
-            if (s.start) KachelnPruefen(s);
+            if (s.start && !Portal) KachelnPruefen(s);
+            if (Portal) Merken(s);
+            if (s.start && _startAnsicht != null)
+            {
+                _detail = _startAnsicht;
+                _startAnsicht = null;
+            }
             Anordnen(s);
+            EigenPruefen(s, true);
             Besuch(s);
             if (s.app != null)
             {
@@ -506,6 +556,7 @@ namespace Rio.Handy
             }
             PopupPlanen();
             _knoepfeStand = -1;
+            if (Portal && s.app != null && s.app.StartFokus != null) Host.FokusAuf(s.app.StartFokus);
             Host.FokusPruefen();
         }
 
@@ -521,15 +572,20 @@ namespace Rio.Handy
         void AdresseZeigen(string adresse)
         {
             _adresseRoh = adresse ?? "";
+            if (Portal)
+            {
+                _adresse.text = "<color=#8C8792>sub://</color>" + RioSiteTheme.Normal(_adresseRoh);
+                return;
+            }
             float b = _adressFeld.rect.width;
             _adresse.text = b > 1f && b < 640f
                 ? _adresseRoh
-                : "<color=#B3261E>Nicht sicher</color>  <color=#8A8A8A>|  http://</color>" + _adresseRoh + "<color=#8A8A8A>/</color>";
+                : "<color=#B3261E>Not secure</color>  <color=#8A8A8A>|  http://</color>" + _adresseRoh + "<color=#8A8A8A>/</color>";
         }
 
         void KnoepfeSetzen()
         {
-            bool zurueck = _popupOffen || _pos > 0 || Beschaeftigt;
+            bool zurueck = Portal || _popupOffen || _pos > 0 || Beschaeftigt;
             bool vor = _pos < _verlauf.Count - 1;
             bool stern = _aktiv != null && _aktiv.theme != null && !_laedt;
             bool gemerkt = stern && Gemerkt(_aktiv.theme.adresse);
@@ -544,9 +600,15 @@ namespace Rio.Handy
         }
 
         /// <summary>Leistenknopf an/aus: aus wie bei alten Browsern hellgrau mit blassem Symbol.</summary>
-        static void ChromeAn(RioKnopf k, bool an)
+        void ChromeAn(RioKnopf k, bool an)
         {
             RioVollbild.KnopfAn(k, an);
+            if (Portal)
+            {
+                k.bild.color = an ? k.farbe : Privat ? Nacht : Blau;
+                k.icon.color = RioUi.A(Color.white, an ? 1f : .32f);
+                return;
+            }
             if (an) return;
             k.bild.color = RioHandyFarben.Hex(0xDCD9D2);
             if (k.icon != null) k.icon.color = new Color(0f, 0f, 0f, 0.22f);
@@ -567,14 +629,24 @@ namespace Rio.Handy
         {
             if (_lesezeichen != null) return _lesezeichen;
             _lesezeichen = new List<string>();
-            string roh = PlayerPrefs.GetString(LesezeichenKey, null);
-            if (string.IsNullOrEmpty(roh))
+            string key = LesezeichenKey;
+            if (Portal && !Privat && !PlayerPrefs.HasKey(key)) key = RioGeld.Profil + "Rio.Net.Lesezeichen";
+            string roh = PlayerPrefs.GetString(key, "");
+            // Gespeicherte Lesezeichen, die alle ins Leere zeigen (Seiten umbenannt), zaehlen wie keine
+            bool gueltig = false;
+            if (daten != null)
+                foreach (string a in roh.Split('|'))
+                    gueltig |= daten.Seite(a) != null;
+            if (!PlayerPrefs.HasKey(key) || (!gueltig && roh.Length > 0))
             {
                 if (daten != null)
                     foreach (var s in daten.seiten)
                         if (s != null && s.lesezeichen) _lesezeichen.Add(RioSiteTheme.Normal(s.adresse));
             }
-            else _lesezeichen.AddRange(roh.Split('|'));
+            else foreach (string a in roh.Split('|'))
+                if (daten.Seite(a) != null && !_lesezeichen.Contains(RioSiteTheme.Normal(a)))
+                    _lesezeichen.Add(RioSiteTheme.Normal(a));
+            if (Portal && !PlayerPrefs.HasKey(LesezeichenKey)) PlayerPrefs.SetString(LesezeichenKey, string.Join("|", _lesezeichen));
             return _lesezeichen;
         }
 
@@ -588,9 +660,10 @@ namespace Rio.Handy
             bool weg = l.Remove(a);
             if (!weg) l.Add(a);
             PlayerPrefs.SetString(LesezeichenKey, string.Join("|", l));
+            PlayerPrefs.Save();
             _lesezeichenStand++;
             _knoepfeStand = -1;
-            Host.Meldung(weg ? "Lesezeichen entfernt." : "Lesezeichen gespeichert: " + _aktiv.theme.kurzName);
+            Host.Meldung(weg ? "Bookmark removed." : "Bookmark saved · " + SiteLabel(_aktiv.theme));
         }
 
         void Besuch(Seite s)
@@ -614,6 +687,19 @@ namespace Rio.Handy
             s.root = RioUi.Kind("Seite_" + schluessel, _flaeche);
             RioUi.Strecken(s.root);
             s.stil = s.root.gameObject.AddComponent<RioUiStil>();
+            if (Portal)
+            {
+                s.start = daten.IstStart(schluessel);
+                s.theme = daten.Seite(schluessel);
+                s.fehler = !s.start && !s.theme;
+                s.stil.schatten = false;
+                s.farben = s.theme && s.theme.seite ? s.theme.farben : SubFarben();
+                RioVollbild.FarbenSetzen(s.farben);
+                SubRahmenBauen(s);
+                if (s.theme && s.theme.seite) AppEinbauen(s);
+                else s.eigenFlaeche = s.inhalt;
+                return s;
+            }
             if (schluessel == RioSiteTheme.Normal(StartAdresse))
             {
                 s.start = true;
@@ -631,8 +717,10 @@ namespace Rio.Handy
             s.farben = th.farben;
             StilSetzen(s.stil, th.schrift, th.form, th.grossbuchstaben, th.kursiv, th.schatten, th.rand);
             RioVollbild.FarbenSetzen(s.farben);
-            RahmenBauen(s);
+            if (th.sauber) SauberBauen(s);
+            else RahmenBauen(s);
             if (th.seite != null) AppEinbauen(s);
+            else if (th.eigen != RioNetEigen.Keine) s.eigenFlaeche = s.inhalt;
             else FakeBauen(s);
             return s;
         }
@@ -832,12 +920,12 @@ namespace Rio.Handy
             }
             s.sterneText = RioUi.Text("Wertung", s.sterne, 22f, RioSchrift.Text, RioUi.Kontrast(th.kopf), TextAlignmentOptions.MidlineLeft);
             RioUi.Platz(s.sterneText.rectTransform, new Vector2(0f, 0.5f), new Vector2(188f, 0f), new Vector2(220f, 34f));
-            s.sterneText.text = th.sterne.ToString("0.0").Replace('.', ',') + " (" + th.bewertungen + " Bewertungen)";
+            s.sterneText.text = th.sterne.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " (" + th.bewertungen + " reviews)";
 
             s.zaehlerBlock = RioUi.Kind("Besucher", s.kopf);
             var zl = RioUi.Text("Text", s.zaehlerBlock, 20f, RioSchrift.Text, RioUi.Kontrast(th.kopf2), TextAlignmentOptions.MidlineLeft);
             RioUi.Platz(zl.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(150f, 40f));
-            zl.text = "Besucher Nr.";
+            zl.text = "Visitor no.";
             var zb = RioUi.Bild("Kasten", s.zaehlerBlock, RioUi.Weiss, RioHandyFarben.Hex(0x0B0B0B));
             RioUi.Platz(zb.rectTransform, new Vector2(0f, 0.5f), new Vector2(140f, 0f), new Vector2(190f, 42f));
             var zr = RioUi.Bild("Rand", zb.rectTransform, RioNetGrafik.Sprite(RioNetGrafik.Form.EckigRand), RioHandyFarben.Hex(0x9A9A9A));
@@ -975,7 +1063,7 @@ namespace Rio.Handy
                     _sb.Append(w.kuerzel).Append(' ').Append(RioBoerse.KursText(RioBoerse.Kurs(w))).Append(' ')
                        .Append(p >= 0f ? "<color=#39E66B>" : "<color=#FF5A5A>").Append(RioBoerse.ProzentText(p)).Append("</color>     ");
                 }
-                _sb.Append("+++ ZUM MOND!!! +++     ");
+                _sb.Append("+++ TO THE MOON!!! +++     ");
             }
             else if (th.lauftexte != null)
                 foreach (var l in th.lauftexte) _sb.Append(l).Append("   +++   ");
@@ -1000,7 +1088,7 @@ namespace Rio.Handy
 
             var anzeige = RioUi.Text("Anzeige", halter, 15f, RioSchrift.Text, RioUi.A(RioUi.Kontrast(bg), 0.75f), TextAlignmentOptions.TopLeft, false);
             RioUi.Strecken(anzeige.rectTransform, 10f);
-            anzeige.text = "ANZEIGE";
+            anzeige.text = "AD";
 
             var logo = RioUi.Text("Logo", halter, 40f, RioSchrift.Titel, RioUi.Lesbar(ziel.logoFarbe, bg, 3f), TextAlignmentOptions.Center);
             logo.rectTransform.anchorMin = new Vector2(0f, 0.42f);
@@ -1076,7 +1164,12 @@ namespace Rio.Handy
             var app = Instantiate(th.seite, s.inhalt, false);
             app.name = th.seite.name;
             RioUi.Strecken(app.Rt);
-            if (app is RioShopApp shop) shop.AkzentStil = th.akzent;
+            if (app is RioShopApp shop)
+            {
+                shop.AkzentStil = th.akzent;
+                shop.zahlarten = th.zahlarten;
+            }
+            if (app is RioAppWetten wetten) wetten.zahlarten = th.zahlarten;
             app.gameObject.SetActive(true);
             app.Anmelden(Host);
             s.app = app;
@@ -1123,7 +1216,7 @@ namespace Rio.Handy
 
             var klein = RioUi.Text("Kleingedrucktes", s.inhalt, 18f, RioSchrift.Text, RioUi.A(f.text, 0.6f), TextAlignmentOptions.Bottom, false);
             RioUi.Platz(klein.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(1200f, 40f));
-            klein.text = "*Keine Gewähr. Gar keine. Teilnahme nur mit Handy. Rechtsweg? Welcher Weg?";
+            klein.text = "*No guarantee. None at all. Phone required. Legal recourse? Never heard of it.";
         }
 
         // ------------------------------------------------ Startseite und Fehler
@@ -1144,6 +1237,11 @@ namespace Rio.Handy
 
         void StartBauen(Seite s)
         {
+            if (!Privat)
+            {
+                WelleBauen(s);
+                return;
+            }
             s.farben = HellFarben();
             StilSetzen(s.stil, RioNetSchrift.Normal, RioNetForm.Rund, false, false, false, RioHandyFarben.Hex(0xC4C4C4));
             RioUi.Strecken(RioUi.Bild("Grund", s.root, RioUi.Weiss, Color.white).rectTransform);
@@ -1153,7 +1251,7 @@ namespace Rio.Handy
             s.mitte.offsetMin = new Vector2(0f, LaufH);
             s.mitte.offsetMax = Vector2.zero;
 
-            string name = daten != null ? daten.suchmaschine : "Achei!";
+            string name = daten != null ? daten.suchmaschine : "RioWave";
             s.logo = RioUi.Text("Logo", s.mitte, 150f, RioSchrift.Titel, Color.white);
             _sb.Clear();
             var farben = daten != null && daten.logoFarben != null && daten.logoFarben.Length > 0 ? daten.logoFarben : new[] { LadeBlau };
@@ -1184,10 +1282,10 @@ namespace Rio.Handy
             VorschlagWeiter(s, false);
 
             s.suchKnoepfe = RioUi.Kind("Knoepfe", s.mitte);
-            var finden = RioVollbild.KnopfMitTreffer("Finden", s.suchKnoepfe, LadeBlau, "Finden!", null, 32f);
+            var finden = RioVollbild.KnopfMitTreffer("Finden", s.suchKnoepfe, LadeBlau, "Search!", null, 32f);
             RioUi.Platz(finden.rt, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(300f, 96f));
             finden.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => Gehe(VorschlagZiel(s));
-            var gluck = RioVollbild.KnopfMitTreffer("Zufall", s.suchKnoepfe, RioHandyFarben.Hex(0xE8EAED), "Überrasch mich", null, 32f);
+            var gluck = RioVollbild.KnopfMitTreffer("Zufall", s.suchKnoepfe, RioHandyFarben.Hex(0xE8EAED), "Surprise me", null, 32f);
             RioUi.Platz(gluck.rt, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(340f, 96f));
             gluck.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => Gehe(ZufallsSeite());
             s.suchKnoepfe.sizeDelta = new Vector2(660f, 96f);
@@ -1212,7 +1310,7 @@ namespace Rio.Handy
             lr.anchorMax = new Vector2(0f, 1f);
             lr.pivot = new Vector2(0f, 0.5f);
             _sb.Clear();
-            _sb.Append("<b>Neu im RioNet:</b>   ");
+            _sb.Append("<b>New on RioWave:</b>   ");
             if (daten != null && daten.schlagzeilen != null)
                 foreach (var z in daten.schlagzeilen) _sb.Append(z).Append("   •   ");
             s.laufText.text = _sb.ToString();
@@ -1263,10 +1361,14 @@ namespace Rio.Handy
             for (int i = s.kacheln.childCount - 1; i >= 0; i--) Destroy(s.kacheln.GetChild(i).gameObject);
             s.kacheln.DetachChildren();
             if (daten == null) return;
+            int nr = 0, werbung = 0;
             foreach (var a in Lesezeichen())
             {
                 var th = daten.Seite(a);
                 if (th == null) continue;
+                // RioWave: nach je zwei Lesezeichen eine Werbekachel
+                if (!Privat && nr > 0 && nr % 2 == 0) WerbeKachel(s, werbung++);
+                nr++;
                 var halter = RioUi.Kind("Kachel_" + th.kurzName, s.kacheln);
                 halter.sizeDelta = new Vector2(220f, 196f);
                 Color bg = RioUi.A(th.kopf, 1f);
@@ -1279,7 +1381,7 @@ namespace Rio.Handy
                 logo.fontSizeMin = 16f;
                 logo.fontSizeMax = 36f;
                 logo.textWrappingMode = TextWrappingModes.Normal;
-                var name = RioUi.Text("Name", halter, 24f, RioSchrift.Text, RioHandyFarben.Hex(0x3C4043), TextAlignmentOptions.Top);
+                var name = RioUi.Text("Name", halter, 24f, RioSchrift.Text, Privat ? RioHandyFarben.Hex(0x3C4043) : Color.white, TextAlignmentOptions.Top);
                 RioUi.Platz(name.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(220f, 40f));
                 name.text = th.kurzName;
                 var k = p.gameObject.AddComponent<RioHandyKnopf>();
@@ -1300,8 +1402,8 @@ namespace Rio.Handy
             var text = RioUi.Text("Text", s.root, 34f, RioSchrift.Text, RioHandyFarben.Hex(0x202124));
             RioUi.Platz(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(1000f, 120f));
             text.textWrappingMode = TextWrappingModes.Normal;
-            text.text = "Diese Seite gibt es nicht. Oder nicht mehr. Oder noch nicht.\nVielleicht wurde sie beschlagnahmt.";
-            var k = RioVollbild.KnopfMitTreffer("Start", s.root, LadeBlau, "Zur Startseite", null, 32f);
+            text.text = "This page does not exist. Or not anymore. Or not yet.\nMaybe it got seized.";
+            var k = RioVollbild.KnopfMitTreffer("Start", s.root, LadeBlau, "Back to start", null, 32f);
             RioUi.Platz(k.rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(420f, 100f));
             s.ersterKnopf = k.rt.GetComponent<RioHandyKnopf>();
             s.ersterKnopf.Gedrueckt += () => Gehe(StartAdresse);
@@ -1311,6 +1413,12 @@ namespace Rio.Handy
 
         void Anordnen(Seite s)
         {
+            if (Portal)
+            {
+                SubAnordnen(s);
+                EigenPruefen(s, false);
+                return;
+            }
             var g = _flaeche.rect.size;
             bool quer = g.x > g.y * 1.15f;
             s.quer = quer ? 1 : 0;
@@ -1320,6 +1428,12 @@ namespace Rio.Handy
                 return;
             }
             if (s.fehler) return;
+            if (s.theme.sauber)
+            {
+                SauberAnordnen(s, g);
+                EigenPruefen(s, false);
+                return;
+            }
 
             float kh = quer ? KopfQuer : KopfHoch;
             Oben(s.kopf, kh).anchoredPosition = Vector2.zero;
@@ -1376,6 +1490,18 @@ namespace Rio.Handy
             s.inhalt.offsetMax = s.inhaltGrund.offsetMax;
 
             KopfAnordnen(s, g.x, quer, kh);
+            EigenPruefen(s, false);
+        }
+
+        /// <summary>Eigenen Inhalt neu bauen, wenn die Breite sich geaendert hat (oder immer).</summary>
+        void EigenPruefen(Seite s, bool immer)
+        {
+            if (s.eigenFlaeche == null) return;
+            if (immer && s.gebautBild == Time.frameCount) return;
+            float b = s.eigenFlaeche.rect.width;
+            if (!immer && Mathf.Abs(b - s.eigenBreite) < 1f) return;
+            s.eigenBreite = b;
+            InhaltBauen(s);
         }
 
         static void Spalten(RectTransform rt, float x0, float x1, float unten, float oben)
@@ -1475,6 +1601,11 @@ namespace Rio.Handy
 
         void StartAnordnen(Seite s, Vector2 g, bool quer)
         {
+            if (!Privat)
+            {
+                WelleAnordnen(s, g, quer);
+                return;
+            }
             float oben = quer ? 30f : 110f;
             RioUi.Platz(s.logo.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -oben), new Vector2(900f, 170f));
             RioUi.Platz(s.slogan.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -oben - 168f), new Vector2(1000f, 40f));
@@ -1521,7 +1652,7 @@ namespace Rio.Handy
                 s.countdownRest--;
                 // Laeuft nie ab: kurz vor null wieder volle zehn Minuten
                 if (s.countdownRest <= 3) s.countdownRest = 9 * 60 + 59;
-                s.countdown.text = "NUR NOCH " + (s.countdownRest / 3600).ToString("00") + ":" + (s.countdownRest / 60 % 60).ToString("00") + ":"
+                s.countdown.text = "ONLY " + (s.countdownRest / 3600).ToString("00") + ":" + (s.countdownRest / 60 % 60).ToString("00") + ":"
                                    + (s.countdownRest % 60).ToString("00") + "!";
             }
             if (s.suche != null)
@@ -1656,12 +1787,12 @@ namespace Rio.Handy
             _popTitel.rectTransform.offsetMin = new Vector2(16f, 0f);
             _popTitel.rectTransform.offsetMax = new Vector2(-64f, 0f);
             _popTitel.fontStyle |= FontStyles.Bold;
-            _popTitel.overflowMode = TextOverflowModes.Ellipsis;
+            _popTitel.overflowMode = Portal ? TextOverflowModes.Truncate : TextOverflowModes.Ellipsis;
             // Absichtlich winzig - getroffen wird es trotzdem (RioUi.Trifft: Mindestflaeche)
             _popX = RioVollbild.KnopfMitTreffer("X", _popKopf, RioHandyFarben.Hex(0xD4D0C8), null,
                                                 RioNetGrafik.Sprite(RioNetGrafik.Form.Kreuz), 20f, 18f);
-            RioUi.Platz(_popX.rt, new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(38f, 36f));
-            _popX.rt.GetComponent<RioHandyKnopf>().Gedrueckt += () => PopupZu(true);
+            RioUi.Platz(_popX.rt, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(56f, 50f));
+            _popX.rt.GetComponent<RioHandyKnopf>().Gedrueckt += PopupX;
 
             _popText = RioUi.Text("Text", _popFenster, 34f, RioSchrift.Text, Color.black, TextAlignmentOptions.Center, false);
             _popText.rectTransform.anchorMin = new Vector2(0f, 0.36f);
@@ -1673,9 +1804,19 @@ namespace Rio.Handy
             _popText.fontSizeMin = 20f;
             _popText.fontSizeMax = 38f;
 
-            _popKnopf = RioVollbild.KnopfMitTreffer("Los", _popFenster, RioHandyFarben.Hex(0x16A31A), "JETZT", null, 38f);
+            _popKnopf = RioVollbild.KnopfMitTreffer("Los", _popFenster, RioHandyFarben.Hex(0x16A31A), "NOW", null, 38f);
             RioUi.Platz(_popKnopf.rt, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(460f, 112f));
             _popKnopf.rt.GetComponent<RioHandyKnopf>().Gedrueckt += PopupKlick;
+
+            // Download-Balken (Trick Download: bleibt bei 72 % haengen)
+            _popBalken = RioUi.Kind("Balken", _popFenster);
+            RioUi.Platz(_popBalken, new Vector2(0.5f, 0f), new Vector2(0f, 168f), new Vector2(560f, 40f));
+            RioUi.Strecken(RioUi.Bild("Grund", _popBalken, RioUi.Weiss, RioHandyFarben.Hex(0x1E1E1E)).rectTransform);
+            _popBalkenFuell = RioUi.Bild("Fuell", _popBalken, RioUi.Weiss, RioHandyFarben.Hex(0x16C21A));
+            RioUi.Strecken(_popBalkenFuell.rectTransform, 4f);
+            _popProzent = RioUi.Text("Prozent", _popBalken, 26f, RioSchrift.Zahl, Color.white, TextAlignmentOptions.Center, false);
+            RioUi.Strecken(_popProzent.rectTransform);
+            _popBalken.gameObject.SetActive(false);
             _popup.gameObject.SetActive(false);
         }
 
@@ -1696,8 +1837,19 @@ namespace Rio.Handy
                 _popFenster.localEulerAngles = new Vector3(0f, 0f, w);
                 float puls = 1f + 0.05f * Mathf.Sin(_popZeit * 7f);
                 _popKnopf.text.rectTransform.localScale = new Vector3(puls, puls, 1f);
+                if (_popBalken.gameObject.activeSelf)
+                {
+                    // Steigt schnell auf 72 % und bleibt dort - fuer immer
+                    float pr = Mathf.Min(72f, 72f * (1f - Mathf.Pow(1f - Mathf.Clamp01(_popZeit / 1.6f), 3f)));
+                    var fr = _popBalkenFuell.rectTransform;
+                    fr.anchorMax = new Vector2(pr / 100f, 1f);
+                    _popProzent.text = Mathf.FloorToInt(pr) + "%";
+                }
+                BebenJedesbild(dt);
                 return;
             }
+            BebenJedesbild(dt);
+            if (Privat) return;
             if (daten == null || daten.popups == null || daten.popups.Length == 0 || _aktiv == null || _aktiv.fehler) return;
             if (t < _popupNaechste) return;
             if (_laedt || Host.FrageOffen || Beschaeftigt || RioVollbild.Da == null || !RioVollbild.IstOffen)
@@ -1705,15 +1857,21 @@ namespace Rio.Handy
                 _popupNaechste = t + 2f;
                 return;
             }
-            float chance = _aktiv.theme != null ? _aktiv.theme.popupChance : 0.25f;
+            float chance = _aktiv.theme != null ? _aktiv.theme.popupChance : 0.45f;
             if (Random.value < chance) PopupZeigen(daten.popups[Random.Range(0, daten.popups.Length)]);
             else PopupPlanen();
         }
 
-        void PopupZeigen(RioNetDaten.Popup p)
+        void PopupZeigen(RioNetDaten.Popup p) => PopupZeigen(p, false);
+
+        void PopupZeigen(RioNetDaten.Popup p, bool kette)
         {
-            if (p == null) return;
+            if (p == null || Privat || Host.FrageOffen || _popupOffen || (!kette && Beschaeftigt)) return;
             _popDaten = p;
+            _popKette = kette;
+            _xFlucht = p.trick == RioNetTrick.XFlieht ? Random.Range(1, 3) : 0;
+            _popBalken.gameObject.SetActive(p.trick == RioNetTrick.Download);
+            if (p.trick == RioNetTrick.Beben) _beben = 0.7f;
             _popGrund.color = p.farbe2;
             _popVerlauf.color = p.farbe;
             _popKopfBild.color = p.kopf;
@@ -1728,6 +1886,7 @@ namespace Rio.Handy
             _popup.gameObject.SetActive(true);
             _popup.SetAsLastSibling();
             PopupAnordnen();
+            RioUi.Platz(_popX.rt, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(56f, 50f));
             Host.Klick(0.9f);
             RioHaptik.Kurz(20);
             Host.FokusPruefen();
@@ -1744,13 +1903,53 @@ namespace Rio.Handy
             RioUi.Platz(_popFenster, new Vector2(0.5f, 0.5f), new Vector2(Random.Range(-fx, fx) * 0.6f, Random.Range(-fy, fy) * 0.5f), gr);
         }
 
+        /// <summary>
+        /// X im Pop-up: manchmal springt es weg (hoechstens zweimal), manchmal kommt ein
+        /// zweites Pop-up oder die Seite laedt neu. Zurueck schliesst immer sofort.
+        /// </summary>
+        void PopupX()
+        {
+            if (!_popupOffen) return;
+            if (_xFlucht > 0)
+            {
+                _xFlucht--;
+                var ecken = new[] { new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.78f, 0.5f), new Vector2(0.25f, 0.5f) };
+                var e = ecken[Random.Range(0, ecken.Length)];
+                RioUi.Platz(_popX.rt, e, new Vector2(e.x < 0.01f ? 6f : 0f, 0f), new Vector2(56f, 50f));
+                Host.Klick(0.5f);
+                return;
+            }
+            var p = _popDaten;
+            PopupZu(true);
+            if (p == null) return;
+            if (p.trick == RioNetTrick.ZweitesPopup && !_popKette && daten != null && daten.popups.Length > 1)
+            {
+                RioNetDaten.Popup zweites;
+                do zweites = daten.popups[Random.Range(0, daten.popups.Length)];
+                while (zweites == p);
+                PopupZeigen(zweites, true);
+                return;
+            }
+            if (p.trick == RioNetTrick.NeuLaden && !_laedt) NeuLaden();
+        }
+
+        // Virus-Pop-up: der Bildschirm bebt kurz (nur die Seitenflaeche, nichts sonst)
+        void BebenJedesbild(float dt)
+        {
+            if (_beben <= 0f) return;
+            _beben -= dt;
+            float st = _beben > 0f ? 14f * _beben : 0f;
+            _flaeche.anchoredPosition = new Vector2(Random.Range(-st, st), -ChromeHoehe * 0.5f + Random.Range(-st, st) * 0.6f);
+            if (_beben <= 0f) _flaeche.anchoredPosition = new Vector2(0f, -ChromeHoehe * 0.5f);
+        }
+
         void PopupKlick()
         {
             var p = _popDaten;
             PopupZu(true);
             if (p == null) return;
             if (p.ziel != null) Gehe(p.ziel.adresse);
-            else Host.Meldung("Das war leider nichts. Wie immer.", true);
+            else Host.Meldung("Nothing happened. As always.", true);
         }
 
         void PopupZu(bool planen)
@@ -1759,6 +1958,11 @@ namespace Rio.Handy
             bool war = _popupOffen;
             _popupOffen = false;
             _popup.gameObject.SetActive(false);
+            if (_beben > 0f)
+            {
+                _beben = 0f;
+                _flaeche.anchoredPosition = new Vector2(0f, -ChromeHoehe * 0.5f);
+            }
             if (planen) PopupPlanen();
             if (war && Host != null) Host.FokusPruefen();
         }

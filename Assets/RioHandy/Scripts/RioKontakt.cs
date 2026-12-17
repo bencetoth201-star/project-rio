@@ -23,7 +23,7 @@ namespace Rio.Handy
             [TextArea(1, 3)] public string text;
         }
 
-        public string anzeigeName = "Kontakt";
+        public string anzeigeName = "Contact";
         [Tooltip("Eine Zeile unter dem Namen, z.B. Cousin, Werkstatt.")]
         public string beschreibung;
         public string nummer = "+55 21 9 0000-0000";

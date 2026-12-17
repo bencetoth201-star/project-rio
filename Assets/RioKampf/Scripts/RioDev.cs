@@ -58,6 +58,7 @@ namespace Rio.Kampf
             _eintraege.Clear();
             _standard = false;
             _flug = null;
+            _atms.Clear();
             Stand++;
         }
 
@@ -90,6 +91,9 @@ namespace Rio.Kampf
             Hinzu("Test-Bots", "GEHT", () => Bot(RioBotArt.Geht));
             Hinzu("Test-Bots", "RENNT", () => Bot(RioBotArt.Rennt));
             Hinzu("Test-Bots", "ALLE WEG", BotsWeg);
+
+            Hinzu("Bankautomat", "SPAWNEN", Bankautomat);
+            Hinzu("Bankautomat", "ALLE WEG", BankautomatenWeg);
         }
 
         // ------------------------------------------------ Fliegen
@@ -109,6 +113,67 @@ namespace Rio.Kampf
             if (f == null) return "Kein Flugmodus an der Figur";
             f.Umschalten(!f.Aktiv);
             return f.Aktiv ? "Fliegen an: WASD, Leertaste hoch, Strg runter, Shift schnell" : "Fliegen aus";
+        }
+
+        // ------------------------------------------------ Bankautomat
+
+        static readonly List<GameObject> _atms = new List<GameObject>();
+
+        /// <summary>
+        /// Bankautomat.glb 2 m vor der Figur auf den Boden, Front (+Z) zur
+        /// Figur. Ist die Banco-Logik da (Resources/Banco/RioGeldautomat),
+        /// wird deren Prefab genommen und bekommt die Meshes aus dem GLB:
+        /// dann ist er mit E bedienbar. Sonst nur das Modell mit Collider
+        /// (Resources/Dev/Bankautomat, Variante des GLB).
+        /// </summary>
+        static string Bankautomat()
+        {
+            var w = RioKampfStatus.Spieler?.Wurzel;
+            if (w == null) return "Keine Spielfigur";
+            var modell = Resources.Load<GameObject>("Dev/Bankautomat");
+            if (modell == null) return "Bankautomat.glb fehlt (Resources/Dev/Bankautomat)";
+
+            Vector3 vor = w.forward;
+            vor.y = 0f;
+            if (vor.sqrMagnitude < 0.01f) vor = Vector3.forward;
+            vor.Normalize();
+            Vector3 ort = Rio.Inventar.RioDuffelbag.Boden(w.position + vor * 2f, w);
+            var drehung = Quaternion.LookRotation(-vor, Vector3.up);
+
+            var logik = Resources.Load<GameObject>("Banco/RioGeldautomat");
+            GameObject atm;
+            if (logik != null)
+            {
+                atm = UnityEngine.Object.Instantiate(logik, ort, drehung);
+                // Teile gleichen Namens (Gehaeuse, Klappe, Scheine) zeigen das GLB
+                foreach (var teil in modell.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var ziel = atm.transform.Find(teil.name);
+                    if (ziel == null || !ziel.TryGetComponent<MeshFilter>(out var filter)) continue;
+                    filter.sharedMesh = teil.sharedMesh;
+                    if (ziel.TryGetComponent<MeshRenderer>(out var r) && teil.TryGetComponent<MeshRenderer>(out var quelle))
+                        r.sharedMaterials = quelle.sharedMaterials;
+                }
+            }
+            else atm = UnityEngine.Object.Instantiate(modell, ort, drehung);
+            atm.name = "Dev-Bankautomat";
+            _atms.RemoveAll(a => a == null);
+            _atms.Add(atm);
+            return (logik != null ? "Bankautomat gespawnt: hingehen, E" : "Bankautomat gespawnt (nur Modell)")
+                 + "  (" + _atms.Count + " da)";
+        }
+
+        static string BankautomatenWeg()
+        {
+            int n = 0;
+            foreach (var a in _atms)
+            {
+                if (a == null) continue;
+                UnityEngine.Object.Destroy(a);
+                n++;
+            }
+            _atms.Clear();
+            return n > 1 ? n + " Bankautomaten weg" : n == 1 ? "1 Bankautomat weg" : "Keine gespawnten Bankautomaten";
         }
 
         // ------------------------------------------------ Test-Bots

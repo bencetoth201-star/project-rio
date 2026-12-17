@@ -18,7 +18,7 @@ namespace Rio.Handy
     /// bis zu drei Knoepfe); Kaufen fragt nach und zieht das Geld ueber
     /// <see cref="RioGeld"/> (Banco) ab.
     ///
-    /// Die Apps (Kleidung, Imóveis, Escort, Armas) ueberschreiben nur, was
+    /// Die Apps (Kleidung, Imóveis, Armas) ueberschreiben nur, was
     /// anders ist: Zeile und Abzeichen der Karte, Text und Knoepfe der
     /// Detailseite, was ein Kauf liefert. Gesperrt ist ein Artikel, solange
     /// der Gang-Rang (<see cref="RioRang"/>) unter rangNoetig liegt.
@@ -27,6 +27,13 @@ namespace Rio.Handy
     {
         [Tooltip("Daten der App: Titel, Akzent, Reiter, Artikel (Assets/RioHandy/Shops/...).")]
         public RioShopKatalog katalog;
+        /// <summary>Schaufenster-Layout (grosse Bilder, Marke oben) statt Liste.</summary>
+        protected bool English => this is RioAppKleidung || this is RioAppImoveis || this is RioAppKatalog;
+        protected string Label(RioShopArtikel a) => RioShopText.English(a).name;
+        protected string Copy(RioShopArtikel a) => RioShopText.English(a).copy;
+
+        /// <summary>Womit man hier bezahlt (setzt der Browser je Website; Standard: Banco).</summary>
+        [NonSerialized] public RioZahlart zahlarten = RioZahlart.Banco;
 
         public override string Titel => katalog != null ? katalog.titel : name;
         public override string Unterzeile => katalog != null ? katalog.unterzeile : "";
@@ -69,6 +76,8 @@ namespace Rio.Handy
         const float Rand = 24f, Abstand = 20f, KarteMin = 300f, Innen = 12f, KartenText = 156f;
         const float ReiterHoehe = 92f, ReiterOben = 18f;
 
+        TextMeshProUGUI _storeBalance;
+        float ShopTop => ReiterOben + (English ? 86f : 0f);
         RectTransform _reiterLeiste;
         readonly List<RioKnopf> _reiter = new List<RioKnopf>();
         RioHandyListe _liste;
@@ -96,7 +105,10 @@ namespace Rio.Handy
 
         protected int ReiterIndex => _reiterIndex;
 
-        int ReiterAnzahl => (katalog != null ? katalog.kategorien.Length : 0) + (MeineReiter ? 1 : 0);
+        int ReiterAnzahl => KategorienZahl + (MeineReiter ? 1 : 0);
+
+        /// <summary>Wie viele Kategorien als Reiter erscheinen (die Boerse blendet Krypto aus: das lebt in Submundo).</summary>
+        protected virtual int KategorienZahl => katalog != null ? katalog.kategorien.Length : 0;
 
         bool MeineReiter => katalog != null && !string.IsNullOrEmpty(katalog.meineReiter);
 
@@ -123,12 +135,29 @@ namespace Rio.Handy
 
         protected override void Einrichten()
         {
+            if (English)
+            {
+                var store = RioUi.Bild("Storefront", Rt, RioUi.Weiss, RioVollbild.Grund);
+                RioUi.Strecken(store.rectTransform);
+                var sign = RioUi.Text("Brand", Rt, 48, RioSchrift.Titel, RioVollbild.Text, TextAlignmentOptions.MidlineLeft, false);
+                sign.text = katalog != null && !string.IsNullOrEmpty(katalog.titel) ? katalog.titel : Titel;
+                var balance = RioUi.Text("Balance", Rt, 34, RioSchrift.Zahl, RioVollbild.Text, TextAlignmentOptions.MidlineRight, false);
+                foreach(var field in new[]{sign,balance})
+                {
+                    var r = field.rectTransform;
+                    r.anchorMin=new Vector2(0,1);
+                    r.anchorMax=Vector2.one;
+                    r.offsetMin=new Vector2(Rand,-90);
+                    r.offsetMax=new Vector2(-Rand,-8);
+                }
+                _storeBalance = balance;
+            }
             _reiterLeiste = RioUi.Kind("Reiter", Rt);
             _reiterLeiste.anchorMin = new Vector2(0f, 1f);
             _reiterLeiste.anchorMax = new Vector2(1f, 1f);
             _reiterLeiste.pivot = new Vector2(0.5f, 1f);
             _reiterLeiste.sizeDelta = new Vector2(0f, ReiterHoehe);
-            _reiterLeiste.anchoredPosition = new Vector2(0f, -ReiterOben);
+            _reiterLeiste.anchoredPosition = new Vector2(0f, -ShopTop);
             for (int i = 0; i < ReiterAnzahl; i++)
             {
                 int n = i;
@@ -139,7 +168,7 @@ namespace Rio.Handy
             if (ReiterAnzahl == 0) _reiterLeiste.gameObject.SetActive(false);
 
             _liste = RioVollbild.Liste("Liste", Rt);
-            _liste.Rt.offsetMax = new Vector2(0f, ReiterAnzahl > 0 ? -(ReiterOben + ReiterHoehe + 8f) : 0f);
+            _liste.Rt.offsetMax = new Vector2(0f, ReiterAnzahl > 0 ? -(ShopTop + ReiterHoehe + 8f) : 0f);
             _listeGruppe = _liste.gameObject.AddComponent<CanvasGroup>();
 
             _leer = RioUi.Text("Leer", _liste.Rt, 34f, RioSchrift.Text, RioVollbild.TextLeise);
@@ -226,7 +255,7 @@ namespace Rio.Handy
             rt.anchoredPosition = new Vector2(10f, -10f);
             var t = RioUi.Text("Text", rt, groesse, RioSchrift.Titel, RioHandyFarben.Hex(0xF2C14E));
             RioUi.Strecken(t.rectTransform);
-            t.text = "PLATZHALTER";
+            t.text = "PLACEHOLDER";
             rt.sizeDelta = new Vector2(groesse * 6f + 24f, groesse + 16f);
             SchildMessen(rt.gameObject);
             return rt;
@@ -269,6 +298,13 @@ namespace Rio.Handy
             k.name.overflowMode = TextOverflowModes.Ellipsis;
             k.zeile = RioUi.Text("Zeile", k.rt, 23f, RioSchrift.Text, RioVollbild.TextLeise, TextAlignmentOptions.TopLeft, false);
             k.zeile.overflowMode = TextOverflowModes.Ellipsis;
+            if (English)
+            {
+                k.zeile.textWrappingMode = TextWrappingModes.Normal;
+                k.zeile.enableAutoSizing = true;
+                k.zeile.fontSizeMin = 20;
+                k.zeile.fontSizeMax = 27;
+            }
             k.preis = RioUi.Text("Preis", k.rt, 34f, RioSchrift.Zahl, Akzent, TextAlignmentOptions.BottomLeft);
 
             k.abzeichenGrund = RioUi.Flaeche("Abzeichen", k.rt, RioVollbild.Gruen, 8f);
@@ -345,6 +381,7 @@ namespace Rio.Handy
                 RioVollbild.KnopfFarbe(k, i == _reiterIndex ? Akzent : RioVollbild.Karte);
             }
 
+            if (_storeBalance) _storeBalance.text = StandText();
             _sicht.Clear();
             ArtikelIm(_reiterIndex, _sicht);
             while (_karten.Count < _sicht.Count) _karten.Add(KarteBauen(_karten.Count));
@@ -371,10 +408,10 @@ namespace Rio.Handy
             if (k.zusatz == null) k.zusatz = BildZusatz(k.bildRahmen, false);
             if (k.zusatz != null) BildZusatzFuellen(k.zusatz, a, false);
             k.schloss.gameObject.SetActive(gesperrt);
-            bool schild = Platzhalter(a);
+            bool schild = !English && Platzhalter(a);
             k.platzhalter.SetActive(schild);
             if (schild) SchildMessen(k.platzhalter);
-            k.name.text = a.anzeigeName;
+            k.name.text = Label(a);
             k.zeile.text = KartenZeile(a);
             k.preis.text = PreisText(a);
             k.preis.color = PreisFarbe(a);
@@ -400,7 +437,7 @@ namespace Rio.Handy
             if (n > 0)
             {
                 float breiteR = (r.width - 2f * Rand - (n - 1) * 12f) / n;
-                breiteR = Mathf.Min(breiteR, 340f);
+                if (!English) breiteR = Mathf.Min(breiteR, 340f);
                 for (int i = 0; i < n; i++)
                 {
                     var rt = _reiter[i].rt;
@@ -412,9 +449,11 @@ namespace Rio.Handy
 
             float breite = _liste.Rt.rect.width - 2f * Rand;
             int spalten = Mathf.Clamp(Mathf.FloorToInt((breite + Abstand) / (KarteMin + Abstand)), 2, 6);
+            if (English) spalten = breite < 1330f ? 2 : Mathf.Clamp(_sicht.Count,3,4);
             float w = (breite - (spalten - 1) * Abstand) / spalten;
             float bildH = (w - 2f * Innen) * 0.75f;
-            float h = Innen + bildH + KartenText;
+            if (English) bildH = Mathf.Min(437f,bildH);
+            float h = Innen + bildH + KartenText + (English ? 48f : 0f);
             int zeilen = 0;
             for (int i = 0; i < _sicht.Count && i < _karten.Count; i++)
             {
@@ -428,7 +467,7 @@ namespace Rio.Handy
                 k.bildRahmen.sizeDelta = new Vector2(-2f * Innen, bildH);
                 k.bildRahmen.anchoredPosition = new Vector2(0f, -Innen);
                 Setzen(k.name.rectTransform, new Vector2(18f, -(Innen + bildH + 12f)), new Vector2(w - 36f, 42f));
-                Setzen(k.zeile.rectTransform, new Vector2(18f, -(Innen + bildH + 58f)), new Vector2(w - 36f, 32f));
+                Setzen(k.zeile.rectTransform, new Vector2(18f, -(Innen + bildH + 58f)), new Vector2(w - 36f, English ? 78f : 32f));
                 var pr = k.preis.rectTransform;
                 pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(0f, 0f);
                 pr.anchoredPosition = new Vector2(18f, 14f);
@@ -497,9 +536,9 @@ namespace Rio.Handy
             if (_detailZusatz != null) BildZusatzFuellen(_detailZusatz, a, true);
             _detailBild.color = gesperrt ? new Color(0.42f, 0.42f, 0.42f, 1f) : Color.white;
             _detailSchloss.gameObject.SetActive(gesperrt);
-            _detailPlatzhalter.SetActive(platzhalter);
+            _detailPlatzhalter.SetActive(platzhalter && !English);
             if (platzhalter) SchildMessen(_detailPlatzhalter);
-            _detailName.text = a.anzeigeName;
+            _detailName.text = Label(a);
             _detailPreis.text = PreisText(a);
             _detailPreis.color = PreisFarbe(a);
             if (RioVollbild.Gestylt) _detailPreis.color = RioUi.Lesbar(_detailPreis.color, RioVollbild.Flaeche);
@@ -520,6 +559,8 @@ namespace Rio.Handy
                 k.text.text = ak.text;
                 RioVollbild.KnopfFarbe(k, ak.farbe);
                 RioVollbild.KnopfAn(k, ak.an);
+                // Gesperrt auf gestylten Seiten: zur Seitenfarbe abdunkeln statt zum gruenlichen Standard-Dunkel
+                if (!ak.an && RioVollbild.Gestylt) k.bild.color = Color.Lerp(ak.farbe, RioVollbild.Grund, 0.5f);
             }
             DetailAnordnen();
         }
@@ -587,7 +628,7 @@ namespace Rio.Handy
             if (a == null) return;
             if (Gesperrt(a))
             {
-                Host.Meldung("Erst ab Rang " + RangName(a.rangNoetig) + " (du: " + RioRang.Name + ").", true);
+                Host.Meldung("Requires rank " + (a.rangNoetig + 1) + " (you: " + (RioRang.Stufe + 1) + ").", true);
                 return;
             }
             if (!KannKaufen(a, out string grund))
@@ -595,20 +636,73 @@ namespace Rio.Handy
                 Host.Meldung(grund, true);
                 return;
             }
-            if (RioGeld.Kontostand < a.preis)
-            {
-                Host.Meldung("Nicht genug auf dem Konto: " + RioGeld.Text(a.preis - RioGeld.Kontostand) + " fehlen.", true);
-                return;
-            }
-            Host.Frage(FrageTitel(a), KaufText(a), "BEZAHLEN · " + RioGeld.Text(a.preis), Akzent, () => Kaufen(a));
+            BezahlenFragen(FrageTitel(a), KaufText(a), a.preis, art => Kaufen(a, art));
         }
 
-        void Kaufen(RioShopArtikel a)
+        /// <summary>
+        /// Zahlart waehlen (nur die, die diese Seite annimmt) und bezahlen lassen.
+        /// Eine Art: einfache Rueckfrage. Mehrere: Auswahl mit Stand je Art.
+        /// </summary>
+        protected void BezahlenFragen(string titel, string text, int preis, Action<RioZahlart> tun)
         {
-            if (Gesperrt(a) || !KannKaufen(a, out _)) return;
-            if (!RioGeld.Bezahlen(a.preis, Titel + ": " + a.anzeigeName))
+            var arten = RioZahlung.Einzeln(zahlarten == RioZahlart.Keine ? RioZahlart.Banco : zahlarten);
+            if (arten.Count == 1)
             {
-                Host.Meldung("Zahlung abgelehnt: nicht genug Geld.", true);
+                var art = arten[0];
+                if (!RioZahlung.Reicht(art, preis))
+                {
+                    Host.Meldung("Not enough " + RioZahlung.Name(art).ToLowerInvariant() + ". Short by " + RioGeld.Real(preis - RioZahlung.Stand(art)) + ".", true);
+                    return;
+                }
+                Host.Frage(titel, text + "\nPaid with " + RioZahlung.Name(art) + ".", "PAY · " + RioGeld.Text(preis), Akzent, () => tun(art), "CANCEL");
+                return;
+            }
+            var namen = new string[arten.Count];
+            var farben = new Color[arten.Count];
+            var an = new bool[arten.Count];
+            for (int i = 0; i < arten.Count; i++)
+            {
+                namen[i] = RioZahlung.Name(arten[i]).ToUpperInvariant() + "\n<size=70%>" + RioGeld.Real(RioZahlung.Stand(arten[i])) + "</size>";
+                farben[i] = ZahlFarbe(arten[i]);
+                an[i] = RioZahlung.Reicht(arten[i], preis);
+            }
+            Host.Wahl(titel, text + "\nChoose how to pay " + RioGeld.Text(preis) + ":", namen, farben, an, i => tun(arten[i]), "CANCEL");
+        }
+
+        /// <summary>Farbe des Zahlart-Knopfs.</summary>
+        public static Color ZahlFarbe(RioZahlart art) => art switch
+        {
+            RioZahlart.Bargeld => RioHandyFarben.Hex(0x4E7A3A),
+            RioZahlart.Krypto => RioHandyFarben.Hex(0x9A1730),
+            _ => RioHandyFarben.Hex(0x5A4636),
+        };
+
+        /// <summary>Stand der hier angenommenen Arten, z. B. "Cash R$ 300,00   ·   Crypto R$ 12,00".</summary>
+        protected string StandText()
+        {
+            _sb.Clear();
+            foreach (var art in RioZahlung.Einzeln(zahlarten == RioZahlart.Keine ? RioZahlart.Banco : zahlarten))
+            {
+                if (_sb.Length > 0) _sb.Append("   ·   ");
+                _sb.Append(RioZahlung.Name(art)).Append("  ").Append(RioGeld.Real(RioZahlung.Stand(art)));
+            }
+            return _sb.ToString();
+        }
+
+        /// <summary>Hat man genug in irgendeiner angenommenen Art?</summary>
+        protected bool KannZahlen(int preis)
+        {
+            foreach (var art in RioZahlung.Einzeln(zahlarten == RioZahlart.Keine ? RioZahlart.Banco : zahlarten))
+                if (RioZahlung.Reicht(art, preis)) return true;
+            return false;
+        }
+
+        void Kaufen(RioShopArtikel a, RioZahlart art)
+        {
+            if (Gesperrt(a) || (Einmalig && Besitzt(a)) || !KannKaufen(a, out _)) return;
+            if (!RioZahlung.Abbuchen(art, a.preis, Titel + ": " + Label(a), out string fehler))
+            {
+                Host.Meldung(fehler, true);
                 return;
             }
             Liefern(a);
@@ -623,8 +717,8 @@ namespace Rio.Handy
         protected virtual string ReiterName(int i)
         {
             if (katalog == null) return "";
-            if (i < katalog.kategorien.Length) return katalog.kategorien[i].ToUpperInvariant();
-            return katalog.meineReiter.ToUpperInvariant();
+            var label = i < KategorienZahl ? katalog.kategorien[i] : katalog.meineReiter;
+            return RioShopText.Tab(label).ToUpperInvariant();
         }
 
         /// <summary>Was im Reiter steht: die Kategorie, im Meine-Reiter was man besitzt.</summary>
@@ -641,7 +735,7 @@ namespace Rio.Handy
 
         /// <summary>Text, wenn ein Reiter leer ist.</summary>
         protected virtual string LeerText(int reiter) =>
-            IstMeineReiter(reiter) ? "Noch nichts gekauft." : "Hier gibt es gerade nichts.";
+            IstMeineReiter(reiter) ? "Nothing bought yet." : "No items here yet.";
 
         /// <summary>Gehoert der Artikel dem Spieler schon?</summary>
         protected virtual bool Besitzt(RioShopArtikel a) => RioKaeufe.Hat(a);
@@ -659,20 +753,20 @@ namespace Rio.Handy
 
         protected virtual Color PreisFarbe(RioShopArtikel a) =>
             Besitzt(a) && Einmalig ? RioVollbild.TextLeise
-            : RioGeld.Kontostand < a.preis ? RioHandyFarben.Hex(0xE7A57E) : Color.Lerp(Akzent, Color.white, 0.2f);
+            : !KannZahlen(a.preis) ? RioHandyFarben.Hex(0xE7A57E) : Color.Lerp(Akzent, Color.white, 0.2f);
 
         /// <summary>Abzeichen unten rechts auf der Karte (leer: keins).</summary>
         protected virtual void Abzeichen(RioShopArtikel a, out string text, out Color farbe)
         {
             if (Gesperrt(a))
             {
-                text = "AB " + RangName(a.rangNoetig).ToUpperInvariant();
+                text = "RANK " + (a.rangNoetig + 1);
                 farbe = RioVollbild.Braun;
                 return;
             }
             if (Einmalig && Besitzt(a))
             {
-                text = "GEKAUFT";
+                text = "OWNED";
                 farbe = RioHandyFarben.Hex(0x3C7A45);
                 return;
             }
@@ -683,12 +777,12 @@ namespace Rio.Handy
         /// <summary>Bild der Detailseite und ob es ein Platzhalter ist.</summary>
         protected virtual void DetailBild(RioShopArtikel a, out Sprite bild, out bool platzhalter)
         {
-            bild = a.BildGross;
+            bild = English && !a.bild ? null : a.BildGross;
             platzhalter = Platzhalter(a);
         }
 
         /// <summary>Bild der Karte im Raster. null: keins (dann nur <see cref="BildZusatz"/>).</summary>
-        protected virtual Sprite KartenBild(RioShopArtikel a) => a.Bild;
+        protected virtual Sprite KartenBild(RioShopArtikel a) => English && !a.bild ? null : a.Bild;
 
         /// <summary>Steht PLATZHALTER auf dem Bild?</summary>
         protected virtual bool Platzhalter(RioShopArtikel a) => a.ZeigtPlatzhalter;
@@ -697,10 +791,25 @@ namespace Rio.Handy
         /// Eigenes Bild-Element ueber dem Bild (z. B. Kurs-Chart), einmal je
         /// Karte und fuer die Detailseite gebaut. null: keins.
         /// </summary>
-        protected virtual Component BildZusatz(RectTransform rahmen, bool gross) => null;
+        protected virtual Component BildZusatz(RectTransform rahmen, bool gross)
+        {
+            if (!English) return null;
+            var illustration = RioUi.Kind("Product", rahmen).gameObject.AddComponent<RioPanorama>();
+            illustration.raycastTarget = false;
+            illustration.motif = RioPanorama.Motif.Product;
+            RioUi.Strecken(illustration.rectTransform);
+            illustration.transform.SetSiblingIndex(1);
+            return illustration;
+        }
 
         /// <summary>Das eigene Bild-Element fuer einen Artikel fuellen.</summary>
-        protected virtual void BildZusatzFuellen(Component zusatz, RioShopArtikel a, bool gross) { }
+        protected virtual void BildZusatzFuellen(Component zusatz, RioShopArtikel a, bool gross)
+        {
+            if (zusatz is not RioPanorama illustration) return;
+            illustration.item = a;
+            illustration.enabled = !a.bild && (!gross || !_detailBild.enabled);
+            illustration.SetVerticesDirty();
+        }
 
         /// <summary>Text der Detailseite (Rich Text).</summary>
         protected virtual void DetailText(RioShopArtikel a, StringBuilder sb)
@@ -709,8 +818,8 @@ namespace Rio.Handy
             if (!string.IsNullOrEmpty(zeile)) sb.Append("<color=#D8C3A0>").Append(zeile).Append("</color>\n");
             RangZeile(a, sb);
             // Steht die Beschreibung schon in der Zeile (kurze Texte), nicht doppelt
-            if (!string.IsNullOrEmpty(a.beschreibung) && (zeile == null || !zeile.Contains(a.beschreibung.Trim())))
-                sb.Append('\n').Append(a.beschreibung);
+            if (!string.IsNullOrEmpty(Copy(a)) && (zeile == null || !zeile.Contains(Copy(a).Trim())))
+                sb.Append('\n').Append(Copy(a));
         }
 
         /// <summary>"Ab Rang Gerente (du: Soldado)" in Rot bzw. Gruen.</summary>
@@ -719,16 +828,16 @@ namespace Rio.Handy
             if (a.rangNoetig <= 0) return;
             bool frei = !Gesperrt(a);
             sb.Append(frei ? "<color=#8FD37F>" : "<color=#E7896E>")
-              .Append(frei ? "Freigeschaltet: ab Rang " : "Gesperrt: erst ab Rang ")
-              .Append(RangName(a.rangNoetig)).Append(" (du: ").Append(RioRang.Name).Append(")</color>\n");
+              .Append(frei ? "Unlocked at rank " : "Requires rank ")
+              .Append(a.rangNoetig + 1).Append(" (you: ").Append(RioRang.Stufe + 1).Append(")</color>\n");
         }
 
         /// <summary>Knoepfe der Detailseite (hoechstens drei).</summary>
         protected virtual void Aktionen(RioShopArtikel a, List<Aktion> l)
         {
-            if (Gesperrt(a)) l.Add(new Aktion("AB RANG " + RangName(a.rangNoetig).ToUpperInvariant(), RioVollbild.Braun, null, false));
-            else if (Einmalig && Besitzt(a)) l.Add(new Aktion("GEKAUFT", RioHandyFarben.Hex(0x3C7A45), null, false));
-            else l.Add(new Aktion("KAUFEN · " + RioGeld.Text(a.preis), Akzent, () => KaufenFragen(a)));
+            if (Gesperrt(a)) l.Add(new Aktion("RANK " + (a.rangNoetig + 1), RioVollbild.Braun, null, false));
+            else if (Einmalig && Besitzt(a)) l.Add(new Aktion("OWNED", RioHandyFarben.Hex(0x3C7A45), null, false));
+            else l.Add(new Aktion("BUY · " + RioGeld.Text(a.preis), Akzent, () => KaufenFragen(a)));
         }
 
         /// <summary>Darf man gerade kaufen (Platz im Inventar...)? Sonst grund als Meldung.</summary>
@@ -738,12 +847,11 @@ namespace Rio.Handy
             return true;
         }
 
-        protected virtual string FrageTitel(RioShopArtikel a) => "KAUFEN?";
+        protected virtual string FrageTitel(RioShopArtikel a) => "Confirm purchase";
 
-        protected virtual string KaufText(RioShopArtikel a) =>
-            a.anzeigeName + " für " + RioGeld.Text(a.preis) + " kaufen?\nDas Geld geht vom Konto (Banco) ab.";
+        protected virtual string KaufText(RioShopArtikel a) => "Buy " + Label(a) + " for " + RioGeld.Text(a.preis) + "?";
 
-        protected virtual string GekauftMeldung(RioShopArtikel a) => "Gekauft: " + a.anzeigeName;
+        protected virtual string GekauftMeldung(RioShopArtikel a) => "Purchased: " + Label(a);
 
         /// <summary>Was der Kauf bringt (Standard: in die Kaeufe, z. B. Kleiderschrank).</summary>
         protected virtual void Liefern(RioShopArtikel a) => RioKaeufe.Dazu(a);

@@ -8,8 +8,9 @@ namespace Rio.Handy
     /// Hehler-App: zeigt, was der Spieler verkaufen kann (Reiter Beute,
     /// Drogen, Wertsachen) mit dem Preis, den der Hehler gerade zahlt -
     /// der schwankt mit Viertel, Tageszeit und Regen (<see cref="RioHehler"/>).
-    /// Verkaufen: eins oder alle sofort (Geld aufs Konto) oder als Uebergabe
-    /// am Treffpunkt mit Aufschlag (Marker auf der Karte).
+    /// Verkaufen: eins oder alle sofort oder als Uebergabe am Treffpunkt mit
+    /// Aufschlag (Marker auf der Karte). Bezahlt wird bar oder in Krypto
+    /// (Submundo nimmt nie Banco); der Spieler waehlt beim Verkaufen.
     /// </summary>
     public class RioAppHehler : RioShopApp
     {
@@ -31,8 +32,8 @@ namespace Rio.Handy
                 if (m == _unterMinute) return _unter;
                 _unterMinute = m;
                 var l = RioHehler.LageFuer(1);
-                _unter = "Preise jetzt: " + l.viertel + " · " + l.zeit + (l.regen ? " · Regen" : "")
-                       + (RioHehler.UebergabeLaeuft ? " · Übergabe offen" : "");
+                _unter = "Prices now: " + l.viertel + " · " + l.zeit + (l.regen ? " · Rain" : "")
+                       + (RioHehler.UebergabeLaeuft ? " · Handover open" : "");
                 return _unter;
             }
         }
@@ -116,9 +117,9 @@ namespace Rio.Handy
         {
             switch (reiter)
             {
-                case 0: return "Keine Beute dabei.\nWas du bei Heists mitnimmst, landet hier.";
-                case 1: return "Keine Drogen dabei.";
-                default: return "Keine Wertsachen dabei.";
+                case 0: return "No loot on you.\nWhatever you take on heists lands here.";
+                case 1: return "No drugs on you.";
+                default: return "No valuables on you.";
             }
         }
 
@@ -126,7 +127,7 @@ namespace Rio.Handy
         {
             var w = (RioHehlerWare)a;
             int n = RioHehler.Bestand(w);
-            return n > 0 ? "Du hast " + n + (w.quelle == RioHehlerQuelle.Inventar ? " im Inventar" : "") : "Bei der Übergabe";
+            return n > 0 ? "You have " + n + (w.quelle == RioHehlerQuelle.Inventar ? " in your inventory" : "") : "At the handover";
         }
 
         protected override string PreisText(RioShopArtikel a) => RioGeld.Text(RioHehler.Preis((RioHehlerWare)a));
@@ -141,7 +142,7 @@ namespace Rio.Handy
         {
             if (RioHehler.UebergabeWare == a)
             {
-                text = "ÜBERGABE";
+                text = "HANDOVER";
                 farbe = RioVollbild.BraunHell;
                 return;
             }
@@ -155,44 +156,75 @@ namespace Rio.Handy
             var w = (RioHehlerWare)a;
             var l = RioHehler.LageFuer(w.kategorie);
             int n = RioHehler.Bestand(w), preis = RioHehler.Preis(w);
-            sb.Append("<color=#D8C3A0>Du hast ").Append(n).Append(" · Grundpreis ").Append(RioGeld.Text(w.preis)).Append("</color>\n");
-            sb.Append("Der Hehler zahlt gerade <b>").Append(RioGeld.Text(preis)).Append("</b> je Stück");
-            if (n > 1) sb.Append(", alle zusammen ").Append(RioGeld.Text(preis * n));
-            sb.Append(".\n\n");
-            sb.Append("<color=#D8C3A0>Viertel ").Append(l.viertel).Append(' ').Append(RioHehler.FaktorText(l.viertelFaktor))
+            sb.Append("<color=#B4B0BC>You have ").Append(n).Append(" · Base price ").Append(RioGeld.Text(w.preis)).Append("</color>\n");
+            sb.Append("The fence pays <b>").Append(RioGeld.Text(preis)).Append("</b> each right now");
+            if (n > 1) sb.Append(", all together ").Append(RioGeld.Text(preis * n));
+            sb.Append(".\nPaid in cash or crypto. Never Banco.\n\n");
+            sb.Append("<color=#B4B0BC>District ").Append(l.viertel).Append(' ').Append(RioHehler.FaktorText(l.viertelFaktor))
               .Append(" · ").Append(l.zeit).Append(' ').Append(RioHehler.FaktorText(l.zeitFaktor));
-            if (l.regen) sb.Append(" · Regen ").Append(RioHehler.FaktorText(l.regenFaktor));
+            if (l.regen) sb.Append(" · Rain ").Append(RioHehler.FaktorText(l.regenFaktor));
             sb.Append("</color>\n");
             if (RioHehler.UebergabeWare == w)
-                sb.Append("\n<color=#8FD37F>Übergabe offen: ").Append(RioHehler.UebergabeMenge).Append(" Stück für ")
-                  .Append(RioGeld.Text(RioHehler.UebergabeBetrag)).Append(". Geh zum Marker auf der Karte.</color>\n");
+                sb.Append("\n<color=#8FD37F>Handover open: ").Append(RioHehler.UebergabeMenge).Append(" pcs for ")
+                  .Append(RioGeld.Text(RioHehler.UebergabeBetrag)).Append(". Go to the marker on the map.</color>\n");
             else if (RioHehler.UebergabeLaeuft)
-                sb.Append("\n<color=#D8C3A0>Eine andere Übergabe ist noch offen.</color>\n");
-            if (!string.IsNullOrEmpty(w.beschreibung)) sb.Append('\n').Append(w.beschreibung);
+                sb.Append("\n<color=#B4B0BC>Another handover is still open.</color>\n");
+            if (!string.IsNullOrEmpty(Copy(w))) sb.Append('\n').Append(Copy(w));
         }
 
         protected override void Aktionen(RioShopArtikel a, List<Aktion> l)
         {
             var w = (RioHehlerWare)a;
             int n = RioHehler.Bestand(w), preis = RioHehler.Preis(w);
-            if (n >= 1) l.Add(new Aktion("VERKAUFEN 1 · " + RioGeld.Text(preis), Akzent, () => Fragen(w, 1)));
-            if (n >= 2) l.Add(new Aktion("ALLE " + n + " · " + RioGeld.Text(preis * n), RioVollbild.BraunHell, () => Fragen(w, n)));
+            if (n >= 1) l.Add(new Aktion("SELL 1 · " + RioGeld.Text(preis), Akzent, () => Fragen(w, 1)));
+            if (n >= 2) l.Add(new Aktion("ALL " + n + " · " + RioGeld.Text(preis * n), RioVollbild.BraunHell, () => Fragen(w, n)));
             if (RioHehler.UebergabeWare == w)
-                l.Add(new Aktion("ÜBERGABE ABBRECHEN", RioVollbild.Braun, Abbrechen));
+                l.Add(new Aktion("CANCEL HANDOVER", RioVollbild.Braun, Abbrechen));
             else if (n >= 1)
             {
                 int betrag = Mathf.RoundToInt(preis * n * (1f + RioHehler.UebergabeBonus));
                 if (RioHehler.UebergabeMoeglich(betrag))
-                    l.Add(new Aktion("TREFFPUNKT · " + RioGeld.Text(betrag), RioHandyFarben.Hex(0x3C7A45), () => UebergabeFragen(w, n, betrag)));
+                    l.Add(new Aktion("MEETING POINT · " + RioGeld.Text(betrag), RioHandyFarben.Hex(0x3C7A45), () => UebergabeFragen(w, n, betrag)));
             }
-            if (l.Count == 0) l.Add(new Aktion("NICHTS MEHR DA", RioVollbild.Braun, null, false));
+            if (l.Count == 0) l.Add(new Aktion("NOTHING LEFT", RioVollbild.Braun, null, false));
+        }
+
+        /// <summary>Auszahlungsart waehlen (Bargeld oder Krypto), dann tun.</summary>
+        void AuszahlungWaehlen(string titel, string text, int betrag, System.Action tun)
+        {
+            var arten = new List<RioZahlart>();
+            foreach (var art in RioZahlung.Einzeln(zahlarten))
+                if (art != RioZahlart.Banco) arten.Add(art);
+            if (arten.Count == 0) arten.Add(RioZahlart.Bargeld);
+            if (arten.Count == 1)
+            {
+                Host.Frage(titel, text + "\nPaid in " + RioZahlung.Name(arten[0]).ToLowerInvariant() + ".", "SELL · " + RioGeld.Text(betrag), Akzent, () =>
+                {
+                    RioHehler.Auszahlung = arten[0];
+                    tun();
+                }, "CANCEL");
+                return;
+            }
+            var namen = new string[arten.Count];
+            var farben = new Color[arten.Count];
+            var an = new bool[arten.Count];
+            for (int i = 0; i < arten.Count; i++)
+            {
+                namen[i] = (arten[i] == RioZahlart.Bargeld ? "CASH" : "CRYPTO") + "\n<size=70%>" + RioGeld.Text(betrag) + "</size>";
+                farben[i] = ZahlFarbe(arten[i]);
+                an[i] = true;
+            }
+            Host.Wahl(titel, text + "\nHow do you want to be paid?", namen, farben, an, i =>
+            {
+                RioHehler.Auszahlung = arten[i];
+                tun();
+            }, "CANCEL");
         }
 
         void Fragen(RioHehlerWare w, int n)
         {
             int betrag = RioHehler.Preis(w) * n;
-            Host.Frage("VERKAUFEN?", n + "× " + w.anzeigeName + " für " + RioGeld.Text(betrag) + " an den Hehler?\nDas Geld kommt aufs Konto (Banco).",
-                       "VERKAUFEN · " + RioGeld.Text(betrag), Akzent, () => Verkaufen(w, n));
+            AuszahlungWaehlen("SELL?", n + "× " + Label(w) + " to the fence for " + RioGeld.Text(betrag) + "?", betrag, () => Verkaufen(w, n));
         }
 
         void Verkaufen(RioHehlerWare w, int n)
@@ -200,34 +232,33 @@ namespace Rio.Handy
             int betrag = RioHehler.Verkaufen(w, n);
             if (betrag <= 0)
             {
-                Host.Meldung("Nichts mehr da.", true);
+                Host.Meldung("Nothing left.", true);
                 return;
             }
-            Host.Meldung("Verkauft: " + n + "× " + w.anzeigeName + " · " + RioGeld.Text(betrag, true));
+            Host.Meldung("Sold: " + n + "× " + Label(w) + " · " + RioGeld.Text(betrag, true) + " · " + RioZahlung.Name(RioHehler.Auszahlung) + ". Obrigado!");
             NachVerkauf(w);
         }
 
         void UebergabeFragen(RioHehlerWare w, int n, int betrag)
         {
-            Host.Frage("ÜBERGABE?", "Alle " + n + "× " + w.anzeigeName + " am Treffpunkt übergeben: " + RioGeld.Text(betrag)
-                       + " statt " + RioGeld.Text(RioHehler.Preis(w) * n) + ".\nDie Ware gibst du jetzt ab, das Geld gibt es am Marker.",
-                       "ÜBERGABE · " + RioGeld.Text(betrag), RioHandyFarben.Hex(0x3C7A45), () =>
+            AuszahlungWaehlen("HANDOVER?", "Hand over all " + n + "× " + Label(w) + " at the meeting point: " + RioGeld.Text(betrag)
+                       + " instead of " + RioGeld.Text(RioHehler.Preis(w) * n) + ".\nYou give up the goods now, the money comes at the marker.", betrag, () =>
                        {
                            if (RioHehler.UebergabeStarten(w, n))
                            {
-                               Host.Meldung("Treffpunkt gesetzt: Marker auf der Karte");
+                               Host.Meldung("Meeting point set: marker on the map");
                                Auffrischen();
                            }
-                           else Host.Meldung("Übergabe geht gerade nicht.", true);
+                           else Host.Meldung("Handover not possible right now.", true);
                        });
         }
 
         void Abbrechen()
         {
-            Host.Frage("ABBRECHEN?", "Die Übergabe absagen? Die Ware kommt zurück.", "ABSAGEN", RioVollbild.Braun, () =>
+            Host.Frage("CANCEL?", "Call off the handover? You get the goods back.", "CALL OFF", RioVollbild.Braun, () =>
             {
                 RioHehler.UebergabeAbbrechen();
-                Host.Meldung("Übergabe abgesagt");
+                Host.Meldung("Handover called off");
                 NachVerkauf(Offen as RioHehlerWare);
             });
         }

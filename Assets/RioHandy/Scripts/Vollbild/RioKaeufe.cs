@@ -6,7 +6,7 @@ namespace Rio.Handy
 {
     /// <summary>
     /// Was der Spieler in den Vollbild-Apps gekauft hat (Kleidung, Haeuser)
-    /// und ein paar Werte dazu (getragene Kleidung, Escort-Buchung),
+    /// und ein paar Werte dazu (getragene Kleidung),
     /// gespeichert in PlayerPrefs wie RioGeld. Waffen, Munition und Westen
     /// gehen direkt ins Inventar und stehen hier nicht.
     ///

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Luana
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKontakt
   anzeigeName: Luana
-  beschreibung: Freundin, Copacabana
+  beschreibung: Friend, Copacabana
   nummer: +55 21 9 9730-1145
   bild: {fileID: 21300000, guid: c598aef1ed62bdc49a779761c5eb0e6c, type: 3}
   farbe: {r: 0.3529412, g: 0.24313726, b: 0.16862746, a: 1}
@@ -21,9 +21,10 @@ MonoBehaviour:
   eingehenderDialog: {fileID: 11400000, guid: aeb28a0e28a6c2048a3cb80159fbbd17, type: 2}
   verlauf:
   - ich: 0
-    text: Kommst du heute an den Strand?
+    text: Coming to the beach today?
   - ich: 1
-    text: "Sp\xE4ter, muss noch was erledigen."
+    text: Later, got something to take care of.
   - ich: 0
-    text: Immer dasselbe mit dir...
+    text: Always the same with you...
+  faehigkeit: {fileID: 0}
   istPlatzhalter: 1

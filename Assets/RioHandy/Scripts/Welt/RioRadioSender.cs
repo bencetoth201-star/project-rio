@@ -18,7 +18,7 @@ namespace Rio.Handy
         public string anzeigeName = "Rádio";
         [Tooltip("z. B. 98,7 FM")]
         public string frequenz = "98,7 FM";
-        public string genre = "Musik";
+        public string genre = "Music";
         [TextArea(1, 3)] public string beschreibung = "";
         public Color farbe = new Color(0.37f, 0.61f, 0.38f);
 

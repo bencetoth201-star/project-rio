@@ -95,7 +95,7 @@ namespace Rio.Handy
         /// <summary>Ein Kontakt ruft an.</summary>
         public void Eingehend(RioKontakt k, RioDialog d)
         {
-            Anfang(k, d, Zustand.Eingehend, "Ruft an …");
+            Anfang(k, d, Zustand.Eingehend, "Calling …");
             Handy.Schleife(Handy.Klingelton);
             _naechsterPuls = 0f;
         }
@@ -103,7 +103,7 @@ namespace Rio.Handy
         /// <summary>Der Spieler ruft an.</summary>
         public void Waehlen(RioKontakt k)
         {
-            Anfang(k, k.anrufDialog, Zustand.Waehlt, "Wählt …");
+            Anfang(k, k.anrufDialog, Zustand.Waehlt, "Dialing …");
             Handy.Schleife(Handy.Mittel.waehlen);
         }
 
@@ -146,7 +146,7 @@ namespace Rio.Handy
             }
             var z = _d.zeilen[_zeileNr];
             untertitel.gameObject.SetActive(true);
-            sprecher.text = z.ich ? "Du" : _k.anzeigeName;
+            sprecher.text = z.ich ? "You" : _k.anzeigeName;
             sprecher.color = z.ich ? RioHandyFarben.Sand : RioHandyFarben.Blattgruen;
             zeile.text = z.text;
             Handy.Sprechen(z.ton);
@@ -155,7 +155,7 @@ namespace Rio.Handy
         }
 
         /// <summary>Ablehnen (klingelt) oder auflegen (laeuft).</summary>
-        void Beenden(bool abgelehnt, string text = "Anruf beendet")
+        void Beenden(bool abgelehnt, string text = "Call ended")
         {
             if (!Aktiv) return;
             Handy.Schleife(null);
@@ -204,13 +204,13 @@ namespace Rio.Handy
                     }
                     float p = 1f + 0.08f * Mathf.Sin(_seit * 7f);
                     ring.rectTransform.localScale = new Vector3(p, p, 1f);
-                    if (_seit >= KlingelnMax) Beenden(true, "Verpasst");
+                    if (_seit >= KlingelnMax) Beenden(true, "Missed");
                     break;
                 case Zustand.Waehlt:
                     if (_seit >= Rangehen)
                     {
                         if (_d != null && _d.zeilen != null && _d.zeilen.Length > 0) Annehmen();
-                        else Beenden(true, "Keine Antwort");
+                        else Beenden(true, "No answer");
                     }
                     break;
                 case Zustand.Laeuft:

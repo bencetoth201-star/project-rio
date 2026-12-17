@@ -45,8 +45,8 @@ namespace Rio.Handy
 
         public override string Titel => "Radio";
         public override string Unterzeile => RioRadio.An && RioRadio.Aktuell != null
-            ? "Läuft: " + RioRadio.Aktuell.anzeigeName + " · " + RioRadio.Aktuell.frequenz
-            : "Aus · läuft weiter, wenn die App zu ist";
+            ? "Playing: " + RioRadio.Aktuell.anzeigeName + " · " + RioRadio.Aktuell.frequenz
+            : "Off · keeps playing when the app is closed";
         public override Color Akzent => RioRadio.Aktuell != null ? Color.Lerp(RioRadio.Aktuell.farbe, Color.white, 0.15f) : base.Akzent;
         public override RioHandyKnopf StartFokus => _play?.rt.GetComponent<RioHandyKnopf>();
 
@@ -117,7 +117,7 @@ namespace Rio.Handy
             rt.sizeDelta = new Vector2(300f, 40f);
             var t = RioUi.Text("Text", rt, 22f, RioSchrift.Titel, RioHandyFarben.Hex(0xF2C14E));
             RioUi.Strecken(t.rectTransform);
-            t.text = "PLATZHALTER-TITEL";
+            t.text = "PLACEHOLDER TRACK";
             return schild.gameObject;
         }
 
@@ -259,10 +259,10 @@ namespace Rio.Handy
             var farbe = s != null ? s.farbe : RioVollbild.Gruen;
             _logo.color = farbe;
             _frequenz.text = s != null ? s.frequenz.Replace(" ", "\n") : "--";
-            _name.text = s != null ? s.anzeigeName : "Kein Sender";
+            _name.text = s != null ? s.anzeigeName : "No station";
             _genre.text = s != null ? s.genre : "";
-            _titel.text = an ? "♪ " + RioRadio.TitelJetzt : "Radio ist aus";
-            _status.text = an ? (RioRadio.ImAuto ? "LÄUFT · IM AUTO" : "LÄUFT") : "AUS";
+            _titel.text = an ? "♪ " + RioRadio.TitelJetzt : "Radio is off";
+            _status.text = an ? (RioRadio.ImAuto ? "PLAYING · IN CAR" : "PLAYING") : "OFF";
             _status.color = an ? RioVollbild.Gruen : RioVollbild.TextLeise;
             _schild.SetActive(s != null && s.istPlatzhalter);
             _play.icon.sprite = RioVollbild.Symbol(an ? "Pause" : "Play");
@@ -290,7 +290,7 @@ namespace Rio.Handy
                 z.frequenz.text = e.frequenz.Replace(" ", "\n");
                 z.name.text = e.anzeigeName;
                 z.genre.text = e.genre;
-                z.laeuft.text = aktiv ? (an ? "LÄUFT" : "GEWÄHLT") : "";
+                z.laeuft.text = aktiv ? (an ? "PLAYING" : "SELECTED") : "";
                 z.grund.color = aktiv ? RioVollbild.KarteHell : RioVollbild.Karte;
             }
             Host.FokusPruefen();

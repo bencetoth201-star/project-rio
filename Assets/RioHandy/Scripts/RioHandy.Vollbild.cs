@@ -64,7 +64,7 @@ namespace Rio.Handy
             if (AnrufLaeuft) return false;
             foreach (var e in Mittel.apps)
             {
-                if (e == null || !(e.vollbild is RioAppBrowser)) continue;
+                if (e?.vollbild is not RioAppBrowser browser || browser.Privat) continue;
                 VollbildOeffnen(e.vollbild, adresse ?? "");
                 return true;
             }

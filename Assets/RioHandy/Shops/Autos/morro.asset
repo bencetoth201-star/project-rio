@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba2dc656f2448a4da23658a8e13a85a, type: 3}
+  m_Name: morro
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKatalogArtikel
+  id: autos_morro
+  anzeigeName: Morro Pickup
+  preis: 61000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.42745098, g: 0.54509807, b: 0.22745098, a: 1}
+  kategorie: 0
+  rangNoetig: 0
+  beschreibung: Built for steep streets and questionable cargo.
+  bildArt: 1
+  zeile: "Climbs any hill \xB7 carries anything"

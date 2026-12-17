@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: "Ich hab geh\xF6rt, es gab \xC4rger in Lapa."
+    text: I heard there was trouble in Lapa.
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Alles gut.
+    text: All good.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Gut. Ich hab meine Tasche trotzdem gepackt.
+    text: Good. I packed my bag anyway.
     dauer: 0
     ton: {fileID: 0}

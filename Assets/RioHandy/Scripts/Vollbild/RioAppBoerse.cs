@@ -30,7 +30,7 @@ namespace Rio.Handy
                 float depot = RioBoerse.DepotWert;
                 _unter = depot > 0f
                     ? "Depot " + RioBoerse.KursText(depot) + " · " + GuvText(RioBoerse.DepotGuV)
-                    : "Kurse alle 5 Spielminuten · Kaufen übers Konto";
+                    : "Prices every 5 game minutes · Paid via Banco";
                 return _unter;
             }
         }
@@ -44,7 +44,10 @@ namespace Rio.Handy
         protected override bool Besitzt(RioShopArtikel a) => RioBoerse.Anzahl(a as RioBoersenWert) > 0;
 
         protected override string LeerText(int reiter) =>
-            IstMeineReiter(reiter) ? "Dein Depot ist leer.\nKauf Aktien oder Krypto in den anderen Reitern." : "Keine Werte.";
+            IstMeineReiter(reiter) ? "Your portfolio is empty.\nBuy stocks in the other tab." : "No listings.";
+
+        /// <summary>Nur Aktien als Reiter: Krypto gibt es auf Submundo.</summary>
+        protected override int KategorienZahl => 1;
 
         protected override Sprite KartenBild(RioShopArtikel a) => null;
 
@@ -78,7 +81,7 @@ namespace Rio.Handy
         {
             var w = (RioBoersenWert)a;
             int n = RioBoerse.Anzahl(w);
-            return w.kuerzel + (n > 0 ? " · " + n + " Stück · " + GuvText(RioBoerse.GuV(w)) : " · " + (w.kategorie == 1 ? "Krypto" : "Aktie"));
+            return w.kuerzel + (n > 0 ? " · " + n + " pcs · " + GuvText(RioBoerse.GuV(w)) : " · " + (w.kategorie == 1 ? "Crypto" : "Stock"));
         }
 
         protected override string PreisText(RioShopArtikel a) => RioBoerse.KursText(RioBoerse.Kurs((RioBoersenWert)a));
@@ -103,23 +106,23 @@ namespace Rio.Handy
                 tief = Mathf.Min(tief, k);
             }
             float p = RioBoerse.Aenderung(w);
-            sb.Append("<b>").Append(w.kuerzel).Append("</b> · ").Append(w.kategorie == 1 ? "Krypto" : "Aktie")
-              .Append(" · <color=#").Append(p >= 0f ? "8FD37F" : "E7A57E").Append('>').Append(RioBoerse.ProzentText(p)).Append("</color> in 5 Std.\n");
+            sb.Append("<b>").Append(w.kuerzel).Append("</b> · ").Append(w.kategorie == 1 ? "Crypto" : "Stock")
+              .Append(" · <color=#").Append(p >= 0f ? "8FD37F" : "E7A57E").Append('>').Append(RioBoerse.ProzentText(p)).Append("</color> in 5 h\n");
             if (v.Count > 0)
-                sb.Append("<color=#D8C3A0>Hoch ").Append(RioBoerse.KursText(hoch)).Append(" · Tief ").Append(RioBoerse.KursText(tief)).Append("</color>\n");
+                sb.Append("<color=#D8C3A0>High ").Append(RioBoerse.KursText(hoch)).Append(" · Low ").Append(RioBoerse.KursText(tief)).Append("</color>\n");
 
             int n = RioBoerse.Anzahl(w);
             sb.Append('\n');
             if (n > 0)
             {
                 float einstand = RioBoerse.Einstand(w), guv = RioBoerse.GuV(w);
-                sb.Append("Im Depot: <b>").Append(n).Append(" Stück</b> · Wert ").Append(RioBoerse.KursText(RioBoerse.Wertjetzt(w))).Append('\n');
-                sb.Append("<color=#D8C3A0>Einstand ").Append(RioBoerse.KursText(einstand / n)).Append(" je Stück</color> · ")
+                sb.Append("In portfolio: <b>").Append(n).Append(" pcs</b> · Value ").Append(RioBoerse.KursText(RioBoerse.Wertjetzt(w))).Append('\n');
+                sb.Append("<color=#D8C3A0>Cost ").Append(RioBoerse.KursText(einstand / n)).Append(" each</color> · ")
                   .Append("<color=#").Append(guv >= 0f ? "8FD37F" : "E7A57E").Append('>').Append(GuvText(guv));
                 if (einstand > 0f) sb.Append(" (").Append(RioBoerse.ProzentText(guv / einstand * 100f)).Append(')');
                 sb.Append("</color>\n");
             }
-            else sb.Append("<color=#D8C3A0>Nicht im Depot. Mit dem Konto gehen ").Append(RioBoerse.Leistbar(w)).Append(" Stück.</color>\n");
+            else sb.Append("<color=#D8C3A0>Not in portfolio. Your Banco balance buys ").Append(RioBoerse.Leistbar(w)).Append(" pcs.</color>\n");
 
             bool kopf = false;
             foreach (var m in RioBoerse.Meldungen)
@@ -127,7 +130,7 @@ namespace Rio.Handy
                 if (m.kuerzel != w.kuerzel) continue;
                 if (!kopf)
                 {
-                    sb.Append("\n<b>Meldungen</b>\n");
+                    sb.Append("\n<b>News</b>\n");
                     kopf = true;
                 }
                 sb.Append("<color=#").Append(m.prozent >= 0f ? "8FD37F" : "E7A57E").Append('>').Append(RioBoerse.ProzentText(m.prozent))
@@ -141,23 +144,23 @@ namespace Rio.Handy
             var w = (RioBoersenWert)a;
             int n = RioBoerse.Anzahl(w), leistbar = RioBoerse.Leistbar(w);
             int paket = w.kategorie == 1 ? 5 : 10;
-            l.Add(new Aktion("KAUFEN 1 · " + RioGeld.Text(RioBoerse.Preis(w, 1)), Akzent, () => Kaufen(w, 1), leistbar >= 1));
+            l.Add(new Aktion("BUY 1 · " + RioGeld.Text(RioBoerse.Preis(w, 1)), Akzent, () => Kaufen(w, 1), leistbar >= 1));
             if (n == 0 || leistbar >= paket)
-                l.Add(new Aktion("KAUFEN " + paket + " · " + RioGeld.Text(RioBoerse.Preis(w, paket)), RioHandyFarben.Hex(0x3C7A45),
+                l.Add(new Aktion("BUY " + paket + " · " + RioGeld.Text(RioBoerse.Preis(w, paket)), RioHandyFarben.Hex(0x3C7A45),
                                  () => Kaufen(w, paket), leistbar >= paket));
             if (n > 0)
-                l.Add(new Aktion((n == 1 ? "VERKAUFEN 1 · " : "ALLE " + n + " VERKAUFEN · ") + RioGeld.Text(RioBoerse.Erloes(w, n)),
+                l.Add(new Aktion((n == 1 ? "SELL 1 · " : "SELL ALL " + n + " · ") + RioGeld.Text(RioBoerse.Erloes(w, n)),
                                  RioVollbild.BraunHell, () => Verkaufen(w, n)));
         }
 
         void Kaufen(RioBoersenWert w, int n)
         {
             int preis = RioBoerse.Preis(w, n);
-            Host.Frage("KAUFEN?", n + "× " + w.anzeigeName + " (" + w.kuerzel + ") zu " + RioBoerse.KursText(RioBoerse.Kurs(w)) + "?\nZusammen "
-                       + RioGeld.Text(preis) + " vom Konto.", "KAUFEN · " + RioGeld.Text(preis), Akzent, () =>
+            Host.Frage("BUY?", n + "× " + w.anzeigeName + " (" + w.kuerzel + ") at " + RioBoerse.KursText(RioBoerse.Kurs(w)) + "?\nTotal "
+                       + RioGeld.Text(preis) + " from Banco.", "BUY · " + RioGeld.Text(preis), Akzent, () =>
                        {
-                           if (RioBoerse.Kaufen(w, n)) Host.Meldung("Gekauft: " + n + "× " + w.kuerzel);
-                           else Host.Meldung("Nicht genug auf dem Konto.", true);
+                           if (RioBoerse.Kaufen(w, n)) Host.Meldung("Bought: " + n + "× " + w.kuerzel);
+                           else Host.Meldung("Not enough on your Banco account.", true);
                            Auffrischen();
                        });
         }
@@ -166,11 +169,11 @@ namespace Rio.Handy
         {
             int erloes = RioBoerse.Erloes(w, n);
             float guv = erloes - RioBoerse.Einstand(w);
-            Host.Frage("VERKAUFEN?", n + "× " + w.kuerzel + " für " + RioGeld.Text(erloes) + " verkaufen?\nGewinn/Verlust: " + GuvText(guv),
-                       "VERKAUFEN · " + RioGeld.Text(erloes), RioVollbild.BraunHell, () =>
+            Host.Frage("SELL?", "Sell " + n + "× " + w.kuerzel + " for " + RioGeld.Text(erloes) + "?\nProfit/loss: " + GuvText(guv),
+                       "SELL · " + RioGeld.Text(erloes), RioVollbild.BraunHell, () =>
                        {
                            int b = RioBoerse.Verkaufen(w, n);
-                           Host.Meldung(b > 0 ? "Verkauft: " + n + "× " + w.kuerzel + " · " + RioGeld.Text(b, true) : "Verkauf ging nicht.", b <= 0);
+                           Host.Meldung(b > 0 ? "Sold: " + n + "× " + w.kuerzel + " · " + RioGeld.Text(b, true) : "Sale failed.", b <= 0);
                            Auffrischen();
                            if (IstMeineReiter(ReiterIndex) && Offen == w && RioBoerse.Anzahl(w) == 0) DetailSchliessen(true);
                        });

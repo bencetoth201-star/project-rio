@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Faehigkeit_Helena
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioFaehigkeit
   art: 2
-  titel: Zusammenflicken
-  beschreibung: 'Dra. Helena kommt vorbei und flickt dich zusammen: volle Gesundheit.'
+  titel: Patch up
+  beschreibung: 'Dra. Helena comes by and patches you up: full health.'
   preis: 1200
   abklingzeit: 180
   rangNoetig: 0

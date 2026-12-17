@@ -373,8 +373,6 @@ namespace Rio.Handy
                                        Kreis(p, V(0, 28), 9f))),
             ("App_Imoveis", p => Ohne(Mathf.Min(Box(p, V(0, -18), V(30, 24), 2f), Dreieck(p, V(-42, 4), V(42, 4), V(0, 40))),
                                       Box(p, V(0, -30), V(8, 12), 2f))),
-            ("App_Escort", p => Mathf.Min(Mathf.Min(Kreis(p, V(-15, 8), 21f), Kreis(p, V(15, 8), 21f)),
-                                          Dreieck(p, V(-34.5f, -1), V(34.5f, -1), V(0, -40)))),
             ("App_Armas", p => Mathf.Min(Mathf.Min(Ring(p, Vector2.zero, 28f, 7f), Kreis(p, Vector2.zero, 5f)),
                                          Mathf.Min(Mathf.Min(Kapsel(p, V(0, 16), V(0, 44), 4f), Kapsel(p, V(0, -16), V(0, -44), 4f)),
                                                    Mathf.Min(Kapsel(p, V(16, 0), V(44, 0), 4f), Kapsel(p, V(-16, 0), V(-44, 0), 4f))))),

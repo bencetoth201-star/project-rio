@@ -38,7 +38,7 @@ namespace Rio.Handy
         const float SelfieSeite = 0.15f, SelfieTiefer = 0.07f, SelfieSicht = 84f;
 
         /// <summary>Knopftexte; die Clips heissen „Selfie" + Name ohne Umlaut (RioHandyInHand.PosenZustaende).</summary>
-        public static readonly string[] Posen = { "Winken", "Jubeln", "Lässig", "Stark" };
+        public static readonly string[] Posen = { "Wave", "Cheer", "Chill", "Flex" };
 
         public RectTransform fenster;
         public RawImage vorschau;
@@ -90,8 +90,8 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppKamera>("App_Kamera", "Kamera");
-            app.kopfTitel = b.Kopf(app.Rt, "Kamera", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppKamera>("App_Kamera", "Camera");
+            app.kopfTitel = b.Kopf(app.Rt, "Camera", out app.zurueckKnopf);
 
             var maske = b.Rund("Fenster", app.Rt, Color.black, 24f);
             maske.gameObject.AddComponent<Mask>().showMaskGraphic = true;
@@ -164,7 +164,7 @@ namespace Rio.Handy
             app.galerieFormat.aspectRatio = 0.75f;
             app.galerieLeer = b.Schrift("Leer", app.galerieRahmen, 22, FontStyle.Normal, TextAnchor.MiddleCenter,
                                         RioHandyFarben.Sand, true);
-            app.galerieLeer.text = "Noch keine Fotos.\nTippe auf den Auslöser.";
+            app.galerieLeer.text = "No photos yet.\nTap the shutter.";
             RioHandyBau.Fuellen(app.galerieLeer.rectTransform, 24f, 0f, 24f, 0f);
 
             app.galerieNeuer = b.KreisKnopf("Neuer", seite, 72f, RioHandyFarben.A(RioHandyFarben.Waldgruen, 0.9f), "Links",
@@ -207,7 +207,7 @@ namespace Rio.Handy
 
         void ArtZeigen()
         {
-            art.text = _selfie ? "SELFIE" : "FOTO";
+            art.text = _selfie ? "SELFIE" : "PHOTO";
             if (posen == null) return;
             for (int i = 0; i < posen.Length; i++)
             {
@@ -268,7 +268,7 @@ namespace Rio.Handy
             _galerieOffen = true;
             KameraTeile(false);
             galerieSeite.gameObject.SetActive(true);
-            if (kopfTitel != null) kopfTitel.text = "Galerie";
+            if (kopfTitel != null) kopfTitel.text = "Gallery";
             if (_cam != null) _cam.enabled = false;
             GalerieZeigen(0);
             Handy.FokusAuf(StartFokus);
@@ -558,6 +558,6 @@ namespace Rio.Handy
             RioHaptik.Stoss(35, 200);
         }
 
-        void AnzahlZeigen() => anzahl.text = _fotos == 1 ? "1 Foto" : RioHandyTexte.Zahl(_fotos) + " Fotos";
+        void AnzahlZeigen() => anzahl.text = _fotos == 1 ? "1 photo" : RioHandyTexte.Zahl(_fotos) + " photos";
     }
 }

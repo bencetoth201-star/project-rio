@@ -20,7 +20,7 @@ MonoBehaviour:
   farbe: {r: 0.7882353, g: 0.65882355, b: 0.43137255, a: 1}
   kategorie: 0
   rangNoetig: 0
-  beschreibung: "Holding der Familie Imp\xE9rio: Immobilien, Kunsthandel, Sicherheit. F\xE4llt, wenn in der Casa Imp\xE9rio etwas passiert."
+  beschreibung: "Holding of the Imp\xE9rio family: real estate, art trade, security. Drops when something happens at the Casa Imp\xE9rio."
   kuerzel: IMPR
   startKurs: 84.5
   schwankung: 1.1

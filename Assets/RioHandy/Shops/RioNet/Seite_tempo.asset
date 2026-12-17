@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
+  m_Name: Seite_tempo
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
+  adresse: www.weathernow.rio
+  kurzName: WeatherNow
+  symbol: App_Wetter
+  seite: {fileID: 0}
+  lesezeichen: 1
+  eigen: 3
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: WEATHERNOW
+  slogan: The most honest forecast in Rio.
+  kopfBild: {fileID: 0}
+  lauftexte:
+  - 'Today: look outside'
+  - 'Tomorrow: look outside again'
+  - 'Weekend: you know the drill'
+  sticker:
+  - 100% ACCURATE*
+  - LIVE!
+  schraeg: -2
+  farben:
+    grund: {r: 0.9019608, g: 0.9490196, b: 1, a: 1}
+    flaeche: {r: 0.8235294, g: 0.90588236, b: 1, a: 1}
+    karte: {r: 1, g: 1, b: 1, a: 1}
+    karteHell: {r: 0.9529412, g: 0.9764706, b: 1, a: 1}
+    braun: {r: 0.6117647, g: 0.78431374, b: 0.9607843, a: 1}
+    braunHell: {r: 0.41568628, g: 0.6666667, b: 0.9098039, a: 1}
+    text: {r: 0.043137256, g: 0.12941177, b: 0.2784314, a: 1}
+    textLeise: {r: 0.23921569, g: 0.3529412, b: 0.5019608, a: 1}
+    gruen: {r: 0.11764706, g: 0.5568628, b: 0.24313726, a: 1}
+    rot: {r: 0.84313726, g: 0.14901961, b: 0.23921569, a: 1}
+  akzent: {r: 0, g: 0.43529412, b: 0.6784314, a: 1}
+  kopf: {r: 0.043137256, g: 0.24705882, b: 0.56078434, a: 1}
+  kopf2: {r: 0, g: 0.6509804, b: 0.8784314, a: 1}
+  logoFarbe: {r: 1, g: 0.9019608, b: 0, a: 1}
+  logoRand: {r: 0.043137256, g: 0.12941177, b: 0.2784314, a: 1}
+  sloganFarbe: {r: 1, g: 1, b: 1, a: 1}
+  lauf: {r: 0.043137256, g: 0.24705882, b: 0.56078434, a: 1}
+  laufText: {r: 1, g: 1, b: 1, a: 1}
+  musterFarbe: {r: 0, g: 0.43529412, b: 0.6784314, a: 0.1}
+  rand: {r: 0, g: 0.43529412, b: 0.6784314, a: 1}
+  schrift: 0
+  grossbuchstaben: 1
+  kursiv: 1
+  schatten: 1
+  form: 2
+  muster: 3
+  effekte: 258
+  besucher: 1013
+  sterne: 4.4
+  bewertungen: 9
+  popupChance: 0.45
+  popupAbstand: {x: 8, y: 15}
+  werbung:
+  - {fileID: 11400000, guid: 74b20b6655e3cc44ca15778ff6989156, type: 2}
+  - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  - {fileID: 11400000, guid: 8dca4a8f831b8354c972682f8bbc8f3c, type: 2}
+  bannerText: 100% ACCURATE FORECAST*
+  fakeTitel: 
+  fakeText: 
+  fakeKnopf: 
+  fakeZiel: {fileID: 0}
+  fakeMeldung: Nothing happened. Obviously.

@@ -12,21 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bda9d9aa1261924da9633e790fe0ca6, type: 3}
   m_Name: Seite_Antivirus
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioSiteTheme
-  adresse: www.antivirus-gratis.rio
-  kurzName: "Antivirus Gr\xE1tis"
+  adresse: www.free-antivirus.rio
+  kurzName: Free Antivirus
   symbol: App_RioNet
   seite: {fileID: 0}
   lesezeichen: 0
-  logo: "ANTIVIRUS GR\xC1TIS"
-  slogan: "Dein Handy hat 3 Viren! (Wir haben gez\xE4hlt.)"
+  eigen: 0
+  zahlarten: 2
+  sauber: 0
+  kategorie: 
+  beschreibung: 
+  logo: FREE ANTIVIRUS
+  slogan: Your phone has 3 viruses! (We counted.)
   kopfBild: {fileID: 0}
   lauftexte:
-  - WARNUNG!
-  - Dein Akku ist in Gefahr!
-  - Jetzt reinigen!
-  - 'Gefundene Viren: 3 (Tendenz steigend)'
+  - WARNING!
+  - Your battery is in danger!
+  - Clean now!
+  - 'Viruses found: 3 (and rising)'
   sticker:
-  - GRATIS*
+  - FREE*
   - '!!!'
   schraeg: 0
   farben:
@@ -61,15 +66,22 @@ MonoBehaviour:
   sterne: 4.9
   bewertungen: 3
   popupChance: 0.7
-  popupAbstand: {x: 8, y: 12}
+  popupAbstand: {x: 8, y: 15}
   werbung:
   - {fileID: 11400000, guid: c48df32da49666543b4bd02df97b873d, type: 2}
   - {fileID: 11400000, guid: c9fe24134995cda4ea66e6b585ee8561, type: 2}
-  - {fileID: 11400000, guid: 4804070b277da5342a77f994fbe20c38, type: 2}
   - {fileID: 11400000, guid: ab935a815c9acdf439dc43201455b9b0, type: 2}
-  bannerText: DEIN HANDY HAT VIREN!
-  fakeTitel: 'WARNUNG: 3 VIREN GEFUNDEN!'
-  fakeText: "Virus.Samba.exe\nTrojaner.Caipirinha\nWurm.Copacabana.dll\n\nJetzt reinigen, bevor dein Handy anf\xE4ngt zu tanzen!"
-  fakeKnopf: JETZT REINIGEN (GRATIS*)
+  - {fileID: 11400000, guid: d2ddb43f12cc0424ab185ff3098b3a62, type: 2}
+  bannerText: YOUR PHONE HAS 3 VIRUSES!
+  fakeTitel: 'WARNING: 3 VIRUSES FOUND!'
+  fakeText: 'Virus.Samba.exe
+
+    Trojan.Caipirinha
+
+    Worm.Copacabana.dll
+
+
+    Clean now, before your phone starts dancing!'
+  fakeKnopf: CLEAN NOW (FREE*)
   fakeZiel: {fileID: 0}
-  fakeMeldung: 'Reinigung abgeschlossen. Gefundene Viren: 4.'
+  fakeMeldung: 'Cleaning complete. Viruses found: 4.'

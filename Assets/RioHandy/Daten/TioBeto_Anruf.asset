@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioDialog
   zeilen:
   - ich: 0
-    text: "Al\xF4? Ah, du bist's."
+    text: "Al\xF4? Ah, it's you."
     dauer: 0
     ton: {fileID: 0}
   - ich: 1
-    text: Alles gut bei dir?
+    text: You doing okay?
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Viel Arbeit. Der Valente steht wieder hier, Getriebe.
+    text: Lots of work. The Valente is back again. Gearbox.
     dauer: 0
     ton: {fileID: 0}
   - ich: 0
-    text: Komm vorbei, wenn du Zeit hast. Und pass auf dich auf.
+    text: Drop by when you have time. And take care of yourself.
     dauer: 0
     ton: {fileID: 0}

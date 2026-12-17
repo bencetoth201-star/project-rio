@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba2dc656f2448a4da23658a8e13a85a, type: 3}
+  m_Name: cozinha
+  m_EditorClassIdentifier: Assembly-CSharp::Rio.Handy.RioKatalogArtikel
+  id: verstecke_cozinha
+  anzeigeName: Kitchen Lab
+  preis: 60000
+  bild: {fileID: 0}
+  bildIstPlatzhalter: 1
+  farbe: {r: 0.23529412, g: 0.47843137, b: 0.27058825, a: 1}
+  kategorie: 2
+  rangNoetig: 1
+  beschreibung: Two burners, one window, zero inspections.
+  bildArt: 4
+  zeile: "Drug lab \xB7 Small"

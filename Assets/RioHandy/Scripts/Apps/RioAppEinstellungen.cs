@@ -15,10 +15,10 @@ namespace Rio.Handy
     public class RioAppEinstellungen : RioHandyApp
     {
         const float Balken = 176f;
-        static readonly string[] MeldungTexte = { "AN", "LAUTLOS", "AUS" };
+        static readonly string[] MeldungTexte = { "ON", "SILENT", "OFF" };
         static readonly string[] MeldungInfo =
         {
-            "Banner, Ton und Vibration", "Nur das Banner, ohne Ton", "Nichts – Nachrichten nur im Chat",
+            "Banner, sound and vibration", "Banner only, no sound", "Nothing – messages only in the chat",
         };
 
         public RioHandyListe liste;
@@ -31,22 +31,22 @@ namespace Rio.Handy
 
         public static RioHandyApp Bauen(RioHandyBau b)
         {
-            var app = b.AppWurzel<RioAppEinstellungen>("App_Einstellungen", "Einstellungen");
-            app.kopfTitel = b.Kopf(app.Rt, "Einstellungen", out app.zurueckKnopf);
+            var app = b.AppWurzel<RioAppEinstellungen>("App_Einstellungen", "Settings");
+            app.kopfTitel = b.Kopf(app.Rt, "Settings", out app.zurueckKnopf);
             app.liste = b.Liste("Liste", app.Rt);
             RioHandyBau.Fuellen(app.liste.Rt, 0f, RioHandyBau.KopfHoehe, 0f, 0f);
             var inhalt = app.liste.inhalt;
 
             float y = 6f;
-            app.hintergrund = Bilder(b, inhalt, "Hintergrund", ref y);
+            app.hintergrund = Bilder(b, inhalt, "Wallpaper", ref y);
             var toene = new string[RioHandyVorlagen.Klingeltoene.Length];
             for (int i = 0; i < toene.Length; i++) toene[i] = RioHandyVorlagen.Klingeltoene[i].name.ToUpperInvariant();
-            app.klingelton = Auswahl(b, inhalt, "Klingelton", toene, false, ref y, out _);
-            Regler(b, inhalt, "Helligkeit", ref y, out app.hellWert, out app.hellBalken, out app.hellMinus, out app.hellPlus);
-            app.meldung = Auswahl(b, inhalt, "Benachrichtigungen", MeldungTexte, true, ref y, out app.meldungInfo);
+            app.klingelton = Auswahl(b, inhalt, "Ringtone", toene, false, ref y, out _);
+            Regler(b, inhalt, "Brightness", ref y, out app.hellWert, out app.hellBalken, out app.hellMinus, out app.hellPlus);
+            app.meldung = Auswahl(b, inhalt, "Notifications", MeldungTexte, true, ref y, out app.meldungInfo);
 
             var fuss = b.Schrift("Fuss", inhalt, 18, FontStyle.Normal, TextAnchor.MiddleCenter, RioHandyFarben.A(RioHandyFarben.Sand, 0.6f));
-            fuss.text = "Rio OS · Einstellungen des Handys";
+            fuss.text = "Rio OS · Phone settings";
             RioHandyBau.Oben(fuss.rectTransform, y + 4f, 26f);
             app.liste.Hoehe(y + 40f);
             return app;
