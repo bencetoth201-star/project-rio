@@ -1,0 +1,307 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using Rio.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace Rio.WorldGen
+{
+    /// <summary>
+    /// Baut die neue Stadt aus dem Stadtplan (Plan-Seite "Rio Stadtplan neu",
+    /// Export rio-stadtplan/2) in die Szene: loescht die alte Stadt, passt das
+    /// Gelaende an, legt alle Strassen und Wege an und setzt die Haeuser mit
+    /// Betonsockel. Die Autobahn (Bruecke_Rio_Niteroi) bleibt unangetastet;
+    /// das Gelaende richtet sich nach ihr.
+    /// </summary>
+    public static class RioStadtplanImport
+    {
+        public const string PlanPfad = "Assets/_Project/Editor/World/Daten/rio_stadtplan.json";
+        const string Ordner = "Assets/_Project/Generated/Stadtplan";
+        const string MatOrdner = "Assets/_Project/Materials/World/";
+        const float MinX = -4100f, MaxX = 4100f, MinZ = -2800f, MaxZ = 2800f;
+        static readonly string[] Behalten = { "Sea", "WorldBounds", "Wahrzeichen" };
+
+        [MenuItem("Tools/Rio/Stadtplan importieren (neue Stadt)")]
+        static void Menue()
+        {
+            if (!EditorUtility.DisplayDialog("Stadtplan importieren",
+                    "Die alte Stadt (Gelaende, Haeuser, Strand) wird geloescht und aus dem Stadtplan neu gebaut. Autobahn und Wahrzeichen bleiben.",
+                    "Bauen", "Abbrechen")) return;
+            Debug.Log(Ausfuehren());
+        }
+
+        // Nur laden: GetOrCreateMaterial des alten Bauers wuerde die Farben ueberschreiben
+        static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>(MatOrdner + name + ".mat");
+
+        static Transform Kind(Transform eltern, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(eltern, false);
+            return go.transform;
+        }
+
+        public static string Ausfuehren()
+        {
+            try { return Bauen(); }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        static string Bauen()
+        {
+            var uhr = Stopwatch.StartNew();
+            var plan = RioStadtplan.Laden(PlanPfad);
+
+            var welt = GameObject.Find("Rio_World");
+            if (welt == null || welt.transform.Find("Wahrzeichen/Bruecke_Rio_Niteroi") == null)
+            {
+                RioWorldBuilder.Build();   // Autobahn und Wahrzeichen kommen aus dem alten Bauer
+                welt = GameObject.Find("Rio_World");
+            }
+            if (welt == null) return "[Rio] Stadtplan: keine Welt gefunden";
+            var bruecke = welt.transform.Find("Wahrzeichen/Bruecke_Rio_Niteroi");
+
+            // 1. Alte Stadt weg
+            EditorUtility.DisplayProgressBar("Rio", "Alte Stadt entfernen...", 0.02f);
+            var weg = new List<GameObject>();
+            foreach (Transform c in welt.transform)
+                if (System.Array.IndexOf(Behalten, c.name) < 0) weg.Add(c.gameObject);
+            foreach (var go in weg) Object.DestroyImmediate(go);
+
+            // 2. Wahrzeichen auf ihre neue Hoehe (die Bruecke nie)
+            int wz = 0;
+            var wzRoot = welt.transform.Find("Wahrzeichen");
+            foreach (var e in plan.Wahrzeichen)
+            {
+                var t = wzRoot != null ? wzRoot.Find(e.Name) : null;
+                if (t == null || t == bruecke) continue;
+                var p = t.position;
+                p.y = e.Y;
+                t.position = p;
+                wz++;
+            }
+            Physics.SyncTransforms();
+
+            // 3. Gelaende und Strassen rechnen
+            EditorUtility.DisplayProgressBar("Rio", "Gelaende an Autobahn und Wahrzeichen anpassen...", 0.08f);
+            var g = new RioStadtplanGelaende(plan);
+            g.AutobahnUndWahrzeichen(bruecke);
+
+            EditorUtility.DisplayProgressBar("Rio", "Strassennetz...", 0.25f);
+            var st = new RioStadtplanStrassen(plan, g, Mat("M_Asphalt"));
+            st.Stempeln();
+            g.Fertig();
+
+            EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);
+            st.Bauen();
+
+            // 4. In die Szene
+            EditorUtility.DisplayProgressBar("Rio", "Gelaende und Strassen in die Szene...", 0.5f);
+            var ablageG = new RioAblage(Ordner + "/Gelaende.asset");
+            var ablageS = new RioAblage(Ordner + "/Strassen.asset");
+            var ablageH = new RioAblage(Ordner + "/Sockel.asset");
+            st.Ablage(ablageS);
+            var stoffe = new RioStadtplanGelaende.Stoffe
+            {
+                Gras = Mat("M_Grass"), Sand = Mat("M_Sand"), Fels = Mat("M_Rock"), Boden = Mat("M_SeaFloor"),
+                Beton = st.M("concrete_dk"), Strasse = Mat("M_Asphalt")
+            };
+            int tris = g.InSzene(Kind(welt.transform, "Gelaende"), ablageG, stoffe, st.BelagFuer);
+            int deko = st.DekoInSzene(Kind(welt.transform, "StrassenDeko"));
+            var see = g.Lagoa(Mat("M_Lake"));
+            if (see != null)
+            {
+                ablageG.Ablegen(see);
+                RioSzene.Teil(welt.transform, "Lagoa", see, new[] { Mat("M_Lake") }, false);
+            }
+
+            // 5. Haeuser
+            EditorUtility.DisplayProgressBar("Rio", "Haeuser und Sockel...", 0.75f);
+            var pl = Haeuser(plan, g, st, Kind(welt.transform, "Sockel"), ablageH, Mat("M_Sockel"), wzRoot,
+                             out int fehlend, out int sockel, out int gesperrt, out int verdraengt);
+            var waende = new[] { Mat("M_BuildingWhite"), Mat("M_BuildingCream"), Mat("M_BuildingOchre"), Mat("M_BuildingBlue") };
+            var hausWelt = RioHouseBaker.Bake(pl, welt, MinX, MaxX, MinZ, MaxZ, waende, Mat("M_Roof"), Mat("M_Asphalt"), out int lod);
+
+            var streamer = welt.GetComponent<RioHouseStreamer>();
+            if (streamer == null) streamer = welt.AddComponent<RioHouseStreamer>();
+            streamer.world = hausWelt;
+            streamer.farLodRoot = welt.transform.Find("FarLod");
+            streamer.nearRadius = 600f;
+            streamer.hysteresis = 180f;
+            streamer.spawnsPerFrame = 60;
+            streamer.cacheChunks = 40;
+            streamer.combineChunks = true;
+            var spieler = GameObject.Find("Player");
+            streamer.player = spieler != null ? spieler.transform : null;
+            EditorUtility.SetDirty(streamer);
+
+            // 6. Figur auf die naechste Strasse
+            if (spieler != null && st.Startpunkt(spieler.transform.position, out var start))
+                Setzen(spieler, start + Vector3.up * 0.1f);
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(welt.scene);
+
+            return $"[Rio] Stadtplan importiert in {uhr.Elapsed.TotalSeconds:F0} s: " +
+                   $"Gelaende {g.NX}x{g.NZ} Punkte ({tris} Dreiecke nah), Autobahn-Punkte {g.AutobahnPunkte}, " +
+                   $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
+                   $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
+                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
+        }
+
+        static void Setzen(GameObject spieler, Vector3 pos)
+        {
+            var cc = spieler.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            spieler.transform.position = pos;
+            if (cc != null) cc.enabled = true;
+            var cam = Camera.main;
+            if (cam == null) return;
+            cam.farClipPlane = Mathf.Max(cam.farClipPlane, 3000f);
+            var blick = Quaternion.Euler(16f, 0f, 0f);
+            cam.transform.SetPositionAndRotation(pos + new Vector3(0f, 1.45f, 0f) + blick * Vector3.back * 7f, blick);
+        }
+
+        // ------------------------------------------------------------------
+        // Haeuser: Boden = hoechster Punkt unter der Grundflaeche (nichts
+        // steckt im Hang), darunter ein Betonsockel bis unter den tiefsten
+        // Punkt (nichts schwebt). Liegt der Weg vor der Tuer knapp hoeher,
+        // kommt der Boden auf Weghoehe. Haeuser, die in die Autobahn oder in
+        // ein Wahrzeichen ragen, fallen weg.
+        // ------------------------------------------------------------------
+
+        static List<RioHouseWorld.Placement> Haeuser(RioStadtplan plan, RioStadtplanGelaende g, RioStadtplanStrassen st,
+                                                     Transform eltern, RioAblage ablage, Material sockelMat, Transform sperre,
+                                                     out int fehlend, out int sockel, out int gesperrt, out int verdraengt)
+        {
+            fehlend = 0; sockel = 0; gesperrt = 0; verdraengt = 0;
+            const float Rand = 0.25f;
+            var index = new Dictionary<string, int>();
+            for (int i = 0; i < RioModelCatalog.HouseCount; i++) index[RioHausDaten.Haeuser[i].slug] = i;
+            var flaechen = new Dictionary<int, Rect>();
+            var hoehen = new Dictionary<int, float>();
+            var liste = new List<RioHouseWorld.Placement>(plan.Haeuser.Length);
+            var eimer = new Dictionary<int, RioEimer>();
+            Physics.SyncTransforms();
+
+            foreach (var h in plan.Haeuser)
+            {
+                if (!index.TryGetValue(h.Modell, out int mi)) { fehlend++; continue; }
+                if (!flaechen.TryGetValue(mi, out var f))
+                {
+                    flaechen[mi] = f = Grundflaeche(mi, h.Breite, h.Tiefe, out float hoch);
+                    hoehen[mi] = hoch;
+                }
+                var rot = Quaternion.Euler(0f, h.Yaw, 0f);
+                var c = new Vector3(h.X, 0f, h.Z);
+                float w = f.width + 2f * Rand, d = f.height + 2f * Rand;
+                int nx = Mathf.CeilToInt(w / 1.5f) + 1, nz = Mathf.CeilToInt(d / 1.5f) + 1;
+                float hMax = float.MinValue, hMin = float.MaxValue;
+                for (int ix = 0; ix < nx; ix++)
+                for (int iz = 0; iz < nz; iz++)
+                {
+                    var p = c + rot * new Vector3(f.xMin - Rand + w * ix / (nx - 1), 0f, f.yMin - Rand + d * iz / (nz - 1));
+                    float y = g.Hoehe(p.x, p.z);
+                    if (y > hMax) hMax = y;
+                    if (y < hMin) hMin = y;
+                }
+                float boden = hMax + 0.02f;
+                if (h.Weg >= 0)
+                {
+                    var tuer = c + rot * new Vector3(0f, 0f, f.yMax + 0.5f);
+                    float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
+                    if (!float.IsNaN(top) && top > boden && top - boden < 1.5f) boden = top + 0.02f;
+                }
+                var fm = c + rot * new Vector3(f.center.x, 0f, f.center.y);
+                if (sperre != null && Gesperrt(fm, f, rot, hMin - 0.5f, boden + hoehen[mi], sperre))
+                {
+                    gesperrt++;
+                    continue;
+                }
+                if (AufStrasse(fm, f, rot, boden))
+                {
+                    verdraengt++;
+                    continue;
+                }
+                liste.Add(new RioHouseWorld.Placement
+                {
+                    position = new Vector3(h.X, boden, h.Z),
+                    yaw = h.Yaw,
+                    model = mi,
+                    colorSeed = RioHousePlanner.Hash(Mathf.RoundToInt(h.X * 10f), Mathf.RoundToInt(h.Z * 10f))
+                });
+
+                float oben = boden - 0.02f, unten = hMin - 0.5f;
+                if (oben - unten < 0.05f) continue;
+                var mitte = c + rot * new Vector3(f.center.x, 0f, f.center.y);
+                g.Kachel(mitte, out int cx, out int cz);
+                int key = cz * 1000 + cx;
+                if (!eimer.TryGetValue(key, out var e)) eimer[key] = e = new RioEimer();
+                e.Kasten(sockelMat, new Vector3(mitte.x, (oben + unten) * 0.5f, mitte.z), new Vector3(w, oben - unten, d), rot);
+                sockel++;
+            }
+
+            foreach (var kv in eimer)
+            {
+                int cx = kv.Key % 1000, cz = kv.Key / 1000;
+                var mesh = kv.Value.Bauen($"Sockel_{cx}_{cz}", out var mats);
+                ablage.Ablegen(mesh);
+                RioSzene.Teil(eltern, $"S_{cx}_{cz}", mesh, mats, true);
+            }
+            return liste;
+        }
+
+        /// <summary>Liegt ein Strassenbelag in der Grundflaeche (z. B. eine Gehweg-Ecke einer Kreuzung)?</summary>
+        static bool AufStrasse(Vector3 mitte, Rect f, Quaternion rot, float boden)
+        {
+            var halb = new Vector3(f.width * 0.5f - 0.15f, 1.1f, f.height * 0.5f - 0.15f);
+            if (halb.x <= 0f || halb.z <= 0f) return false;
+            foreach (var t in Physics.OverlapBox(new Vector3(mitte.x, boden + 1.4f, mitte.z), halb, rot, ~0, QueryTriggerInteraction.Ignore))
+                if (t.name == "Strasse") return true;
+            return false;
+        }
+
+        /// <summary>Ragt der Hauskoerper (mit Sockel) in einen Kollider unter <paramref name="sperre"/>?</summary>
+        static bool Gesperrt(Vector3 mitte, Rect f, Quaternion rot, float y0, float y1, Transform sperre)
+        {
+            var halb = new Vector3(f.width * 0.5f, (y1 - y0) * 0.5f, f.height * 0.5f);
+            var treffer = Physics.OverlapBox(new Vector3(mitte.x, (y0 + y1) * 0.5f, mitte.z), halb, rot, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var t in treffer)
+                if (t.transform.IsChildOf(sperre)) return true;
+            return false;
+        }
+
+        /// <summary>Grundflaeche eines Hausmodells im Modellraum (x, z), ohne Hitbox-Gitter; dazu die Hoehe.</summary>
+        static Rect Grundflaeche(int modell, float breite, float tiefe, out float hoch)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(RioModelCatalog.Get(modell).path);
+            bool da = false;
+            float x0 = 0f, x1 = 0f, z0 = 0f, z1 = 0f;
+            hoch = 8f;
+            float yMax = 0f;
+            if (go != null)
+            {
+                var wurzel = go.transform.worldToLocalMatrix;
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    string n = mf.gameObject.name.ToLowerInvariant();
+                    if (n.Contains("hitbox") || n.Contains("kollision") || n.Contains("collider")) continue;
+                    var m = wurzel * mf.transform.localToWorldMatrix;
+                    foreach (var v in mf.sharedMesh.vertices)
+                    {
+                        var p = m.MultiplyPoint3x4(v);
+                        yMax = Mathf.Max(yMax, p.y);
+                        if (!da) { x0 = x1 = p.x; z0 = z1 = p.z; da = true; continue; }
+                        x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x);
+                        z0 = Mathf.Min(z0, p.z); z1 = Mathf.Max(z1, p.z);
+                    }
+                }
+            }
+            if (da && yMax > 1f) hoch = yMax;
+            if (!da) return new Rect(-breite * 0.5f, -tiefe * 0.5f, breite, tiefe);
+            return Rect.MinMaxRect(x0, z0, x1, z1);
+        }
+    }
+}
