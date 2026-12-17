@@ -97,6 +97,9 @@ namespace Rio.WorldGen
             foreach (var h in plan.Haeuser)
                 if (h.Favela || h.Stufe <= 3) { float rand = h.Favela ? 10f : 7f;
                     g.BetonFlaeche(new Vector2(h.X, h.Z), new Vector2(h.Breite * 0.5f + rand, h.Tiefe * 0.5f + rand), h.Yaw); }
+            var favMitten = new List<Vector2>();
+            foreach (var h in plan.Haeuser) if (h.Favela) favMitten.Add(new Vector2(h.X, h.Z));
+            g.BetonZwischen(favMitten, 26f);
             g.Fertig();
 
             EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);

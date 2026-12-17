@@ -1263,7 +1263,7 @@ namespace Rio.WorldGen
                 Vector3 pa = _knoten[e.A].P, pb = _knoten[e.B].P;
                 float hw = a.HalbAussen;
                 float fest = hw + (a.Fuss ? 0.6f : 1.0f), band = hw + (a.Fuss ? 3f : 5.7f);
-                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es" || a.Name == "ld" || a.Name == "pa";
+                bool beton = a.Name != "cal";   // neben allen Strassen Beton statt Wiese (ausser am Strand)
                 _g.Stempeln(new Vector2(pa.x, pa.z), new Vector2(pb.x, pb.z), pa.y, pb.y, fest, band, hw, a.Tiefer, beton,
                             grad[e.A] == 1, grad[e.B] == 1);
             }
@@ -1282,7 +1282,7 @@ namespace Rio.WorldGen
             foreach (var k in _ketten)
             {
                 var a = k.Art; var b = k.Bahn;
-                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es" || a.Name == "ld" || a.Name == "pa";
+                bool beton = a.Name != "cal";   // neben allen Strassen Beton statt Wiese (ausser am Strand)
                 for (int i = 1; i + 1 < b.P.Count; i++)
                 {
                     var r = b.R[i];
