@@ -154,7 +154,7 @@ namespace Rio.WorldGen
                    $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
                    $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
                    $"Gassenteile {gassen.Gesetzt} in {gassen.Zellen} Zellen zu {RioStadtplanGassen.Zelle:F0} m, sichtbar bis {RioStadtplanGassen.Sichtweite:F0} m ({gassen.Dreiecke} Dreiecke, {gassen.Gespiegelt} gespiegelt, {gassen.Ungenau} ungenau, {gassen.Fehlend} ohne Modell), {st.GassenWege} Gassenwege gestempelt; " +
-                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
+                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
         }
 
         static void Setzen(GameObject spieler, Vector3 pos)
@@ -178,11 +178,13 @@ namespace Rio.WorldGen
         // ein Wahrzeichen ragen, fallen weg.
         // ------------------------------------------------------------------
 
+        static int Treppen;
+
         static List<RioHouseWorld.Placement> Haeuser(RioStadtplan plan, RioStadtplanGelaende g, RioStadtplanStrassen st,
                                                      Transform eltern, RioAblage ablage, Material sockelMat, Transform sperre,
                                                      out int fehlend, out int sockel, out int gesperrt, out int verdraengt)
         {
-            fehlend = 0; sockel = 0; gesperrt = 0; verdraengt = 0;
+            fehlend = 0; sockel = 0; gesperrt = 0; verdraengt = 0; Treppen = 0;
             const float Rand = 0.25f;
             var index = new Dictionary<string, int>();
             for (int i = 0; i < RioModelCatalog.HouseCount; i++) index[RioHausDaten.Haeuser[i].slug] = i;
@@ -214,12 +216,17 @@ namespace Rio.WorldGen
                     if (y < hMin) hMin = y;
                 }
                 float boden = hMax + 0.02f;
+                var tuer = c + rot * new Vector3(0f, 0f, f.yMax + 0.5f);
+                float wegY = g.Hoehe(tuer.x, tuer.z);
                 if (h.Weg >= 0)
                 {
-                    var tuer = c + rot * new Vector3(0f, 0f, f.yMax + 0.5f);
                     float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
+                    if (!float.IsNaN(top)) wegY = top;
                     if (!float.IsNaN(top) && top > boden && top - boden < 1.5f) boden = top + 0.02f;
                 }
+                if (!float.IsNaN(wegY) && boden - wegY > 0.35f)
+                    boden = Mathf.Max(wegY + 0.15f, hMax - 3f);   // Tuer auf Weghoehe: am Hang steht das Haus hinten bis 3 m im Berg
+                float stufen = float.IsNaN(wegY) ? 0f : boden - 0.02f - wegY;   // Rest: Treppe an der Fassade
                 var fm = c + rot * new Vector3(f.center.x, 0f, f.center.y);
                 if (sperre != null && Gesperrt(fm, f, rot, hMin - 0.5f, boden + hoehen[mi], sperre))
                 {
@@ -240,12 +247,27 @@ namespace Rio.WorldGen
                 });
 
                 float oben = boden - 0.02f, unten = hMin - 0.5f;
-                if (oben - unten < 0.05f) continue;
                 var mitte = c + rot * new Vector3(f.center.x, 0f, f.center.y);
                 g.Kachel(mitte, out int cx, out int cz);
                 int key = cz * 1000 + cx;
-                if (!eimer.TryGetValue(key, out var e)) eimer[key] = e = new RioEimer();
-                e.Kasten(sockelMat, new Vector3(mitte.x, (oben + unten) * 0.5f, mitte.z), new Vector3(w, oben - unten, d), rot);
+                RioEimer e = null;
+                RioEimer Eimer() { if (e == null && !eimer.TryGetValue(key, out e)) eimer[key] = e = new RioEimer(); return e; }
+                if (stufen > 0.35f)
+                {
+                    // Podest vor der Tuer (1,2 m breit, 0,9 m tief), dann Stufen 20 cm hoch, 30 cm tief entlang der Fassade hinunter zum Weg
+                    int n = Mathf.CeilToInt(stufen / 0.2f);
+                    float fuss = wegY - 0.3f, z = f.yMax + Rand + 0.45f;
+                    void Stufe(float x0, float x1, float topY)
+                    {
+                        var p = c + rot * new Vector3((x0 + x1) * 0.5f, 0f, z);
+                        Eimer().Kasten(sockelMat, new Vector3(p.x, (topY + fuss) * 0.5f, p.z), new Vector3(x1 - x0, topY - fuss, 0.9f), rot);
+                    }
+                    Stufe(-0.6f, 0.6f, oben);
+                    for (int k = 1; k < n; k++) Stufe(0.6f + 0.3f * (k - 1), 0.6f + 0.3f * k, wegY + stufen * (n - k) / n);
+                    Treppen++;
+                }
+                if (oben - unten < 0.05f) continue;
+                Eimer().Kasten(sockelMat, new Vector3(mitte.x, (oben + unten) * 0.5f, mitte.z), new Vector3(w, oben - unten, d), rot);
                 sockel++;
             }
 

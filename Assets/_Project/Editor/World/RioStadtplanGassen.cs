@@ -305,7 +305,10 @@ namespace Rio.WorldGen
             }
             for (int s = 0; s < m.Mat.Count; s++)
             {
-                var ziel = topf.Liste(m.Mat[s]);
+                // Das T-Stueck der Ladeiras (R02c) ist im Baukasten eine Rua gasta aus Asphalt; in der Favela soll es aussehen wie die Ladeira
+                string stoff = m.Mat[s];
+                if (t.Teil == "R02c") stoff = stoff == "Asphalt" ? "Beton" : stoff == "Erde" ? "Beton_dreckig" : stoff;
+                var ziel = topf.Liste(stoff);
                 var src = m.T[s];
                 for (int i = 0; i + 2 < src.Count; i += 3)
                 {
