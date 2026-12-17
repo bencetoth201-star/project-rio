@@ -48,6 +48,7 @@ namespace Rio.WorldGen
             public int Seite;         // 1 links herum, -1 rechts herum
             public bool Abwaerts;     // Treppe, Rampe oder Steigung geht vom Eingang nach unten
             public int Favela;
+            public float Hub;         // zusaetzlicher Anstieg ueber die Laenge (Rest-Hoehe beim Anschluss, als leichte Neigung)
         }
 
         /// <summary>Ein Teil des Baukastens, wie die Plan-Seite es kennt.</summary>
@@ -169,7 +170,7 @@ namespace Rio.WorldGen
                     p.Gassenteile[i] = new Gassenteil
                     {
                         Teil = (string)r[0], X = F(r[1]), Z = F(r[2]), Y = F(r[3]), Yaw = F(r[4]),
-                        Skala = F(r[5]), Seite = I(r[6]) < 0 ? -1 : 1, Abwaerts = I(r[7]) != 0, Favela = I(r[8])
+                        Skala = F(r[5]), Seite = I(r[6]) < 0 ? -1 : 1, Abwaerts = I(r[7]) != 0, Favela = I(r[8]), Hub = r.Count > 10 ? F(r[10]) : 0f
                     };
                 }
             }

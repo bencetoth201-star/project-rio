@@ -17,6 +17,9 @@ public static class RioKollision
     public const string KollisionTag = "__kollision";
     public const string TriggerTag = "__trigger";
 
+    /// <summary>Hitbox-Knoten: "...__kollision" (Blender-Modelle) oder "Kollision__..." (Haeuser 54 bis 63 aus dem Rio-Haeuser-Generator).</summary>
+    public static bool IstKollision(string name) => name.Contains(KollisionTag) || name.StartsWith("Kollision__", System.StringComparison.Ordinal);
+
     /// <summary>Richtet alle Hitboxen unter root ein. Gibt die Anzahl der Collider zurück.</summary>
     public static int Einrichten(GameObject root)
     {
@@ -25,7 +28,7 @@ public static class RioKollision
         {
             var go = mf.gameObject;
             foreach (var alt in go.GetComponents<MeshCollider>()) Entfernen(alt);   // alte Voll-Collider (ältere Platzierer-Version)
-            bool kol = go.name.Contains(KollisionTag);
+            bool kol = IstKollision(go.name);
             bool trig = go.name.Contains(TriggerTag);
             if (!kol && !trig || mf.sharedMesh == null) continue;
             var mr = go.GetComponent<MeshRenderer>();

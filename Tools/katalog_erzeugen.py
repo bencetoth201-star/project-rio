@@ -57,7 +57,9 @@ NAMEN = {
 
 HAUS_HOEHE = [3.3, 5.0, 9.2, 9.6, 9.1, 7.2, 10.0, 9.1, 8.8, 22.5, 8.1, 7.2,
               9.6, 31.5, 8.6, 6.1, 10.6, 13.7, 16.0, 139.2, 118.2, 22.1,
-              12.2, 8.2, 8.6, 22.0, 6.5, 7.6]
+              12.2, 8.2, 8.6, 22.0, 6.5, 7.6,
+              # 54 bis 63 (Felix' Set, Dezember 2026)
+              9.96, 15.08, 10.35, 13.17, 11.05, 12.69, 13.84, 9.81, 14.81, 10.2]
 
 HAUS_NAMEN = [("Tankstelle", 15), ("VillaLeblon", 16), ("VillaJoatinga", 17),
               ("Bank", 18), ("TorreCentro", 19), ("Edificio70", 20),
@@ -109,8 +111,8 @@ def kopf(anzahl):
         "    /// Streamer kennt nur Nummern - hier steht, was hinter einer Nummer",
         "    /// steckt.",
         "    ///",
-        "    /// 0..27   Gebaeude (Reihenfolge wie RioHausDaten)",
-        "    /// 28..%d  Strassen-, Bruecken- und Gelaendeteile" % (27 + anzahl),
+        "    /// 0..37   Gebaeude (Reihenfolge wie RioHausDaten)",
+        "    /// 38..%d  Strassen-, Bruecken- und Gelaendeteile" % (37 + anzahl),
         "    ///",
         "    /// Alle Richtungen und Anker stehen in Unity-Koordinaten. glTFast",
         "    /// spiegelt beim Import die X-Achse; das ist hier eingerechnet und",
@@ -120,8 +122,8 @@ def kopf(anzahl):
         "    /// </summary>",
         "    public static class RioModelCatalog",
         "    {",
-        "        public const int HouseCount = 28;",
-        "        public const int RoadBase = 28;",
+        "        public const int HouseCount = 38;",
+        "        public const int RoadBase = 38;",
         "",
         "        // Richtungen als Bitmaske. N = +Z, E = +X, S = -Z, W = -X.",
         "        public const int N = 1, E = 2, S = 4, W = 8;",
@@ -363,7 +365,7 @@ def main():
     for i, t in enumerate(teile):
         m = maske(t["anchors"])
         flags = "".join(c for c, b in zip("NESW", (N, E, S, W)) if m & b) or "-"
-        print("  %3d  %-34s %s" % (28 + i, t["slug"], flags))
+        print("  %3d  %-34s %s" % (38 + i, t["slug"], flags))
 
 
 if __name__ == "__main__":

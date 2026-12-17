@@ -1050,8 +1050,23 @@ namespace Rio.WorldGen
         {
             int a = k.K[0], b = k.K[k.K.Count - 1];
             if (a == b && k.K.Count > 2 && !IstHalt(a)) return;   // geschlossener Ring
-            Eintragen(a, new Arm { K = k, AmAnfang = true, U = Waagrecht(_knoten[k.K[1]].P - _knoten[a].P) });
-            Eintragen(b, new Arm { K = k, AmAnfang = false, U = Waagrecht(_knoten[k.K[k.K.Count - 2]].P - _knoten[b].P) });
+            Eintragen(a, new Arm { K = k, AmAnfang = true, U = Richtung(k, true) });
+            Eintragen(b, new Arm { K = k, AmAnfang = false, U = Richtung(k, false) });
+        }
+
+        /// <summary>Richtung eines Arms vom Knoten weg, gemessen am ersten Punkt mindestens 4 m entfernt:
+        /// angeschlossene Seitenstrassen beginnen oft mit einem 1-m-Verbindungsstueck in beliebiger Richtung,
+        /// das sonst wie ein spitzer Winkel aussieht und die Kreuzung auf 40 m aufblaeht.</summary>
+        Vector3 Richtung(Kette k, bool amAnfang)
+        {
+            int n = k.K.Count;
+            var p0 = _knoten[k.K[amAnfang ? 0 : n - 1]].P;
+            for (int q = 1; q < n; q++)
+            {
+                var pq = _knoten[k.K[amAnfang ? q : n - 1 - q]].P;
+                if (q == n - 1 || new Vector2(pq.x - p0.x, pq.z - p0.z).magnitude >= 4f) return Waagrecht(pq - p0);
+            }
+            return Vector3.forward;
         }
 
         bool IstHalt(int n) => _knoten[n].Kanten.Count != 2;
@@ -1248,7 +1263,7 @@ namespace Rio.WorldGen
                 Vector3 pa = _knoten[e.A].P, pb = _knoten[e.B].P;
                 float hw = a.HalbAussen;
                 float fest = hw + (a.Fuss ? 0.6f : 1.0f), band = hw + (a.Fuss ? 3f : 5.7f);
-                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es";
+                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es" || a.Name == "ld" || a.Name == "pa";
                 _g.Stempeln(new Vector2(pa.x, pa.z), new Vector2(pb.x, pb.z), pa.y, pb.y, fest, band, hw, a.Tiefer, beton,
                             grad[e.A] == 1, grad[e.B] == 1);
             }
@@ -1267,7 +1282,7 @@ namespace Rio.WorldGen
             foreach (var k in _ketten)
             {
                 var a = k.Art; var b = k.Bahn;
-                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es";
+                bool beton = a.Name == "vi" || a.Name == "bc" || a.Name == "es" || a.Name == "ld" || a.Name == "pa";
                 for (int i = 1; i + 1 < b.P.Count; i++)
                 {
                     var r = b.R[i];

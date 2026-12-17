@@ -309,7 +309,7 @@ namespace Rio.World
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {
                 string name = mf.gameObject.name;
-                bool kollision = name.Contains(RioKollision.KollisionTag);
+                bool kollision = RioKollision.IstKollision(name);
                 bool trigger = name.Contains(RioKollision.TriggerTag);
                 if (!kollision && !trigger) continue;
 
