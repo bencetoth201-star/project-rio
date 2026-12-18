@@ -247,7 +247,16 @@ namespace Rio.WorldGen
                 if (h.Weg >= 0)
                 {
                     float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
-                    if (!float.IsNaN(top)) wegY = top;
+                    if (!float.IsNaN(top))
+                    {
+                        // die gebaute Gasse (Treppe mit Podesten) liegt bis ~1 m neben der Planlinie: deren Hoehe vor der Tuer zaehlt
+                        float gebaut = float.NaN;
+                        foreach (var hit in Physics.RaycastAll(new Vector3(tuer.x, top + 3f, tuer.z), Vector3.down, 6f))
+                            if ((hit.collider.name == "Gassen_Kollision" || hit.collider.name == "Strasse") && Mathf.Abs(hit.point.y - top) < 1.5f
+                                && (float.IsNaN(gebaut) || Mathf.Abs(hit.point.y - top) < Mathf.Abs(gebaut - top))) gebaut = hit.point.y;
+                        if (!float.IsNaN(gebaut)) top = gebaut;
+                        wegY = top;
+                    }
                     if (!float.IsNaN(top) && top > boden && top - boden < 4f) { if (top - boden > 1.5f) Gehoben++; boden = top + 0.02f; }   // Weg hoeher: Haus auf Sockel bis zur Tuerhoehe, sonst laege die Tuer unter der Gasse
                 }
                 if (!float.IsNaN(wegY) && boden - wegY > 0.35f)
