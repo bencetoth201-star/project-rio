@@ -477,6 +477,23 @@ namespace Rio.WorldGen
             return n;
         }
 
+        /// <summary>Untergrenze fuer das Gelaende in einem gedrehten Rechteck (Vorplatz vor einer Tuer). Wo ein Weg es tiefer haelt, bleibt es.</summary>
+        public void Mindest(Vector2 mitte, Vector2 halb, float yaw, float hMin)
+        {
+            float rad = yaw * Mathf.Deg2Rad, c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+            float ex = Mathf.Abs(halb.x * c) + Mathf.Abs(halb.y * s), ez = Mathf.Abs(halb.x * s) + Mathf.Abs(halb.y * c);
+            Bereich(Rect.MinMaxRect(mitte.x - ex, mitte.y - ez, mitte.x + ex, mitte.y + ez), out int i0, out int i1, out int j0, out int j1);
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                float dx = X0 + i * C - mitte.x, dz = Z0 + j * C - mitte.y;
+                float lx = dx * c - dz * s, lz = dx * s + dz * c;
+                int k = j * NX + i;
+                if (Mathf.Abs(lx) > halb.x || Mathf.Abs(lz) > halb.y || _su[k] < hMin) continue;
+                _sl[k] = Mathf.Max(_sl[k], hMin);
+            }
+        }
+
         public void BetonFlaeche(Vector2 mitte, Vector2 halb, float yaw)
         {
             float rad = yaw * Mathf.Deg2Rad, c = Mathf.Cos(rad), s = Mathf.Sin(rad);

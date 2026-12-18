@@ -100,16 +100,24 @@ namespace Rio.WorldGen
             var favMitten = new List<Vector2>();
             foreach (var h in plan.Haeuser) if (h.Favela) favMitten.Add(new Vector2(h.X, h.Z));
             g.BetonZwischen(favMitten, 26f);
-            // Haeuser am Hang: das Gelaende unter dem Haus hoechstens 2,5 m ueber der Tuer, sonst laege die Tuer ueber dem Weg
-            // und braeuchte eine Treppe an der Fassade (das Haus steht hinten bis 3 m im Berg, der Rest wird abgegraben)
+            // Haeuser am Hang: erst der Vorplatz bis zur Gasse auf Tuerhoehe (sonst stuende die Tuer ueber dem Gelaende davor), dann
+            // das Gelaende unter dem Haus hoechstens 2,5 m ueber der Tuer (sonst braeuchte sie eine Treppe an der Fassade; das Haus steht
+            // hinten bis 3 m im Berg). Die Abgrabung eines tieferen Nachbarn reicht nie unter einen Vorplatz.
             int abgegraben = 0;
+            var tueren = new List<(RioStadtplan.Haus h, float top)>();
             foreach (var h in plan.Haeuser)
             {
                 if (h.Weg < 0) continue;
-                var tuer = new Vector3(h.X, 0f, h.Z) + Quaternion.Euler(0f, h.Yaw, 0f) * new Vector3(0f, 0f, h.Tiefe * 0.5f + 0.5f);
+                var rot = Quaternion.Euler(0f, h.Yaw, 0f);
+                var tuer = new Vector3(h.X, 0f, h.Z) + rot * new Vector3(0f, 0f, h.Tiefe * 0.5f + 0.5f);
                 float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
-                if (!float.IsNaN(top)) abgegraben += g.Deckel(new Vector2(h.X, h.Z), new Vector2(h.Breite * 0.5f + 3f, h.Tiefe * 0.5f + 3f), h.Yaw, top + 2.5f);
+                if (float.IsNaN(top)) continue;
+                tueren.Add((h, top));
+                var vp = new Vector3(h.X, 0f, h.Z) + rot * new Vector3(0f, 0f, h.Tiefe * 0.5f + 2f);
+                g.Mindest(new Vector2(vp.x, vp.z), new Vector2(h.Breite * 0.5f, 2f), h.Yaw, top - 0.05f);   // 4 m tief: mindestens eine Reihe im 4-m-Raster
             }
+            foreach (var (h, top) in tueren)
+                abgegraben += g.Deckel(new Vector2(h.X, h.Z), new Vector2(h.Breite * 0.5f + 3f, h.Tiefe * 0.5f + 3f), h.Yaw, top + 2.5f);
             g.Fertig();
 
             EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);
@@ -172,7 +180,7 @@ namespace Rio.WorldGen
                    $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
                    $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
                    $"Gassenteile {gassen.Gesetzt} in {gassen.Zellen} Zellen zu {RioStadtplanGassen.Zelle:F0} m, sichtbar bis {RioStadtplanGassen.Sichtweite:F0} m ({gassen.Dreiecke} Dreiecke, {gassen.Gespiegelt} gespiegelt, {gassen.Ungenau} ungenau, {gassen.Fehlend} ohne Modell), {st.GassenWege} Gassenwege gestempelt; " +
-                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, unter Haeusern abgegraben {abgegraben} Punkte, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
+                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, auf Sockel zur Gasse gehoben {Gehoben}, unter Haeusern abgegraben {abgegraben} Punkte, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
         }
 
         static void Setzen(GameObject spieler, Vector3 pos)
@@ -196,13 +204,13 @@ namespace Rio.WorldGen
         // ein Wahrzeichen ragen, fallen weg.
         // ------------------------------------------------------------------
 
-        static int Treppen;
+        static int Treppen, Gehoben;
 
         static List<RioHouseWorld.Placement> Haeuser(RioStadtplan plan, RioStadtplanGelaende g, RioStadtplanStrassen st,
                                                      Transform eltern, RioAblage ablage, Material sockelMat, Transform sperre,
                                                      out int fehlend, out int sockel, out int gesperrt, out int verdraengt)
         {
-            fehlend = 0; sockel = 0; gesperrt = 0; verdraengt = 0; Treppen = 0;
+            fehlend = 0; sockel = 0; gesperrt = 0; verdraengt = 0; Treppen = 0; Gehoben = 0;
             const float Rand = 0.25f;
             var index = new Dictionary<string, int>();
             for (int i = 0; i < RioModelCatalog.HouseCount; i++) index[RioHausDaten.Haeuser[i].slug] = i;
@@ -240,7 +248,7 @@ namespace Rio.WorldGen
                 {
                     float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
                     if (!float.IsNaN(top)) wegY = top;
-                    if (!float.IsNaN(top) && top > boden && top - boden < 1.5f) boden = top + 0.02f;
+                    if (!float.IsNaN(top) && top > boden && top - boden < 4f) { if (top - boden > 1.5f) Gehoben++; boden = top + 0.02f; }   // Weg hoeher: Haus auf Sockel bis zur Tuerhoehe, sonst laege die Tuer unter der Gasse
                 }
                 if (!float.IsNaN(wegY) && boden - wegY > 0.35f)
                     boden = Mathf.Max(wegY + 0.15f, hMax - 3f);   // Tuer auf Weghoehe: am Hang steht das Haus hinten bis 3 m im Berg
