@@ -1,0 +1,45 @@
+{
+  "Trikot": {
+    "id": "rio01_trikot",
+    "slot": 0,
+    "vertices": 792,
+    "triangles": 1500,
+    "bones": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "LeftUpperArm",
+      "RightUpperArm"
+    ]
+  },
+  "Cargoshorts": {
+    "id": "rio01_cargoshorts",
+    "slot": 1,
+    "vertices": 772,
+    "triangles": 1366,
+    "bones": [
+      "Hips",
+      "LeftUpperLeg",
+      "RightUpperLeg"
+    ]
+  },
+  "Cap": {
+    "id": "rio01_cap",
+    "slot": 3,
+    "vertices": 588,
+    "triangles": 1104,
+    "bones": [
+      "Head"
+    ]
+  },
+  "FlipFlops": {
+    "id": "rio01_flipflops",
+    "slot": 2,
+    "vertices": 430,
+    "triangles": 828,
+    "bones": [
+      "RightFoot",
+      "LeftFoot"
+    ]
+  }
+}
