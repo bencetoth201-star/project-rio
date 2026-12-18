@@ -468,6 +468,7 @@ namespace Rio.WorldGen
                 _knoten[b].Kanten.Add(ei);
                 Kilometer += Vector2.Distance(new Vector2(w.A.x, w.A.z), new Vector2(w.B.x, w.B.z)) / 1000f;
             }
+            AutobahnAnbinden();
             LueckenSchliessen();
             KettenBauen(false);
             KettenBauen(true);
@@ -478,7 +479,7 @@ namespace Rio.WorldGen
             {
                 var pts = new List<Vector3>(k.K.Count);
                 foreach (int n in k.K) pts.Add(_knoten[n].P);
-                var voll = Bahn.Aus(pts);
+                var voll = Bahn.Aus(k.Art.Fuss ? pts : Abrunden(pts, k.Art));
                 float L = voll.L;
                 float rest = Mathf.Max(0f, L - 0.5f);
                 if (k.Trim0 + k.Trim1 > rest)
@@ -487,6 +488,232 @@ namespace Rio.WorldGen
                     k.Trim0 *= f; k.Trim1 *= f;
                 }
                 k.Bahn = voll.Schneiden(k.Trim0, k.Trim1);
+            }
+            WendeplaetzeSuchen();
+            Befunden();
+        }
+
+        // ----------------------------------------------------------------------
+        // Autobahn: an jedem Anschluss (Ende der Rampe, Rua neben dem T-Stueck,
+        // Ende einer Ueberfuehrung) eine Rampe mit Steigung hinauf oder hinab zum
+        // naechsten passenden Knoten der Stadt. Die Autobahn liegt 20-45 m unter
+        // den Haengen der neuen Stadt, darum duerfen diese Rampen steil sein.
+        // ----------------------------------------------------------------------
+
+        const string AnschluessePfad = "Assets/_Project/Editor/World/Daten/autobahn_anschluesse.json";
+        const float RampeSteigung = 0.15f, AutobahnSteigung = 0.18f, RampeWeit = 360f;
+        readonly HashSet<int> _autobahnKnoten = new HashSet<int>();
+        public int AutobahnAngebunden { get; private set; }
+        public int AutobahnAnschluesse { get; private set; }
+
+        void AutobahnAnbinden()
+        {
+            if (!File.Exists(AnschluessePfad)) { Debug.LogWarning("[Rio] Autobahn-Anschluesse fehlen: " + AnschluessePfad); return; }
+            var inv = CultureInfo.InvariantCulture;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(AnschluessePfad),
+                         "\"x\":([-0-9.]+),\"y\":([-0-9.]+),\"z\":([-0-9.]+),\"yaw\":([-0-9.]+),\"avenida\":(true|false)"))
+            {
+                AutobahnAnschluesse++;
+                var p = new Vector3(float.Parse(m.Groups[1].Value, inv), float.Parse(m.Groups[2].Value, inv), float.Parse(m.Groups[3].Value, inv));
+                float yaw = float.Parse(m.Groups[4].Value, inv) * Mathf.Deg2Rad;
+                var art = m.Groups[5].Value == "true" ? Hole("av", 24f) : Hole("ru", 12f);
+                var dir = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+                var vor = p + dir * 12f;   // erst gerade aus dem Anschluss heraus
+
+                // zuerst geradeaus: die erste Fahrbahn, auf die die Rampe trifft, bekommt eine Kreuzung
+                int ziel = -1; float bt = RampeWeit;
+                int treffer = -1; float ts = 0f;
+                for (int ei = 0; ei < _kanten.Count; ei++)
+                {
+                    var e = _kanten[ei];
+                    if (e.Art.Fuss || e.Benutzt || e.A == e.B) continue;
+                    Vector3 qa = _knoten[e.A].P, qb = _knoten[e.B].P;
+                    if (!Schneiden2D(vor, vor + dir, qa, qb, out float t, out float s) || s < 0f || s > 1f || t < 8f || t >= bt) continue;
+                    if (Mathf.Abs(Mathf.Lerp(qa.y, qb.y, s) - vor.y) > t * AutobahnSteigung) continue;
+                    bt = t; treffer = ei; ts = s;
+                }
+                if (treffer >= 0) ziel = Teilen(treffer, ts);
+
+                var kand = new List<(float k, int n)>();
+                for (int n = 0; n < _knoten.Count; n++)
+                {
+                    if (FahrGrad(n) == 0 || _autobahnKnoten.Contains(n)) continue;
+                    var q = _knoten[n].P;
+                    float d = Vector2.Distance(XZ(vor), XZ(q));
+                    if (d < 8f || d > RampeWeit || Mathf.Abs(q.y - vor.y) > d * AutobahnSteigung) continue;
+                    if (Vector3.Dot(Waagrecht(q - vor), dir) < 0.25f) continue;   // nicht zurueck ueber die Autobahn
+                    kand.Add((d - (EndKante(n) >= 0 ? 40f : 0f), n));             // freie Enden zuerst
+                }
+                kand.Sort((x, y) => x.k.CompareTo(y.k));
+                if (ziel < 0)
+                    foreach (var (_, n) in kand)
+                    {
+                        if (Kreuzt(vor, _knoten[n].P, -1, n)) continue;   // Haeuser im Weg verdraengt die Rampe spaeter wie jede Strasse
+                        ziel = n; break;
+                    }
+                if (ziel < 0) { Befund.Add($"A offen {p.x:F0} {p.z:F0} {p.y:F1}"); continue; }
+
+                int a0 = KnotenBei(p), prev = KnotenBei(vor);
+                _autobahnKnoten.Add(a0);
+                NeueKante(a0, prev, art);
+                var zp = _knoten[ziel].P;
+                int schritte = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(XZ(vor), XZ(zp)) / 24f));
+                for (int i = 1; i < schritte; i++) { int ni = KnotenBei(Vector3.Lerp(vor, zp, (float)i / schritte)); NeueKante(prev, ni, art); prev = ni; }
+                NeueKante(prev, ziel, art);
+                AutobahnAngebunden++;
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // Kurven: an jedem Knick einer Kette ein Bogen statt einer spitzen Gehrung
+        // (Radius 1,5 x halbe Breite, mindestens 8 m, so weit die Stuecke reichen)
+        // ----------------------------------------------------------------------
+
+        static List<Vector3> Abrunden(List<Vector3> pts, Art art)
+        {
+            if (pts.Count < 3) return pts;
+            float r = Mathf.Max(8f, art.HalbAussen * 1.5f);
+            var o = new List<Vector3> { pts[0] };
+            for (int i = 1; i + 1 < pts.Count; i++)
+            {
+                Vector3 a = pts[i - 1], b = pts[i], c = pts[i + 1];
+                var d1 = Waagrecht(b - a); var d2 = Waagrecht(c - b);
+                float w = Vector3.Angle(d1, d2);
+                float l1 = Vector2.Distance(XZ(a), XZ(b)), l2 = Vector2.Distance(XZ(b), XZ(c));
+                if (w < 12f || w > 150f || l1 < 1f || l2 < 1f) { o.Add(b); continue; }
+                float t = Mathf.Min(r * Mathf.Tan(w * 0.5f * Mathf.Deg2Rad), 0.45f * l1, 0.45f * l2);   // Tangentenlaenge
+                var p0 = b - d1 * t; p0.y = Mathf.Lerp(b.y, a.y, t / l1);
+                var p1 = b + d2 * t; p1.y = Mathf.Lerp(b.y, c.y, t / l2);
+                int n = Mathf.Clamp(Mathf.CeilToInt(w / 8f), 2, 14);
+                for (int j = 0; j <= n; j++)
+                {
+                    float u = (float)j / n;
+                    var q = (1f - u) * (1f - u) * p0 + 2f * (1f - u) * u * b + u * u * p1;   // Bezier ~ Kreisbogen
+                    q.y = Mathf.Lerp(p0.y, p1.y, u);
+                    o.Add(q);
+                }
+            }
+            o.Add(pts[pts.Count - 1]);
+            return o;
+        }
+
+        // ----------------------------------------------------------------------
+        // Wendeplatz: neues Teil fuer jedes freie Fahrstrassen-Ende. Runde
+        // Wendeflaeche im Belag der Strasse, Bordstein und Gehweg-Ring aus ihrem
+        // Querschnitt, Seitenwand bis ins Gelaende (wie Bences 05_rua_sackgasse,
+        // aber passend zu jeder Breite).
+        // ----------------------------------------------------------------------
+
+        readonly List<(Vector3 c, float ra, float aussen, Vector3 t, Art a, float g)> _wende = new List<(Vector3, float, float, Vector3, Art, float)>();
+        public int Wendeplaetze => _wende.Count;
+        readonly List<(Vector3 e, Vector3 t, Vector3 r, Art a)> _sperren = new List<(Vector3, Vector3, Vector3, Art)>();
+        public int Endsperren => _sperren.Count;
+
+        void WendeplaetzeSuchen()
+        {
+            foreach (var k in _ketten)
+            {
+                if (k.Art.Fuss || k.Art.Name == "cal" || k.Bahn == null || k.Bahn.L < 4f) continue;
+                foreach (bool anfang in new[] { true, false })
+                {
+                    int n = anfang ? k.K[0] : k.K[k.K.Count - 1];
+                    if (EndKante(n) < 0 || _autobahnKnoten.Contains(n)) continue;
+                    k.Bahn.Stelle(anfang ? 0f : k.Bahn.L, out var e, out _, out var t);
+                    if (anfang) t = -t;
+                    t = Waagrecht(t);
+                    var a = k.Art;
+                    float hk = a.HalbKern, ra = Mathf.Max(6.5f, hk * 1.9f), ring = Mathf.Max(0f, a.HalbAussen - hk);
+                    var c = e + t * (0.9f * Mathf.Sqrt(ra * ra - hk * hk));
+                    bool frei = true;
+                    for (int i = 0; i < 12 && frei; i++)
+                    {
+                        float w = i * Mathf.PI / 6f;
+                        if (InHaus(c + new Vector3(Mathf.Cos(w), 0f, Mathf.Sin(w)) * (ra + ring * 0.5f))) frei = false;
+                    }
+                    if (!frei || InHaus(c)) { _sperren.Add((e, t, Vector3.Cross(Vector3.up, t), a)); continue; }   // Strasse endet an einem Haus: Endsperre
+                    for (int i = 0; i < 8 && frei; i++)
+                    {
+                        float w = i * Mathf.PI / 4f; var q = c + new Vector3(Mathf.Cos(w), 0f, Mathf.Sin(w)) * (ra + ring);
+                        if (Mathf.Abs(_g.Hoehe(q.x, q.z) - e.y) > 2.5f) frei = false;   // hoch ueber dem Hang: kein Platz auf einer Saeule
+                    }
+                    if (!frei) { _sperren.Add((e, t, Vector3.Cross(Vector3.up, t), a)); continue; }
+                    // Steigung der Strasse am Ende: der Platz setzt sie fort, sonst laege er ueber oder unter dem letzten Stueck
+                    k.Bahn.Stelle(anfang ? Mathf.Min(6f, k.Bahn.L) : Mathf.Max(0f, k.Bahn.L - 6f), out var hinten, out _, out _);
+                    float g = Mathf.Clamp((e.y - hinten.y) / Mathf.Max(0.5f, Vector2.Distance(XZ(e), XZ(hinten))), -RampeSteigung, RampeSteigung);
+                    c.y = e.y + g * Vector2.Distance(XZ(e), XZ(c));
+                    _wende.Add((c, ra, ra + ring, t, a, g));
+                }
+            }
+        }
+
+        /// <summary>Neues Teil Endsperre: Bordstein quer ueber die Fahrbahn am Ende, dahinter Poller alle 1,5 m (schwarz, weisser Kopf).</summary>
+        void EndsperreBauen((Vector3 e, Vector3 t, Vector3 r, Art a) s)
+        {
+            var b = KachelBei(s.e).Belag;
+            var rot = Quaternion.LookRotation(s.t, Vector3.up);
+            float hk = s.a.HalbKern;
+            b.Kasten(M("curb"), s.e - s.t * 0.15f + Vector3.up * (s.a.KernY + 0.085f), new Vector3(2f * hk + 0.4f, 0.17f, 0.3f), rot);
+            for (float x = -hk + 0.5f; x <= hk - 0.5f + 0.01f; x += 1.5f)
+            {
+                var p = s.e - s.t * 0.6f + s.r * x + Vector3.up * s.a.KernY;
+                b.Kasten(M("frame_black"), p + Vector3.up * 0.4f, new Vector3(0.18f, 0.8f, 0.18f), rot);
+                b.Kasten(M("paint_white"), p + Vector3.up * 0.86f, new Vector3(0.2f, 0.12f, 0.2f), rot);
+            }
+        }
+
+        void WendeplatzBauen((Vector3 c, float ra, float aussen, Vector3 t, Art a, float g) w)
+        {
+            var e = KachelBei(w.c).Belag;
+            var a = w.a;
+            const int N = 28;
+            bool gehweg = a.EckeMat != null && w.aussen > w.ra + 0.3f;
+            float yK = a.KernY - 0.004f, yB = 0.17f, yG = gehweg ? a.EckeY : a.KernY;
+            Vector3 P(float r, float y, int i)
+            {
+                float wi = i * 2f * Mathf.PI / N; var o = new Vector3(Mathf.Cos(wi) * r, 0f, Mathf.Sin(wi) * r);
+                return w.c + o + Vector3.up * (y + w.g * Vector3.Dot(o, w.t));   // geneigt wie die Strasse
+            }
+            for (int i = 0; i < N; i++)
+            {
+                int j = i + 1;
+                var mitte = w.c + Vector3.up * yK;
+                e.Flaeche(M(a.KernMat), mitte, P(w.ra, yK, i), P(w.ra, yK, j), mitte, Vector3.up);
+                if (gehweg)
+                {
+                    e.Flaeche(M("curb"), P(w.ra, yK, i), P(w.ra, yB, i), P(w.ra, yB, j), P(w.ra, yK, j), w.c - P(w.ra, 0f, i));   // Bordsteinkante nach innen
+                    e.Flaeche(M("curb"), P(w.ra, yB, i), P(w.ra + 0.22f, yB, i), P(w.ra + 0.22f, yB, j), P(w.ra, yB, j), Vector3.up);
+                    e.Flaeche(M(a.EckeMat), P(w.ra + 0.22f, yG, i), P(w.aussen, yG, i), P(w.aussen, yG, j), P(w.ra + 0.22f, yG, j), Vector3.up);
+                }
+                else e.Flaeche(M(a.KernMat), P(w.ra, yK, i), P(w.aussen, yK, i), P(w.aussen, yK, j), P(w.ra, yK, j), Vector3.up);
+                // Seitenwand aussen bis ins Gelaende
+                Vector3 o0 = P(w.aussen, yG, i), o1 = P(w.aussen, yG, j);
+                e.Flaeche(M(a.SchuerzeMat), o0, o1, new Vector3(o1.x, Unten(o1, w.c.y, Schuerze), o1.z), new Vector3(o0.x, Unten(o0, w.c.y, Schuerze), o0.z), P(w.aussen, 0f, i) - w.c);
+            }
+        }
+
+        /// <summary>Pruefliste nach dem Netzbau: freie Enden (E), Knicke ohne Kreuzung (K), steile Stuecke (G). Eine Zeile je Stelle.</summary>
+        public readonly List<string> Befund = new List<string>();
+
+        void Befunden()
+        {
+            for (int n = 0; n < _knoten.Count; n++)
+            {
+                int en = EndKante(n);
+                if (en >= 0) Befund.Add($"E {_kanten[en].Art.Name} {_knoten[n].P.x:F0} {_knoten[n].P.z:F0} {_knoten[n].P.y:F1}");
+            }
+            foreach (var k in _ketten)
+            {
+                if (k.Art.Fuss) continue;
+                for (int i = 0; i + 1 < k.K.Count; i++)
+                {
+                    Vector3 a = _knoten[k.K[i]].P, b = _knoten[k.K[i + 1]].P;
+                    float l = Vector2.Distance(XZ(a), XZ(b));
+                    if (l > 0.5f && Mathf.Abs(b.y - a.y) / l > 0.16f) Befund.Add($"G {k.Art.Name} {a.x:F0} {a.z:F0} {(b.y - a.y) / l * 100f:F0}%");
+                    if (i == 0) continue;
+                    var c = _knoten[k.K[i - 1]].P;
+                    float w = Vector3.Angle(Waagrecht(a - c), Waagrecht(b - a));
+                    if (w > 35f) Befund.Add($"K {k.Art.Name} {a.x:F0} {a.z:F0} {w:F0}");
+                }
             }
         }
 
@@ -498,6 +725,7 @@ namespace Rio.WorldGen
         // ----------------------------------------------------------------------
 
         public int LueckenZu { get; private set; }
+        public int EndenVerbunden { get; private set; }
         public int Anschluesse { get; private set; }
 
         int FahrGrad(int n)
@@ -510,6 +738,7 @@ namespace Rio.WorldGen
         /// <summary>Einzige Fahrkante an einem Fahrstrassen-Ende, sonst -1.</summary>
         int EndKante(int n)
         {
+            if (_autobahnKnoten.Contains(n)) return -1;   // Anschluss an die Autobahn: dort geht es weiter
             int k = -1;
             foreach (var ei in _knoten[n].Kanten)
                 if (!_kanten[ei].Art.Fuss) { if (k >= 0) return -1; k = ei; }
@@ -825,6 +1054,34 @@ namespace Rio.WorldGen
                 }
                 int m = Teilen(beste, Mathf.Clamp01(bs));
                 if (Verbinden(n, m, art)) Anschluesse++;
+            }
+
+            // 2b. Was dann noch frei endet: bis 30 m schraeg voraus an die naechste Fahrbahn (nicht steiler als eine Rampe)
+            for (int n = 0; n < _knoten.Count; n++)
+            {
+                int en = EndKante(n);
+                if (en < 0) continue;
+                var p = _knoten[n].P;
+                var u = Hinaus(n, en);
+                var art = _kanten[en].Art;
+                int beste = -1; float bd = 30f, bs = 0f;
+                for (int ei = 0; ei < _kanten.Count; ei++)
+                {
+                    var e = _kanten[ei];
+                    if (e.Art.Fuss || e.Benutzt || e.A == e.B || e.A == n || e.B == n || e.Art.Name == "cal") continue;
+                    Vector3 a = _knoten[e.A].P, b = _knoten[e.B].P;
+                    float s = Projektion(p, a, b);
+                    var x = Vector3.Lerp(a, b, s);
+                    float d = Vector2.Distance(XZ(p), XZ(x));
+                    if (d < 1.5f || d >= bd || Vector3.Dot(Waagrecht(x - p), u) < 0.5f || Mathf.Abs(x.y - p.y) > d * RampeSteigung) continue;
+                    bd = d; bs = s; beste = ei;
+                }
+                if (beste < 0) continue;
+                var eb = _kanten[beste];
+                var ziel = Vector3.Lerp(_knoten[eb.A].P, _knoten[eb.B].P, bs);
+                if (Kreuzt(p, ziel, n, -1, beste) || DurchHaus(p, ziel, art.HalbAussen)) continue;
+                int m = Teilen(beste, bs);
+                if (m != n && Verbinden(n, m, art)) EndenVerbunden++;
             }
 
             // 3. Ecken und Versatz: zwei Enden nah beieinander, die nicht genau fluchten
@@ -1280,6 +1537,22 @@ namespace Rio.WorldGen
                 _g.Stempeln(XZ(w.A), XZ(w.B), w.A.y, w.B.y, hw + (flach ? 2f : a.Fuss ? 0.6f : 1.0f), hw + (flach ? 6f : a.Fuss ? 3f : 5.7f), hw, a.Tiefer, a.Fuss);
             }
 
+            // Abgerundete Kurven liegen neben den geraden Kanten: die Bahn selbst stempeln
+            foreach (var k in _ketten)
+            {
+                var a = k.Art; var b = k.Bahn;
+                if (a.Fuss || b == null || b.P.Count <= k.K.Count) continue;
+                float hw = a.HalbAussen;
+                for (int i = 0; i + 1 < b.P.Count; i++)
+                    _g.Stempeln(XZ(b.P[i]), XZ(b.P[i + 1]), b.P[i].y, b.P[i + 1].y, hw + 1f, hw + 5.7f, hw, a.Tiefer, a.Name != "cal", false, false);
+            }
+            // Wendeplaetze
+            foreach (var w in _wende)
+            {
+                Vector3 a0 = w.c - w.t * w.aussen, a1 = w.c + w.t * w.aussen;
+                _g.Stempeln(XZ(a0), XZ(a1), w.c.y - w.g * w.aussen, w.c.y + w.g * w.aussen, w.aussen + 1f, w.aussen + 5.7f, w.aussen, w.a.Tiefer, true, false, false);
+            }
+
             // An Knicken ragt die Gehrung ueber die Abschnitte hinaus: die Spitze extra stempeln
             foreach (var k in _ketten)
             {
@@ -1355,6 +1628,8 @@ namespace Rio.WorldGen
         {
             foreach (var k in _ketten) Ziehen(k);
             foreach (var kv in _arme) Fuellen(kv.Key, kv.Value);
+            foreach (var w in _wende) WendeplatzBauen(w);
+            foreach (var s in _sperren) EndsperreBauen(s);
         }
 
         void Ziehen(Kette k)

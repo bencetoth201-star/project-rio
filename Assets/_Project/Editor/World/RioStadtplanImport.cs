@@ -122,6 +122,7 @@ namespace Rio.WorldGen
 
             EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);
             st.Bauen();
+            System.IO.File.WriteAllLines(System.IO.Path.Combine(Application.dataPath, "../Temp/rio_strassen_befund.txt"), st.Befund);   // Pruefliste fuer Auswertungen
             var gassen = new RioStadtplanGassen(plan);
             gassen.Bauen();
 
@@ -178,7 +179,7 @@ namespace Rio.WorldGen
             return $"[Rio] Stadtplan importiert in {uhr.Elapsed.TotalSeconds:F0} s: " +
                    $"Gelaende {g.NX}x{g.NZ} Punkte ({tris} Dreiecke nah), Autobahn-Punkte {g.AutobahnPunkte}, " +
                    $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
-                   $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
+                   $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.EndenVerbunden} freie Enden angeschlossen, {st.Wendeplaetze} Wendeplaetze, {st.Endsperren} Endsperren, Autobahn {st.AutobahnAngebunden} von {st.AutobahnAnschluesse} Anschluessen per Rampe, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
                    $"Gassenteile {gassen.Gesetzt} in {gassen.Zellen} Zellen zu {RioStadtplanGassen.Zelle:F0} m, sichtbar bis {RioStadtplanGassen.Sichtweite:F0} m ({gassen.Dreiecke} Dreiecke, {gassen.Gespiegelt} gespiegelt, {gassen.Ungenau} ungenau, {gassen.Fehlend} ohne Modell), {st.GassenWege} Gassenwege gestempelt; " +
                    $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, auf Sockel zur Gasse gehoben {Gehoben}, unter Haeusern abgegraben {abgegraben} Punkte, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
         }
