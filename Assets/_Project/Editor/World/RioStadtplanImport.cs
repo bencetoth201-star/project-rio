@@ -251,7 +251,7 @@ namespace Rio.WorldGen
                     if (!float.IsNaN(top) && top > boden && top - boden < 4f) { if (top - boden > 1.5f) Gehoben++; boden = top + 0.02f; }   // Weg hoeher: Haus auf Sockel bis zur Tuerhoehe, sonst laege die Tuer unter der Gasse
                 }
                 if (!float.IsNaN(wegY) && boden - wegY > 0.35f)
-                    boden = Mathf.Max(wegY + 0.15f, hMax - 3f);   // Tuer auf Weghoehe: am Hang steht das Haus hinten bis 3 m im Berg
+                    boden = Mathf.Max(wegY + 0.15f, hMax - 5f);   // Tuer auf Weghoehe: am Hang steht das Haus hinten bis 5 m im Berg (obere Gasse etwa auf Hoehe des 2. Stocks)
                 float stufen = float.IsNaN(wegY) ? 0f : boden - 0.02f - wegY;   // Rest: Treppe an der Fassade
                 var fm = c + rot * new Vector3(f.center.x, 0f, f.center.y);
                 if (sperre != null && Gesperrt(fm, f, rot, hMin - 0.5f, boden + hoehen[mi], sperre))
