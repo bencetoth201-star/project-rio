@@ -100,6 +100,16 @@ namespace Rio.WorldGen
             var favMitten = new List<Vector2>();
             foreach (var h in plan.Haeuser) if (h.Favela) favMitten.Add(new Vector2(h.X, h.Z));
             g.BetonZwischen(favMitten, 26f);
+            // Haeuser am Hang: das Gelaende unter dem Haus hoechstens 2,5 m ueber der Tuer, sonst laege die Tuer ueber dem Weg
+            // und braeuchte eine Treppe an der Fassade (das Haus steht hinten bis 3 m im Berg, der Rest wird abgegraben)
+            int abgegraben = 0;
+            foreach (var h in plan.Haeuser)
+            {
+                if (h.Weg < 0) continue;
+                var tuer = new Vector3(h.X, 0f, h.Z) + Quaternion.Euler(0f, h.Yaw, 0f) * new Vector3(0f, 0f, h.Tiefe * 0.5f + 0.5f);
+                float top = st.BelagHoehe(h.Weg, new Vector2(tuer.x, tuer.z));
+                if (!float.IsNaN(top)) abgegraben += g.Deckel(new Vector2(h.X, h.Z), new Vector2(h.Breite * 0.5f + 3f, h.Tiefe * 0.5f + 3f), h.Yaw, top + 2.5f);
+            }
             g.Fertig();
 
             EditorUtility.DisplayProgressBar("Rio", "Strassen bauen...", 0.35f);
@@ -162,7 +172,7 @@ namespace Rio.WorldGen
                    $"abgetragen {g.Abgetragen}, aufgeschuettet {g.Aufgeschuettet}; " +
                    $"Strassen {st.Kilometer:F0} km in {st.Ketten} Ketten, {st.Kreuzungen} Kreuzungen ({st.LueckenZu} Luecken geschlossen, {st.Anschluesse} Seitenstrassen angeschlossen, {st.EckenZu} Ecken verbunden, {st.Beruehrt} Beruehrungen zu Kreuzungen, {st.Inseln} einzelne Stuecke weg), {st.DekoTeile} Deko-Teile in {deko} Kacheln, {st.Ecken} Ecken; " +
                    $"Gassenteile {gassen.Gesetzt} in {gassen.Zellen} Zellen zu {RioStadtplanGassen.Zelle:F0} m, sichtbar bis {RioStadtplanGassen.Sichtweite:F0} m ({gassen.Dreiecke} Dreiecke, {gassen.Gespiegelt} gespiegelt, {gassen.Ungenau} ungenau, {gassen.Fehlend} ohne Modell), {st.GassenWege} Gassenwege gestempelt; " +
-                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
+                   $"Haeuser {pl.Count} (ohne Modell {fehlend}, auf Autobahn/Wahrzeichen weggelassen {gesperrt}, von Kreuzungen verdraengt {verdraengt}), Sockel {sockel}, Treppen zur Tuer {Treppen}, unter Haeusern abgegraben {abgegraben} Punkte, Fern-LOD {lod}; Wahrzeichen versetzt {wz}";
         }
 
         static void Setzen(GameObject spieler, Vector3 pos)
